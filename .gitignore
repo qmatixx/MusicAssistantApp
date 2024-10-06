@@ -2,6 +2,9 @@
 # Created by https://www.gitignore.io/api/java,linux,macos,windows,android,intellij,androidstudio
 # Edit at https://www.gitignore.io/?templates=java,linux,macos,windows,android,intellij,androidstudio
 
+# Env vars
+app/src/main/java/assets/env
+
 ### Android ###
 # Built application files
 *.apk
