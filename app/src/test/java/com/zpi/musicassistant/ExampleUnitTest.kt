@@ -1,4 +1,4 @@
-package com.example.musicassistant
+package com.zpi.musicassistant
 
 import org.junit.Test
 

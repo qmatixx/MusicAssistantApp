@@ -1,15 +1,22 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.jetbrains.kotlin.android)
 }
 
 android {
-    namespace = "com.example.musicassistant"
+    namespace = "com.zpi.musicassistant"
     compileSdk = 34
 
+    val localProperties = Properties().apply {
+        load(FileInputStream(rootProject.file("local.properties")))
+    }
+
     defaultConfig {
-        applicationId = "com.example.musicassistant"
-        minSdk = 31
+        applicationId = "com.zpi.musicassistant"
+        minSdk = 26
         targetSdk = 34
         versionCode = 1
         versionName = "1.0"
@@ -18,6 +25,13 @@ android {
         vectorDrawables {
             useSupportLibrary = true
         }
+
+        manifestPlaceholders.putAll(
+            mapOf(
+                "redirectHostName" to localProperties.getProperty("REDIRECT_HOST_NAME", ""),
+                "redirectSchemeName" to localProperties.getProperty("REDIRECT_SCHEME_NAME", "")
+            )
+        )
     }
 
     buildTypes {
@@ -59,6 +73,12 @@ dependencies {
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
+    implementation(files("../libs/spotify-app-remote-release-0.8.0.aar"))
+    implementation(files("../libs/spotify-auth-release-2.1.0.aar"))
+    implementation(libs.gson)
+    implementation(libs.dotenv)
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.gson)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
