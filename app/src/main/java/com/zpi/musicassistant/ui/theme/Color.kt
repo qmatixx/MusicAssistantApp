@@ -1,4 +1,4 @@
-package com.example.musicassistant.ui.theme
+package com.zpi.musicassistant.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
