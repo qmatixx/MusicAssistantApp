@@ -5,7 +5,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,6 +38,9 @@ fun HomeScreen(modifier: Modifier, player: Player, viewModel: MainViewModel){
     val accessToken = viewModel.accessToken.collectAsState()
     var authError by remember { mutableStateOf<String?>(null) }
     val localCtxActivity = LocalContext.current as? Activity
+    // Rating songs logic
+    var showRatingDialog by remember { mutableStateOf(false) }
+    var selectedRating by remember { mutableStateOf(0) }
 
     val loginLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult(),
@@ -85,6 +92,9 @@ fun HomeScreen(modifier: Modifier, player: Player, viewModel: MainViewModel){
                     Button(onClick = { player.pause() }) {
                         Text(text = "Pause")
                     }
+                    Button(onClick = { showRatingDialog = true }) {
+                        Text(text = "Rate")
+                    }
                 }
             }
         } ?: run {
@@ -100,5 +110,41 @@ fun HomeScreen(modifier: Modifier, player: Player, viewModel: MainViewModel){
                 launchSpotifyLogin()
             }
         }
+    }
+
+    if (showRatingDialog) {
+        AlertDialog(
+            onDismissRequest = { showRatingDialog = false },
+            title = { Text(text = "Rate Song") },
+            text = {
+                Column {
+                    (1..5).forEach { star ->
+                        Row {
+                            RadioButton(
+                                selected = selectedRating == star,
+                                onClick = { selectedRating = star },
+                                colors = RadioButtonDefaults.colors(
+                                    selectedColor = androidx.compose.material3.MaterialTheme.colorScheme.primary
+                                )
+                            )
+                            Text(text = "$star Star${if (star > 1) "s" else ""}")
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    viewModel.rateSong(selectedRating) // Pass the selected rating to the view model
+                    showRatingDialog = false // Close the dialog
+                }) {
+                    Text("Submit")
+                }
+            },
+            dismissButton = {
+                Button(onClick = { showRatingDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }
