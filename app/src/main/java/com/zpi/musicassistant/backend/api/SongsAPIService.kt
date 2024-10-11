@@ -7,8 +7,7 @@ import retrofit2.http.Query
 import retrofit2.Response
 
 interface SongsAPIService {
-    // TODO Change to songs/rate when backend is ready
-    @POST("posts")
+    @POST("songs/rate")
     suspend fun rateSong(@Body rating: RateRequest): Response<RateRequest>
 
     @POST("songs/events-history")

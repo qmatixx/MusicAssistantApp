@@ -14,8 +14,7 @@ class SongsAPI: BackendAPI() {
         songsAPIService = retrofit.create(SongsAPIService::class.java)
     }
 
-    // TODO Change to songs/rate when backend is ready
-    @POST("posts")
+    @POST("songs/rate")
     suspend fun rateSong(@Body rateRequest: RateRequest): Response<RateRequest> {
         return songsAPIService.rateSong(rateRequest)
     }

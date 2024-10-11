@@ -33,12 +33,24 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
+fun SongsList(viewModel: MainViewModel) {
+    val songs by viewModel.nextSongs.collectAsState()
+
+    Column {
+        songs.forEach { song ->
+            Text(text = "Song ID: ${song.id}")
+        }
+    }
+}
+
+@Composable
 fun HomeScreen(modifier: Modifier, player: Player, viewModel: MainViewModel){
     val userId = viewModel.userId.collectAsState()
     val accessToken = viewModel.accessToken.collectAsState()
     var authError by remember { mutableStateOf<String?>(null) }
     val localCtxActivity = LocalContext.current as? Activity
-    // Rating songs logic
+
+    // SongsAPI
     var showRatingDialog by remember { mutableStateOf(false) }
     var selectedRating by remember { mutableStateOf(0) }
 
@@ -94,6 +106,13 @@ fun HomeScreen(modifier: Modifier, player: Player, viewModel: MainViewModel){
                     }
                     Button(onClick = { showRatingDialog = true }) {
                         Text(text = "Rate")
+                    }
+                    Button(onClick = { viewModel.getNextSongs(5) }) {
+                        Text("Fetch Next Songs")
+                    }
+                    SongsList(viewModel)
+                    Button(onClick = { viewModel.sendEventHistory() }) {
+                        Text("Send Event History")
                     }
                 }
             }

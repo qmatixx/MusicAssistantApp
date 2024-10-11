@@ -1,11 +1,24 @@
 package com.zpi.musicassistant.backend.api
 
-//TODO Add data types (for request and response data)
-// data class ...
-data class RateRequest(val userID: String,val songId: String, val rating: Int)
+import com.google.gson.annotations.SerializedName
 
-data class EventHistory(val userId: String,val events: List<Event>)
+data class RateRequest(
+    @SerializedName("userID") val userID: String,
+    @SerializedName("songID") val songId: String,
+    @SerializedName("rating") val rating: Int
+)
 
-data class Event(val songId: String, val eventType: String, val timestamp: String)
+data class EventHistory(
+    @SerializedName("userID") val userId: String,
+    @SerializedName("events") val events: List<Event>
+)
 
-data class Song(val id: String)
+data class Event(
+    @SerializedName("songID") val songId: String,
+    @SerializedName("eventType") val eventType: String,
+    @SerializedName("timestamp") val timestamp: String
+)
+
+data class Song(
+    @SerializedName("id") val id: String
+)

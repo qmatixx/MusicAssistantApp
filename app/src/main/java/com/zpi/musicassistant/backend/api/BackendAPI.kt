@@ -5,7 +5,7 @@ import retrofit2.converter.gson.GsonConverterFactory
 
 // Class to be inherited from for different types of Backend API endpoints
 // TODO Change baseUrl for real backend URL
-open class BackendAPI(baseUrl: String = "https://jsonplaceholder.typicode.com/") {
+open class BackendAPI(baseUrl: String = "https://musicassistant.free.beeceptor.com/api/") {
     protected val retrofit: Retrofit
 
     init {
