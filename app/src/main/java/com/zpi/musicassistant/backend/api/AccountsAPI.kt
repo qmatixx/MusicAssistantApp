@@ -5,14 +5,17 @@ import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.POST
 import retrofit2.http.Path
+import javax.inject.Inject
 
-class AccountsAPI: BackendAPI() {
-
+class AccountsAPI @Inject constructor(
     private val accountsAPIService: AccountsAPIService
+) {
 
-    init {
-        accountsAPIService = retrofit.create(AccountsAPIService::class.java)
-    }
+//    private val accountsAPIService: AccountsAPIService
+
+//    init {
+//        accountsAPIService = retrofit.create(AccountsAPIService::class.java)
+//    }
 
     @POST("api/accounts")
     suspend fun createAccount(@Body userId: String): Response<Unit>{

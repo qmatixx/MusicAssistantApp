@@ -1,13 +1,16 @@
 package com.zpi.musicassistant.backend.api
 
 import retrofit2.Response
+import javax.inject.Inject
 
-class ProfilesAPI: BackendAPI() {
+class ProfilesAPI @Inject constructor(
     private val profilesAPIService: ProfilesAPIService
+) {
+//    private val profilesAPIService: ProfilesAPIService
 
-    init {
-        profilesAPIService = retrofit.create(ProfilesAPIService::class.java)
-    }
+//    init {
+//        profilesAPIService = retrofit.create(ProfilesAPIService::class.java)
+//    }
 
     suspend fun addProfile(profile: Profile): Response<Profile> {
         return profilesAPIService.addProfile(profile)

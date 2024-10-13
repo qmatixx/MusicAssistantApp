@@ -5,14 +5,17 @@ import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.Query
+import javax.inject.Inject
 
-class SongsAPI: BackendAPI() {
-
+class SongsAPI @Inject constructor(
     private val songsAPIService: SongsAPIService
+) {
 
-    init {
-        songsAPIService = retrofit.create(SongsAPIService::class.java)
-    }
+//    private val songsAPIService: SongsAPIService
+
+//    init {
+//        songsAPIService = retrofit.create(SongsAPIService::class.java)
+//    }
 
     @POST("songs/rate")
     suspend fun rateSong(@Body rateRequest: RateRequest): Response<RateRequest> {

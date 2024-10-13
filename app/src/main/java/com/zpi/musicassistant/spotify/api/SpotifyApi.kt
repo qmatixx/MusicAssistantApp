@@ -1,22 +1,25 @@
 package com.zpi.musicassistant.spotify.api
 
-import android.util.Log
-import retrofit2.Retrofit
-import retrofit2.converter.gson.GsonConverterFactory
+//import android.util.Log
+//import retrofit2.Retrofit
+//import retrofit2.converter.gson.GsonConverterFactory
+import javax.inject.Inject
 
-class SpotifyAPI {
-
+class SpotifyAPI @Inject constructor(
     private val spotifyAPIService: SpotifyAPIService
+){
 
-    init {
-        val retrofit = Retrofit.Builder()
-            .baseUrl("https://api.spotify.com/v1/")
-            .addConverterFactory(GsonConverterFactory.create())
-            .build()
+//    private val spotifyAPIService: SpotifyAPIService
 
-        // Initialize the SpotifyAPIService interface
-        spotifyAPIService = retrofit.create(SpotifyAPIService::class.java)
-    }
+//    init {
+//        val retrofit = Retrofit.Builder()
+//            .baseUrl("https://api.spotify.com/v1/")
+//            .addConverterFactory(GsonConverterFactory.create())
+//            .build()
+//
+//        // Initialize the SpotifyAPIService interface
+//        spotifyAPIService = retrofit.create(SpotifyAPIService::class.java)
+//    }
 
     suspend fun getCurrentUserId(authToken: String): String {
         val authHeader = "Bearer $authToken"
