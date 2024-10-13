@@ -1,16 +1,35 @@
 package com.zpi.musicassistant
 
+import android.provider.Telephony.Mms.Rate
 import android.util.Log
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.zpi.musicassistant.backend.api.AccountsAPI
+import com.zpi.musicassistant.backend.api.Event
+import com.zpi.musicassistant.backend.api.EventHistory
+import com.zpi.musicassistant.backend.api.RateRequest
+import com.zpi.musicassistant.backend.api.Song
+import com.zpi.musicassistant.backend.api.SongsAPI
 import com.zpi.musicassistant.spotify.api.SpotifyAPI
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 
-class MainViewModel (private val spotifyAPI: SpotifyAPI): ViewModel() {
+class MainViewModel (
+    private val spotifyAPI: SpotifyAPI,
+    private val songsAPI: SongsAPI,
+    private val accountsAPI: AccountsAPI
+): ViewModel() {
     private val _accessToken = MutableStateFlow<String?>(null)
     val accessToken: StateFlow<String?> = _accessToken
     private val _userId = MutableStateFlow<String?>(null)
     val userId: StateFlow<String?> = _userId
+
+    // For songsAPI
+    private val _nextSongs = MutableStateFlow<List<Song>>(emptyList())
+    val nextSongs: StateFlow<List<Song>> = _nextSongs
+    private val _playedSongs = MutableStateFlow<List<Song>>(emptyList())
+    val playedSongs: StateFlow<List<Song>> = _playedSongs
 
     fun updateAuthToken(token: String?) {
         _accessToken.value = token
@@ -18,5 +37,73 @@ class MainViewModel (private val spotifyAPI: SpotifyAPI): ViewModel() {
 
     suspend fun fetchUserId() {
         _userId.value = spotifyAPI.getCurrentUserId(_accessToken.value!!)
+    }
+
+    fun rateSong(rating: Int) {
+        viewModelScope.launch {
+            try {
+                val response = songsAPI.rateSong(
+                    RateRequest(userId.value!!, "songId", rating)
+                )
+                if (response.isSuccessful) {
+                    Log.d("MainViewModel", "Song rated successfully with $rating stars.")
+                    Log.d("MainViewModel", "Response body: ${response.body()}")
+                } else {
+                    Log.e("MainViewModel", "Failed to rate song: ${response.errorBody()?.string()}")
+                }
+            } catch (e: Exception) {
+                Log.e("MainViewModel", "Error rating song: ${e.message}")
+            }
+        }
+    }
+
+    fun getNextSongs(count: Int) {
+        viewModelScope.launch {
+            try {
+                val response = songsAPI.getNextSongs(count)
+
+                if (response.isSuccessful) {
+                    _nextSongs.value = response.body() ?: emptyList()
+                    Log.d("MainViewModel", "Fetched ${_nextSongs.value.size} songs successfully: ${_nextSongs.value}.")
+                    Log.d("MainViewModel", "Response body: ${response.body()}")
+                } else {
+                    Log.e("MainViewModel", "Failed to fetch songs: ${response.errorBody()?.string()}")
+                }
+            } catch (e: Exception) {
+                Log.e("MainViewModel", "Error fetching songs: ${e.message}")
+            }
+        }
+    }
+
+    fun onSongPlayed(songId: String, maxHistorySize: Int = 10) {
+        viewModelScope.launch {
+            val updatedList = _playedSongs.value.toMutableList().apply {
+                add(Song(songId))
+                if (size > maxHistorySize) removeAt(0)
+            }
+            _playedSongs.value = updatedList
+        }
+    }
+
+    fun sendEventHistory() {
+        viewModelScope.launch {
+            try {
+                val eventHistory = EventHistory(
+                    userId = userId.value!!,
+                    events = playedSongs.value.map { Song -> Event(Song.id, "PLAY", System.currentTimeMillis().toString()) }
+                )
+
+                val response = songsAPI.sendEventHistory(eventHistory)
+
+                if (response.isSuccessful) {
+                    Log.d("MainViewModel", "Event history sent successfully for user ${eventHistory.userId}: ${eventHistory.events}.")
+                    Log.d("MainViewModel", "Response body: ${response.body()}")
+                } else {
+                    Log.e("MainViewModel", "Failed to send event history: ${response.errorBody()?.string()}")
+                }
+            } catch (e: Exception) {
+                Log.e("MainViewModel", "Error sending event history: ${e.message}")
+            }
+        }
     }
 }

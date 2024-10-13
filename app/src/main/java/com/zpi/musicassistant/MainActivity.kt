@@ -9,20 +9,25 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModelProvider
+import com.zpi.musicassistant.backend.api.AccountsAPI
+import com.zpi.musicassistant.backend.api.SongsAPI
 import com.zpi.musicassistant.screens.HomeScreen
 import com.zpi.musicassistant.spotify.api.SpotifyAPI
 import com.zpi.musicassistant.ui.theme.SpotifySDKTestTheme
 import com.zpi.musicassistant.utils.Player
 
 class MainActivity : ComponentActivity() {
-    private val player = Player()
     private val spotifyApi = SpotifyAPI()
-    private val mainViewModelFactory = MainViewModelFactory(spotifyApi)
+    private val songsApi = SongsAPI()
+    private val accountsApi = AccountsAPI()
+    private val mainViewModelFactory = MainViewModelFactory(spotifyApi, songsApi, accountsApi)
     private lateinit var mainViewModel: MainViewModel
+    private lateinit var player: Player
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         mainViewModel = ViewModelProvider(this, mainViewModelFactory)[MainViewModel::class.java]
+        player = Player(mainViewModel)
 
         enableEdgeToEdge()
         setContent {
