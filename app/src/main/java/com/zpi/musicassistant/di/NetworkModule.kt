@@ -54,7 +54,7 @@ object NetworkModule {
     fun provideBackendRetrofit(): Retrofit {
         // TODO change for real backend baseUrl once backend is ready
         return Retrofit.Builder()
-            .baseUrl("https://musicassistant.free.beeceptor.com/api/")
+            .baseUrl("http://10.0.2.2:5000/api/")
             .addConverterFactory(GsonConverterFactory.create())
             .build()
     }

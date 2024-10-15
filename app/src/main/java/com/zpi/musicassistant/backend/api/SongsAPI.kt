@@ -23,7 +23,7 @@ class SongsAPI @Inject constructor(
     }
 
     @POST("songs/events-history")
-    suspend fun sendEventHistory(@Body eventHistory: EventHistory): Response<Unit> {
+    suspend fun sendEventHistory(@Body eventHistory: EventHistory): Response<EventHistory> {
         return songsAPIService.sendEventHistory(eventHistory)
     }
 

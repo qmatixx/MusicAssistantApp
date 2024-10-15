@@ -34,6 +34,7 @@ class MainViewModel @Inject constructor(
     val nextSongs: StateFlow<List<Song>> = _nextSongs
     private val _playedSongs = MutableStateFlow<List<Song>>(emptyList())
     val playedSongs: StateFlow<List<Song>> = _playedSongs
+    var currentSongIndex = 0
 
     fun updateAuthToken(token: String?) {
         _accessToken.value = token
@@ -47,10 +48,10 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val response = songsAPI.rateSong(
-                    RateRequest(userId.value!!, "songId", rating)
+                    RateRequest(userId.value!!, nextSongs.value[currentSongIndex].id, rating)
                 )
                 if (response.isSuccessful) {
-                    Log.d("MainViewModel", "Song rated successfully with $rating stars.")
+                    Log.d("MainViewModel", "Song for ${userId.value!!} rated successfully with $rating stars.")
                     Log.d("MainViewModel", "Response body: ${response.body()}")
                 } else {
                     Log.e(
@@ -70,7 +71,10 @@ class MainViewModel @Inject constructor(
                 val response = songsAPI.getNextSongs(count)
 
                 if (response.isSuccessful) {
-                    _nextSongs.value = response.body() ?: emptyList()
+                    val newSongs = response.body()?.map { song ->
+                        song.copy(id = "spotify:track:${song.id}")
+                    } ?: emptyList()
+                    _nextSongs.value += newSongs
                     Log.d(
                         "MainViewModel",
                         "Fetched ${_nextSongs.value.size} songs successfully: " +
