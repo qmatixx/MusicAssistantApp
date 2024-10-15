@@ -22,6 +22,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.navigation.NavHostController
 import com.zpi.musicassistant.MainViewModel
 import com.zpi.musicassistant.composables.ShowProgressIndicator
 import com.zpi.musicassistant.utils.EnvConfig
@@ -29,6 +30,9 @@ import com.zpi.musicassistant.utils.Player
 import com.spotify.sdk.android.auth.AuthorizationClient
 import com.spotify.sdk.android.auth.AuthorizationRequest
 import com.spotify.sdk.android.auth.AuthorizationResponse
+import com.zpi.musicassistant.navigation.AddProfileScreen
+import com.zpi.musicassistant.navigation.ProfileDetailsScreen
+import com.zpi.musicassistant.navigation.SettingsScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -44,7 +48,12 @@ fun SongsList(viewModel: MainViewModel) {
 }
 
 @Composable
-fun HomeScreen(modifier: Modifier, player: Player, viewModel: MainViewModel){
+fun HomeScreen(
+    modifier: Modifier,
+    navController: NavHostController,
+    player: Player,
+    viewModel: MainViewModel
+){
     val userId = viewModel.userId.collectAsState()
     val accessToken = viewModel.accessToken.collectAsState()
     var authError by remember { mutableStateOf<String?>(null) }
@@ -113,6 +122,17 @@ fun HomeScreen(modifier: Modifier, player: Player, viewModel: MainViewModel){
                     SongsList(viewModel)
                     Button(onClick = { viewModel.sendEventHistory() }) {
                         Text("Send Event History")
+                    }
+                    Button(onClick = {
+                        navController.navigate(ProfileDetailsScreen(123))
+                    }) {
+                        Text("Go to Details Screen with ID 123")
+                    }
+                    Button(onClick = { navController.navigate(SettingsScreen) }) {
+                        Text("Go to Settings Screen")
+                    }
+                    Button(onClick = { navController.navigate(AddProfileScreen) }) {
+                        Text("Go to Add Profile Screen")
                     }
                 }
             }

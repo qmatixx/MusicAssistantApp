@@ -6,11 +6,6 @@ import javax.inject.Inject
 class ProfilesAPI @Inject constructor(
     private val profilesAPIService: ProfilesAPIService
 ) {
-//    private val profilesAPIService: ProfilesAPIService
-
-//    init {
-//        profilesAPIService = retrofit.create(ProfilesAPIService::class.java)
-//    }
 
     suspend fun addProfile(profile: Profile): Response<Profile> {
         return profilesAPIService.addProfile(profile)
