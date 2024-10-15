@@ -89,7 +89,7 @@ fun HomeScreen(
             AuthorizationResponse.Type.TOKEN,
             EnvConfig.redirectUri
         )
-        builder.setScopes(arrayOf("user-read-private", "app-remote-control"))
+        builder.setScopes(arrayOf("user-read-private", "app-remote-control", "streaming"))
 //        builder.setScopes(arrayOf("user-read-private"))
         val request = builder.build()
 
@@ -107,11 +107,14 @@ fun HomeScreen(
                     } else {
                         Text(text = "Unauthorized")
                     }
-                    Button(onClick = { player.play() }) {
-                        Text(text = "Play")
+                    Button(onClick = { player.playNextSong() }) {
+                        Text(text = "Play Next" )
                     }
-                    Button(onClick = { player.pause() }) {
-                        Text(text = "Pause")
+                    Button(onClick = { player.playPreviousSong() }) {
+                        Text(text = "Play Previous")
+                    }
+                    Button(onClick = { player.playPause() }) {
+                        Text(text = "Play/Pause")
                     }
                     Button(onClick = { showRatingDialog = true }) {
                         Text(text = "Rate")
