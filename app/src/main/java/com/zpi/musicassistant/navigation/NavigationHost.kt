@@ -46,18 +46,3 @@ fun NavigationHost(
         }
     }
 }
-
-// Serializable objects for navigation
-@Serializable
-object HomeScreen
-
-@Serializable
-object AddProfileScreen
-
-@Serializable
-data class ProfileDetailsScreen(
-    val profileId: Int
-)
-
-@Serializable
-object SettingsScreen

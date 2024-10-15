@@ -22,5 +22,5 @@ interface ProfilesAPIService {
     suspend fun getProfile(@Path("id") id: Int): Response<Profile>
 
     @DELETE("profiles/{id}")
-    suspend fun deleteProfile(@Path("id") id: Int): Response<Unit>
+    suspend fun deleteProfile(@Path("id") id: Int): Response<Profile>
 }
