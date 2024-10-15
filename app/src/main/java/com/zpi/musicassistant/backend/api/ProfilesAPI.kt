@@ -23,7 +23,7 @@ class ProfilesAPI @Inject constructor(
         return profilesAPIService.getProfile(id)
     }
 
-    suspend fun deleteProfile(id: Int): Response<Unit> {
+    suspend fun deleteProfile(id: Int): Response<Profile> {
         return profilesAPIService.deleteProfile(id)
     }
 }

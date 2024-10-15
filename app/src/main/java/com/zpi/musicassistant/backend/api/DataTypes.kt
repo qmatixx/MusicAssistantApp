@@ -16,9 +16,25 @@ data class ProfileImage(
 )
 
 data class Characteristic(
-    @SerializedName("name") val name: String,
+    @SerializedName("name") val name: CharacteristicName,
     @SerializedName("value") val value: Float
 )
+
+enum class CharacteristicName(val value: String) {
+    ACOUSTICNESS("acousticness"),
+    DANCEABILITY("danceability"),
+    ENERGY("energy"),
+    INSTRUMENTALNESS("instrumentalness"),
+    LIVENESS("liveness"),
+    LOUDNESS("loudness"),
+    SPEECHINESS("speechiness"),
+    TEMPO("tempo"),
+    VALENCE("valence");
+
+    override fun toString(): String {
+        return value
+    }
+}
 
 data class RateRequest(
     @SerializedName("userID") val userID: String,
