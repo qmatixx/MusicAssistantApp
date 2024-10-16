@@ -1,0 +1,106 @@
+package com.zpi.musicassistant.di
+
+import com.zpi.musicassistant.backend.api.AccountsAPI
+import com.zpi.musicassistant.backend.api.AccountsAPIService
+import com.zpi.musicassistant.backend.api.ProfilesAPI
+import com.zpi.musicassistant.backend.api.ProfilesAPIService
+import com.zpi.musicassistant.backend.api.SongsAPI
+import com.zpi.musicassistant.backend.api.SongsAPIService
+import com.zpi.musicassistant.spotify.api.SpotifyAPI
+import com.zpi.musicassistant.spotify.api.SpotifyAPIService
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
+import javax.inject.Named
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+object NetworkModule {
+
+    // Provide Retrofit for Spotify API
+    @Named("SpotifyRetrofit")
+    @Provides
+    @Singleton
+    fun provideSpotifyRetrofit(): Retrofit {
+        return Retrofit.Builder()
+            .baseUrl("https://api.spotify.com/v1/")  // Spotify API URL
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+    }
+
+    // Provide SpotifyAPIService and SpotifyAPI
+    @Provides
+    @Singleton
+    fun provideSpotifyAPIService(
+        @Named("SpotifyRetrofit") retrofit: Retrofit
+    ): SpotifyAPIService {
+        return retrofit.create(SpotifyAPIService::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideSpotifyAPI(spotifyAPIService: SpotifyAPIService): SpotifyAPI {
+        return SpotifyAPI(spotifyAPIService)
+    }
+
+    // Provide Retrofit for SongsAPI, AccountsAPI and ProfilesAPI
+    @Named("BackendRetrofit")
+    @Provides
+    @Singleton
+    fun provideBackendRetrofit(): Retrofit {
+        // TODO change for real backend baseUrl once backend is ready
+        return Retrofit.Builder()
+            .baseUrl("https://musicassistant.free.beeceptor.com/api/")
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+    }
+
+    // Provide AccountsAPIService and AccountsAPI
+    @Provides
+    @Singleton
+    fun provideAccountsAPIService(
+        @Named("BackendRetrofit") retrofit: Retrofit
+    ): AccountsAPIService {
+        return retrofit.create(AccountsAPIService::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideAccountsAPI(accountsAPIService: AccountsAPIService): AccountsAPI {
+        return AccountsAPI(accountsAPIService)
+    }
+
+    // Provide ProfilesAPIService and ProfilesAPI
+    @Provides
+    @Singleton
+    fun provideProfilesAPIService(
+        @Named("BackendRetrofit") retrofit: Retrofit
+    ): ProfilesAPIService {
+        return retrofit.create(ProfilesAPIService::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideProfilesAPI(profilesAPIService: ProfilesAPIService): ProfilesAPI {
+        return ProfilesAPI(profilesAPIService)
+    }
+
+    // Provide SongsAPIService and SongsAPI
+    @Provides
+    @Singleton
+    fun provideSongsAPIService(
+        @Named("BackendRetrofit") retrofit: Retrofit
+    ): SongsAPIService {
+        return retrofit.create(SongsAPIService::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideSongsAPI(songsAPIService: SongsAPIService): SongsAPI {
+        return SongsAPI(songsAPIService)
+    }
+}
