@@ -114,9 +114,6 @@ fun HomeScreen(modifier: Modifier, player: Player, viewModel: MainViewModel){
                         Text("Fetch Next Songs")
                     }
                     SongsList(viewModel)
-                    Button(onClick = { viewModel.sendEventHistory() }) {
-                        Text("Send Event History")
-                    }
                 }
             }
         } ?: run {

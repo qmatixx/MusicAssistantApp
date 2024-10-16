@@ -1,6 +1,9 @@
 package com.zpi.musicassistant.backend.api
 
 import com.google.gson.annotations.SerializedName
+import java.sql.Timestamp
+import java.util.Date
+import kotlin.time.Duration
 
 data class Profile(
     @SerializedName("id") val id: Int,
@@ -26,16 +29,21 @@ data class RateRequest(
     @SerializedName("rating") val rating: Int
 )
 
-data class EventHistory(
-    @SerializedName("userID") val userId: String,
-    @SerializedName("events") val events: List<Event>
+data class Playback(
+    @SerializedName("userID") val userID: String,
+    @SerializedName("songID") val songId: String,
+    @SerializedName("event") val event: Event,
+    @SerializedName("eventDate") val eventDate: Long,
+    @SerializedName("playbackTime") val playbackTime: Long
 )
 
-data class Event(
-    @SerializedName("songID") val songId: String,
-    @SerializedName("eventType") val eventType: String,
-    @SerializedName("timestamp") val timestamp: String
-)
+enum class Event {
+    PLAY,
+    PAUSE,
+    NEXT,
+    REPEAT,
+    PREVIOUS
+}
 
 data class Song(
     @SerializedName("id") val id: String

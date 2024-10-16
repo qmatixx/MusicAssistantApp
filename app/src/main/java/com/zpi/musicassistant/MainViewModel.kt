@@ -4,8 +4,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zpi.musicassistant.backend.api.AccountsAPI
-import com.zpi.musicassistant.backend.api.Event
-import com.zpi.musicassistant.backend.api.EventHistory
+import com.zpi.musicassistant.backend.api.Playback
 import com.zpi.musicassistant.backend.api.ProfilesAPI
 import com.zpi.musicassistant.backend.api.RateRequest
 import com.zpi.musicassistant.backend.api.Song
@@ -35,6 +34,7 @@ class MainViewModel @Inject constructor(
     private val _playedSongs = MutableStateFlow<List<Song>>(emptyList())
     val playedSongs: StateFlow<List<Song>> = _playedSongs
     var currentSongIndex = 0
+    var currentPlaybackPosition: Long? = null
 
     fun updateAuthToken(token: String?) {
         _accessToken.value = token
@@ -103,34 +103,49 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun sendEventHistory() {
+    fun sendPlayback(playback: Playback) {
         viewModelScope.launch {
             try {
-                val eventHistory = EventHistory(
-                    userId = userId.value!!,
-                    events = playedSongs.value.map { Song ->
-                        Event(Song.id, "PLAY", System.currentTimeMillis().toString())
-                    }
-                )
-
-                val response = songsAPI.sendEventHistory(eventHistory)
-
+                val response = songsAPI.sendPlayback(playback)
                 if (response.isSuccessful) {
-                    Log.d(
-                        "MainViewModel",
-                        "Event history sent successfully for user " +
-                                "${eventHistory.userId}: ${eventHistory.events}."
-                    )
-                    Log.d("MainViewModel", "Response body: ${response.body()}")
+                    Log.d("MainViewModel", "Playback history sent successfully: ${response.body()}")
                 } else {
-                    Log.e(
-                        "MainViewModel",
-                        "Failed to send event history: ${response.errorBody()?.string()}"
-                    )
+                    Log.e("MainViewModel", "Failed to send event history: ${response.errorBody()?.string()}")
                 }
             } catch (e: Exception) {
                 Log.e("MainViewModel", "Error sending event history: ${e.message}")
             }
         }
     }
+
+//    fun sendEventHistory() {
+//        viewModelScope.launch {
+//            try {
+//                val eventHistory = EventHistory(
+//                    userId = userId.value!!,
+//                    events = playedSongs.value.map { Song ->
+//                        Event(Song.id, "PLAY", System.currentTimeMillis().toString())
+//                    }
+//                )
+//
+//                val response = songsAPI.sendEventHistory(eventHistory)
+//
+//                if (response.isSuccessful) {
+//                    Log.d(
+//                        "MainViewModel",
+//                        "Event history sent successfully for user " +
+//                                "${eventHistory.userId}: ${eventHistory.events}."
+//                    )
+//                    Log.d("MainViewModel", "Response body: ${response.body()}")
+//                } else {
+//                    Log.e(
+//                        "MainViewModel",
+//                        "Failed to send event history: ${response.errorBody()?.string()}"
+//                    )
+//                }
+//            } catch (e: Exception) {
+//                Log.e("MainViewModel", "Error sending event history: ${e.message}")
+//            }
+//        }
+//    }
 }
