@@ -10,8 +10,8 @@ interface SongsAPIService {
     @POST("songs/rate")
     suspend fun rateSong(@Body rating: RateRequest): Response<RateRequest>
 
-    @POST("songs/events-history")
-    suspend fun sendEventHistory(@Body eventHistory: EventHistory): Response<EventHistory>
+    @POST("songs/playback-history")
+    suspend fun sendPlayback(@Body playbackHistory: Playback): Response<Playback>
 
     @GET("songs")
     suspend fun getNextSongs(@Query("count") count: Int): Response<List<Song>>
