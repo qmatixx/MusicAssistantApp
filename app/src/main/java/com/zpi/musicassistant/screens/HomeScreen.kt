@@ -6,11 +6,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -21,6 +22,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.zpi.musicassistant.MainViewModel
 import com.zpi.musicassistant.composables.ShowProgressIndicator
@@ -29,22 +31,11 @@ import com.zpi.musicassistant.utils.Player
 import com.spotify.sdk.android.auth.AuthorizationClient
 import com.spotify.sdk.android.auth.AuthorizationRequest
 import com.spotify.sdk.android.auth.AuthorizationResponse
+import com.zpi.musicassistant.backend.api.Profile
 import com.zpi.musicassistant.navigation.AddProfileScreen
 import com.zpi.musicassistant.navigation.ProfileDetailsScreen
 import com.zpi.musicassistant.navigation.SettingsScreen
 import com.zpi.musicassistant.navigation.SongsScreen
-
-
-//@Composable
-//fun SongsList(viewModel: MainViewModel) {
-//    val songs by viewModel.nextSongs.collectAsState()
-//
-//    Column {
-//        songs.forEach { song ->
-//            Text(text = "Song ID: ${song.id}")
-//        }
-//    }
-//}
 
 @Composable
 fun HomeScreen(
@@ -52,15 +43,20 @@ fun HomeScreen(
     navController: NavHostController,
     player: Player,
     viewModel: MainViewModel
-){
+) {
     val userId = viewModel.userId.collectAsState()
     val accessToken = viewModel.accessToken.collectAsState()
     var authError by remember { mutableStateOf<String?>(null) }
     val localCtxActivity = LocalContext.current as? Activity
 
-    // SongsAPI
-//    var showRatingDialog by remember { mutableStateOf(false) }
-//    var selectedRating by remember { mutableStateOf(0) }
+    // ProfileAPI
+    val profiles by viewModel.profiles.collectAsState()
+    val selectedProfile by viewModel.selectedProfile.collectAsState()
+    var newProfileName by remember { mutableStateOf("") }
+
+    // Dialog state to show all profiles
+    var showProfilesDialog by remember { mutableStateOf(false) }
+    var profileToShowDetails by remember { mutableStateOf<Profile?>(null) }
 
     val loginLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult(),
@@ -89,7 +85,6 @@ fun HomeScreen(
             EnvConfig.redirectUri
         )
         builder.setScopes(arrayOf("user-read-private", "app-remote-control", "streaming"))
-//        builder.setScopes(arrayOf("user-read-private"))
         val request = builder.build()
 
         val intent = AuthorizationClient.createLoginActivityIntent(localCtxActivity, request)
@@ -106,25 +101,13 @@ fun HomeScreen(
                     } else {
                         Text(text = "Unauthorized")
                     }
+
                     Button(onClick = { viewModel.createAccount() }) {
                         Text(text = "Create account")
                     }
-//                    Button(onClick = { player.playNextSong() }) {
-//                        Text(text = "Play Next" )
-//                    }
-//                    Button(onClick = { player.playPreviousSong() }) {
-//                        Text(text = "Play Previous")
-//                    }
-//                    Button(onClick = { player.playPause() }) {
-//                        Text(text = "Play/Pause")
-//                    }
-//                    Button(onClick = { showRatingDialog = true }) {
-//                        Text(text = "Rate")
-//                    }
-//                    Button(onClick = { viewModel.getNextSongs(5) }) {
-//                        Text("Fetch Next Songs")
-//                    }
-//                    SongsList(viewModel)
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
                     Button(onClick = {
                         navController.navigate(ProfileDetailsScreen(123))
                     }) {
@@ -138,6 +121,47 @@ fun HomeScreen(
                     }
                     Button(onClick = { navController.navigate(SongsScreen) }) {
                         Text("Go to Songs Screen")
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    TextField(
+                        value = newProfileName,
+                        onValueChange = { newProfileName = it },
+                        label = { Text("New Profile Name") }
+                    )
+
+                    Button(onClick = {
+                        val newProfile = Profile(
+                            id = profiles.size + 1, // Generate a new ID (simple logic for demo purposes)
+                            name = newProfileName,
+                            icon = null,
+                            characteristics = emptyList()
+                        )
+                        viewModel.addProfile(newProfile)
+                    }) {
+                        Text("Add Profile")
+                    }
+
+                    Button(onClick = { viewModel.fetchAllProfiles(); showProfilesDialog = true }) {
+                        Text("Fetch All Profiles")
+                    }
+
+                    // Display Profile Details if one is selected
+                    profileToShowDetails?.let { profile ->
+                        Text(text = "Profile ID: ${profile.id}")
+                        Text(text = "Name: ${profile.name}")
+                        Text(text = "Icon URL: ${profile.icon?.url}")
+                        profile.characteristics?.forEach { characteristic ->
+                            Text(text = "${characteristic.name}: ${characteristic.value}")
+                        }
+
+                        Button(onClick = {
+                            viewModel.deleteProfile(profile.id)
+                            profileToShowDetails = null // Clear selected profile after deletion
+                        }) {
+                            Text("Delete Profile")
+                        }
                     }
                 }
             }
@@ -156,39 +180,32 @@ fun HomeScreen(
         }
     }
 
-//    if (showRatingDialog) {
-//        AlertDialog(
-//            onDismissRequest = { showRatingDialog = false },
-//            title = { Text(text = "Rate Song") },
-//            text = {
-//                Column {
-//                    (1..5).forEach { star ->
-//                        Row {
-//                            RadioButton(
-//                                selected = selectedRating == star,
-//                                onClick = { selectedRating = star },
-//                                colors = RadioButtonDefaults.colors(
-//                                    selectedColor = androidx.compose.material3.MaterialTheme.colorScheme.primary
-//                                )
-//                            )
-//                            Text(text = "$star Star${if (star > 1) "s" else ""}")
-//                        }
-//                    }
-//                }
-//            },
-//            confirmButton = {
-//                Button(onClick = {
-//                    viewModel.rateSong(selectedRating) // Pass the selected rating to the view model
-//                    showRatingDialog = false // Close the dialog
-//                }) {
-//                    Text("Submit")
-//                }
-//            },
-//            dismissButton = {
-//                Button(onClick = { showRatingDialog = false }) {
-//                    Text("Cancel")
-//                }
-//            }
-//        )
-//    }
+    // Profiles Dialog to show list of all profiles
+    if (showProfilesDialog) {
+        AlertDialog(
+            onDismissRequest = { showProfilesDialog = false },
+            title = { Text(text = "Select a Profile") },
+            text = {
+                Column {
+                    profiles.forEach { profile ->
+                        Row {
+                            Text(text = "Profile ID: ${profile.id}, Name: ${profile.name}")
+                            Spacer(modifier = Modifier.weight(1f))
+                            Button(onClick = {
+                                profileToShowDetails = profile
+                                showProfilesDialog = false // Close the dialog after selection
+                            }) {
+                                Text("Select")
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = { showProfilesDialog = false }) {
+                    Text("Close")
+                }
+            }
+        )
+    }
 }
