@@ -43,7 +43,7 @@ fun HomeScreen(
     navController: NavHostController,
     player: Player,
     viewModel: MainViewModel
-) {
+){
     val userId = viewModel.userId.collectAsState()
     val accessToken = viewModel.accessToken.collectAsState()
     var authError by remember { mutableStateOf<String?>(null) }
@@ -162,6 +162,17 @@ fun HomeScreen(
                         }) {
                             Text("Delete Profile")
                         }
+                    }
+                    Button(onClick = {
+                        navController.navigate(ProfileDetailsScreen(123))
+                    }) {
+                        Text("Go to Details Screen with ID 123")
+                    }
+                    Button(onClick = { navController.navigate(SettingsScreen) }) {
+                        Text("Go to Settings Screen")
+                    }
+                    Button(onClick = { navController.navigate(AddProfileScreen) }) {
+                        Text("Go to Add Profile Screen")
                     }
                 }
             }
