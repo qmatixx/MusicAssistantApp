@@ -64,3 +64,7 @@ enum class Event {
 data class Song(
     @SerializedName("id") val id: String
 )
+
+data class Account(
+    @SerializedName("userID") val userID: String
+)

@@ -11,6 +11,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.rememberNavController
 import com.zpi.musicassistant.navigation.NavigationHost
+import com.zpi.musicassistant.settings.SettingsViewModel
+import com.zpi.musicassistant.songs.SongsViewModel
 import com.zpi.musicassistant.ui.theme.SpotifySDKTestTheme
 import com.zpi.musicassistant.utils.Player
 import dagger.hilt.android.AndroidEntryPoint
@@ -18,12 +20,14 @@ import dagger.hilt.android.AndroidEntryPoint
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val mainViewModel: MainViewModel by viewModels()
+    private val songsViewModel: SongsViewModel by viewModels()
+    private val settingsViewModel: SettingsViewModel by viewModels()
     private lateinit var player: Player
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        player = Player(mainViewModel)
+        player = Player(mainViewModel, songsViewModel)
 
         enableEdgeToEdge()
         setContent {
@@ -37,7 +41,9 @@ class MainActivity : ComponentActivity() {
                             .padding(innerPadding),
                         navController = navController,
                         player = player,
-                        mainViewModel = mainViewModel
+                        mainViewModel = mainViewModel,
+                        songsViewModel = songsViewModel,
+                        settingsViewModel = settingsViewModel
                     )
                 }
             }

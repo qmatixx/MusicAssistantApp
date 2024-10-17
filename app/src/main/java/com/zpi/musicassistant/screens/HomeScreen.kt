@@ -13,7 +13,6 @@ import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +21,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.navigation.NavHostController
 import com.zpi.musicassistant.MainViewModel
 import com.zpi.musicassistant.composables.ShowProgressIndicator
 import com.zpi.musicassistant.utils.EnvConfig
@@ -29,30 +29,38 @@ import com.zpi.musicassistant.utils.Player
 import com.spotify.sdk.android.auth.AuthorizationClient
 import com.spotify.sdk.android.auth.AuthorizationRequest
 import com.spotify.sdk.android.auth.AuthorizationResponse
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import com.zpi.musicassistant.navigation.AddProfileScreen
+import com.zpi.musicassistant.navigation.ProfileDetailsScreen
+import com.zpi.musicassistant.navigation.SettingsScreen
+import com.zpi.musicassistant.navigation.SongsScreen
+
+
+//@Composable
+//fun SongsList(viewModel: MainViewModel) {
+//    val songs by viewModel.nextSongs.collectAsState()
+//
+//    Column {
+//        songs.forEach { song ->
+//            Text(text = "Song ID: ${song.id}")
+//        }
+//    }
+//}
 
 @Composable
-fun SongsList(viewModel: MainViewModel) {
-    val songs by viewModel.nextSongs.collectAsState()
-
-    Column {
-        songs.forEach { song ->
-            Text(text = "Song ID: ${song.id}")
-        }
-    }
-}
-
-@Composable
-fun HomeScreen(modifier: Modifier, player: Player, viewModel: MainViewModel){
+fun HomeScreen(
+    modifier: Modifier,
+    navController: NavHostController,
+    player: Player,
+    viewModel: MainViewModel
+){
     val userId = viewModel.userId.collectAsState()
     val accessToken = viewModel.accessToken.collectAsState()
     var authError by remember { mutableStateOf<String?>(null) }
     val localCtxActivity = LocalContext.current as? Activity
 
     // SongsAPI
-    var showRatingDialog by remember { mutableStateOf(false) }
-    var selectedRating by remember { mutableStateOf(0) }
+//    var showRatingDialog by remember { mutableStateOf(false) }
+//    var selectedRating by remember { mutableStateOf(0) }
 
     val loginLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult(),
@@ -98,22 +106,39 @@ fun HomeScreen(modifier: Modifier, player: Player, viewModel: MainViewModel){
                     } else {
                         Text(text = "Unauthorized")
                     }
-                    Button(onClick = { player.playNextSong() }) {
-                        Text(text = "Play Next" )
+                    Button(onClick = { viewModel.createAccount() }) {
+                        Text(text = "Create account")
                     }
-                    Button(onClick = { player.playPreviousSong() }) {
-                        Text(text = "Play Previous")
+//                    Button(onClick = { player.playNextSong() }) {
+//                        Text(text = "Play Next" )
+//                    }
+//                    Button(onClick = { player.playPreviousSong() }) {
+//                        Text(text = "Play Previous")
+//                    }
+//                    Button(onClick = { player.playPause() }) {
+//                        Text(text = "Play/Pause")
+//                    }
+//                    Button(onClick = { showRatingDialog = true }) {
+//                        Text(text = "Rate")
+//                    }
+//                    Button(onClick = { viewModel.getNextSongs(5) }) {
+//                        Text("Fetch Next Songs")
+//                    }
+//                    SongsList(viewModel)
+                    Button(onClick = {
+                        navController.navigate(ProfileDetailsScreen(123))
+                    }) {
+                        Text("Go to Details Screen with ID 123")
                     }
-                    Button(onClick = { player.playPause() }) {
-                        Text(text = "Play/Pause")
+                    Button(onClick = { navController.navigate(SettingsScreen) }) {
+                        Text("Go to Settings Screen")
                     }
-                    Button(onClick = { showRatingDialog = true }) {
-                        Text(text = "Rate")
+                    Button(onClick = { navController.navigate(AddProfileScreen) }) {
+                        Text("Go to Add Profile Screen")
                     }
-                    Button(onClick = { viewModel.getNextSongs(5) }) {
-                        Text("Fetch Next Songs")
+                    Button(onClick = { navController.navigate(SongsScreen) }) {
+                        Text("Go to Songs Screen")
                     }
-                    SongsList(viewModel)
                 }
             }
         } ?: run {
@@ -131,39 +156,39 @@ fun HomeScreen(modifier: Modifier, player: Player, viewModel: MainViewModel){
         }
     }
 
-    if (showRatingDialog) {
-        AlertDialog(
-            onDismissRequest = { showRatingDialog = false },
-            title = { Text(text = "Rate Song") },
-            text = {
-                Column {
-                    (1..5).forEach { star ->
-                        Row {
-                            RadioButton(
-                                selected = selectedRating == star,
-                                onClick = { selectedRating = star },
-                                colors = RadioButtonDefaults.colors(
-                                    selectedColor = androidx.compose.material3.MaterialTheme.colorScheme.primary
-                                )
-                            )
-                            Text(text = "$star Star${if (star > 1) "s" else ""}")
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                Button(onClick = {
-                    viewModel.rateSong(selectedRating) // Pass the selected rating to the view model
-                    showRatingDialog = false // Close the dialog
-                }) {
-                    Text("Submit")
-                }
-            },
-            dismissButton = {
-                Button(onClick = { showRatingDialog = false }) {
-                    Text("Cancel")
-                }
-            }
-        )
-    }
+//    if (showRatingDialog) {
+//        AlertDialog(
+//            onDismissRequest = { showRatingDialog = false },
+//            title = { Text(text = "Rate Song") },
+//            text = {
+//                Column {
+//                    (1..5).forEach { star ->
+//                        Row {
+//                            RadioButton(
+//                                selected = selectedRating == star,
+//                                onClick = { selectedRating = star },
+//                                colors = RadioButtonDefaults.colors(
+//                                    selectedColor = androidx.compose.material3.MaterialTheme.colorScheme.primary
+//                                )
+//                            )
+//                            Text(text = "$star Star${if (star > 1) "s" else ""}")
+//                        }
+//                    }
+//                }
+//            },
+//            confirmButton = {
+//                Button(onClick = {
+//                    viewModel.rateSong(selectedRating) // Pass the selected rating to the view model
+//                    showRatingDialog = false // Close the dialog
+//                }) {
+//                    Text("Submit")
+//                }
+//            },
+//            dismissButton = {
+//                Button(onClick = { showRatingDialog = false }) {
+//                    Text("Cancel")
+//                }
+//            }
+//        )
+//    }
 }
