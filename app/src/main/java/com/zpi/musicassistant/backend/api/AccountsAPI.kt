@@ -9,11 +9,11 @@ class AccountsAPI @Inject constructor(
     private val accountsAPIService: AccountsAPIService
 ) {
 
-    suspend fun createAccount(@Body userId: String): Response<Unit>{
-        return accountsAPIService.createAccount(userId)
+    suspend fun createAccount(@Body account: Account): Response<Account>{
+        return accountsAPIService.createAccount(account)
     }
 
-    suspend fun deleteAccount(@Path("userId") userId: String): Response<Unit>{
-        return accountsAPIService.deleteAccount(userId)
+    suspend fun deleteAccount(@Path("userID") userID: String): Response<Account>{
+        return accountsAPIService.deleteAccount(userID)
     }
 }

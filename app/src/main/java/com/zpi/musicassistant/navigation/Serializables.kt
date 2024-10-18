@@ -16,3 +16,6 @@ data class ProfileDetailsScreen(
 
 @Serializable
 object SettingsScreen
+
+@Serializable
+object SongsScreen

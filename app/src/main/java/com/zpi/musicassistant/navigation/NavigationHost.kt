@@ -11,8 +11,10 @@ import com.zpi.musicassistant.screens.AddProfileScreen
 import com.zpi.musicassistant.screens.HomeScreen
 import com.zpi.musicassistant.screens.SettingsScreen
 import com.zpi.musicassistant.screens.ProfileDetailsScreen
+import com.zpi.musicassistant.screens.SongsScreen
+import com.zpi.musicassistant.settings.SettingsViewModel
+import com.zpi.musicassistant.songs.SongsViewModel
 import com.zpi.musicassistant.utils.Player
-import kotlinx.serialization.Serializable
 
 // NavHost definition for navigation between screens
 @Composable
@@ -20,7 +22,9 @@ fun NavigationHost(
     modifier: Modifier,
     navController: NavHostController,
     player: Player,
-    mainViewModel: MainViewModel
+    mainViewModel: MainViewModel,
+    songsViewModel: SongsViewModel,
+    settingsViewModel: SettingsViewModel
 ) {
     NavHost(
         navController = navController,
@@ -34,6 +38,15 @@ fun NavigationHost(
                 viewModel = mainViewModel
             )
         }
+        composable<SongsScreen> {
+            SongsScreen(
+                modifier = modifier,
+                navController = navController,
+                player = player,
+                viewModel = songsViewModel,
+                userId = mainViewModel.userId.value!!
+            )
+        }
         composable<AddProfileScreen> {
             AddProfileScreen()
         }
@@ -42,7 +55,12 @@ fun NavigationHost(
             ProfileDetailsScreen(profileId = args.profileId)
         }
         composable<SettingsScreen> {
-            SettingsScreen()
+            SettingsScreen(
+                modifier = modifier,
+                navController = navController,
+                viewModel = settingsViewModel,
+                userId = mainViewModel.userId.value!!
+            )
         }
     }
 }

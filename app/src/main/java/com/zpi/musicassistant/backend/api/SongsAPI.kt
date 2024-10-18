@@ -13,8 +13,8 @@ class SongsAPI @Inject constructor(
         return songsAPIService.rateSong(rateRequest)
     }
 
-    suspend fun sendEventHistory(@Body eventHistory: EventHistory): Response<Unit> {
-        return songsAPIService.sendEventHistory(eventHistory)
+    suspend fun sendPlayback(@Body playbackHistory: Playback): Response<Playback> {
+        return songsAPIService.sendPlayback(playbackHistory)
     }
 
     suspend fun getNextSongs(@Query("count") count: Int): Response<List<Song>> {

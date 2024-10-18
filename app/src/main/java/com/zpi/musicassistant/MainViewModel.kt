@@ -3,13 +3,10 @@ package com.zpi.musicassistant
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.zpi.musicassistant.backend.api.Account
 import com.zpi.musicassistant.backend.api.AccountsAPI
-import com.zpi.musicassistant.backend.api.Event
-import com.zpi.musicassistant.backend.api.EventHistory
+import com.zpi.musicassistant.backend.api.Profile
 import com.zpi.musicassistant.backend.api.ProfilesAPI
-import com.zpi.musicassistant.backend.api.RateRequest
-import com.zpi.musicassistant.backend.api.Song
-import com.zpi.musicassistant.backend.api.SongsAPI
 import com.zpi.musicassistant.spotify.api.SpotifyAPI
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,7 +17,6 @@ import javax.inject.Inject
 @HiltViewModel
 class MainViewModel @Inject constructor(
     private val spotifyAPI: SpotifyAPI,
-    private val songsAPI: SongsAPI,
     private val accountsAPI: AccountsAPI,
     private val profilesAPI: ProfilesAPI
 ): ViewModel() {
@@ -29,11 +25,11 @@ class MainViewModel @Inject constructor(
     private val _userId = MutableStateFlow<String?>(null)
     val userId: StateFlow<String?> = _userId
 
-    // For songsAPI
-    private val _nextSongs = MutableStateFlow<List<Song>>(emptyList())
-    val nextSongs: StateFlow<List<Song>> = _nextSongs
-    private val _playedSongs = MutableStateFlow<List<Song>>(emptyList())
-    val playedSongs: StateFlow<List<Song>> = _playedSongs
+    // For ProfilesAPI
+    private val _profiles = MutableStateFlow<List<Profile>>(emptyList())
+    val profiles: StateFlow<List<Profile>> = _profiles
+    private val _selectedProfile = MutableStateFlow<Profile?>(null)
+    val selectedProfile: StateFlow<Profile?> = _selectedProfile
 
     fun updateAuthToken(token: String?) {
         _accessToken.value = token
@@ -43,89 +39,101 @@ class MainViewModel @Inject constructor(
         _userId.value = spotifyAPI.getCurrentUserId(_accessToken.value!!)
     }
 
-    fun rateSong(rating: Int) {
+    fun createAccount() {
         viewModelScope.launch {
             try {
-                val response = songsAPI.rateSong(
-                    RateRequest(userId.value!!, "songId", rating)
-                )
+                Log.d("MainViewModel", "Token: ${accessToken.value}")
+                val response = accountsAPI.createAccount(Account(accessToken.value!!, userId.value!!))
+                Log.d("MainViewModel", "Response: $response")
                 if (response.isSuccessful) {
-                    Log.d("MainViewModel", "Song rated successfully with $rating stars.")
-                    Log.d("MainViewModel", "Response body: ${response.body()}")
+                    Log.d("MainViewModel", "Account created successfully for userID: ${response.body()}")
                 } else {
-                    Log.e(
-                        "MainViewModel",
-                        "Failed to rate song: ${response.errorBody()?.string()}"
-                    )
+                    Log.e("MainViewModel", "Failed to create account: ${response.errorBody()?.string()}")
                 }
             } catch (e: Exception) {
-                Log.e("MainViewModel", "Error rating song: ${e.message}")
+                Log.e("MainViewModel", "Error creating account: ${e.message}")
             }
         }
     }
 
-    fun getNextSongs(count: Int) {
+    fun fetchAllProfiles() {
         viewModelScope.launch {
             try {
-                val response = songsAPI.getNextSongs(count)
-
+                val response = profilesAPI.getAllProfiles()
                 if (response.isSuccessful) {
-                    _nextSongs.value = response.body() ?: emptyList()
-                    Log.d(
-                        "MainViewModel",
-                        "Fetched ${_nextSongs.value.size} songs successfully: " +
-                                "${_nextSongs.value}."
-                    )
-                    Log.d("MainViewModel", "Response body: ${response.body()}")
-                } else {
-                    Log.e(
-                        "MainViewModel",
-                        "Failed to fetch songs: ${response.errorBody()?.string()}"
-                    )
-                }
-            } catch (e: Exception) {
-                Log.e("MainViewModel", "Error fetching songs: ${e.message}")
-            }
-        }
-    }
-
-    fun onSongPlayed(songId: String, maxHistorySize: Int = 10) {
-        viewModelScope.launch {
-            val updatedList = _playedSongs.value.toMutableList().apply {
-                add(Song(songId))
-                if (size > maxHistorySize) removeAt(0)
-            }
-            _playedSongs.value = updatedList
-        }
-    }
-
-    fun sendEventHistory() {
-        viewModelScope.launch {
-            try {
-                val eventHistory = EventHistory(
-                    userId = userId.value!!,
-                    events = playedSongs.value.map { Song ->
-                        Event(Song.id, "PLAY", System.currentTimeMillis().toString())
+                    response.body()?.let {
+                        _profiles.value = it
+                        Log.d("MainViewModel", "Profiles fetched successfully: $it")
                     }
-                )
-
-                val response = songsAPI.sendEventHistory(eventHistory)
-
-                if (response.isSuccessful) {
-                    Log.d(
-                        "MainViewModel",
-                        "Event history sent successfully for user " +
-                                "${eventHistory.userId}: ${eventHistory.events}."
-                    )
-                    Log.d("MainViewModel", "Response body: ${response.body()}")
                 } else {
-                    Log.e(
-                        "MainViewModel",
-                        "Failed to send event history: ${response.errorBody()?.string()}"
-                    )
+                    Log.e("MainViewModel", "Failed to fetch profiles: ${response.errorBody()?.string()}")
                 }
             } catch (e: Exception) {
-                Log.e("MainViewModel", "Error sending event history: ${e.message}")
+                Log.e("MainViewModel", "Error fetching profiles: ${e.message}")
+            }
+        }
+    }
+
+    fun fetchProfileById(id: Int) {
+        viewModelScope.launch {
+            try {
+                val response = profilesAPI.getProfile(id)
+                if (response.isSuccessful) {
+                    _selectedProfile.value = response.body()
+                    Log.d("MainViewModel", "Profile with ID $id fetched successfully.")
+                } else {
+                    Log.e("MainViewModel", "Failed to fetch profile: ${response.errorBody()?.string()}")
+                }
+            } catch (e: Exception) {
+                Log.e("MainViewModel", "Error fetching profile: ${e.message}")
+            }
+        }
+    }
+
+    fun addProfile(profile: Profile) {
+        viewModelScope.launch {
+            try {
+                val response = profilesAPI.addProfile(profile)
+                if (response.isSuccessful) {
+                    Log.d("MainViewModel", "Profile added successfully: ${response.body()}")
+                    fetchAllProfiles() // Refresh profiles list after adding
+                } else {
+                    Log.e("MainViewModel", "Failed to add profile: ${response.errorBody()?.string()}")
+                }
+            } catch (e: Exception) {
+                Log.e("MainViewModel", "Error adding profile: ${e.message}")
+            }
+        }
+    }
+
+    fun updateProfile(id: Int, profile: Profile) {
+        viewModelScope.launch {
+            try {
+                val response = profilesAPI.updateProfile(id, profile)
+                if (response.isSuccessful) {
+                    Log.d("MainViewModel", "Profile updated successfully: ${response.body()}")
+                    fetchAllProfiles() // Refresh profiles list after updating
+                } else {
+                    Log.e("MainViewModel", "Failed to update profile: ${response.errorBody()?.string()}")
+                }
+            } catch (e: Exception) {
+                Log.e("MainViewModel", "Error updating profile: ${e.message}")
+            }
+        }
+    }
+
+    fun deleteProfile(id: Int) {
+        viewModelScope.launch {
+            try {
+                val response = profilesAPI.deleteProfile(id)
+                if (response.isSuccessful) {
+                    Log.d("MainViewModel", "Profile deleted successfully")
+                    fetchAllProfiles() // Refresh profiles list after deleting
+                } else {
+                    Log.e("MainViewModel", "Failed to delete profile: ${response.errorBody()?.string()}")
+                }
+            } catch (e: Exception) {
+                Log.e("MainViewModel", "Error deleting profile: ${e.message}")
             }
         }
     }
