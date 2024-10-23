@@ -4,6 +4,8 @@ import android.app.Activity
 import android.graphics.drawable.Icon
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
@@ -110,62 +113,50 @@ fun HomeScreen(
                         navController = navController
                     )
 
-//                    if (userId.value != null) {
-//                        Text(text = "Hi ${userId.value!!}!")
-//                    } else {
-//                        Text(text = "Unauthorized")
+//                    Button(onClick = {
+//                        navController.navigate(ProfileDetailsScreen(123))
+//                    }) {
+//                        Text("Go to Details Screen with ID 123")
 //                    }
 
-//                    Button(onClick = { viewModel.createAccount() }) {
-//                        Text(text = "Create account")
+//                    TextField(
+//                        value = newProfileName,
+//                        onValueChange = { newProfileName = it },
+//                        label = { Text("New Profile Name") }
+//                    )
+
+//                    Button(onClick = {
+//                        val newProfile = Profile(
+//                            id = profiles.size + 1, // Generate a new ID (simple logic for demo purposes)
+//                            name = newProfileName,
+//                            icon = null,
+//                            characteristics = emptyList()
+//                        )
+//                        viewModel.addProfile(newProfile)
+//                    }) {
+//                        Text("Add Profile")
 //                    }
 
-//                    Spacer(modifier = Modifier.height(16.dp))
+//                    Button(onClick = { viewModel.fetchAllProfiles(); showProfilesDialog = true }) {
+//                        Text("Fetch All Profiles")
+//                    }
 
-                    Button(onClick = {
-                        navController.navigate(ProfileDetailsScreen(123))
-                    }) {
-                        Text("Go to Details Screen with ID 123")
-                    }
-
-                    TextField(
-                        value = newProfileName,
-                        onValueChange = { newProfileName = it },
-                        label = { Text("New Profile Name") }
-                    )
-
-                    Button(onClick = {
-                        val newProfile = Profile(
-                            id = profiles.size + 1, // Generate a new ID (simple logic for demo purposes)
-                            name = newProfileName,
-                            icon = null,
-                            characteristics = emptyList()
-                        )
-                        viewModel.addProfile(newProfile)
-                    }) {
-                        Text("Add Profile")
-                    }
-
-                    Button(onClick = { viewModel.fetchAllProfiles(); showProfilesDialog = true }) {
-                        Text("Fetch All Profiles")
-                    }
-
-                    // Display Profile Details if one is selected
-                    profileToShowDetails?.let { profile ->
-                        Text(text = "Profile ID: ${profile.id}")
-                        Text(text = "Name: ${profile.name}")
-                        Text(text = "Icon URL: ${profile.icon?.url}")
-                        profile.characteristics?.forEach { characteristic ->
-                            Text(text = "${characteristic.name}: ${characteristic.value}")
-                        }
-
-                        Button(onClick = {
-                            viewModel.deleteProfile(profile.id)
-                            profileToShowDetails = null // Clear selected profile after deletion
-                        }) {
-                            Text("Delete Profile")
-                        }
-                    }
+//                    // Display Profile Details if one is selected
+//                    profileToShowDetails?.let { profile ->
+//                        Text(text = "Profile ID: ${profile.id}")
+//                        Text(text = "Name: ${profile.name}")
+//                        Text(text = "Icon URL: ${profile.icon?.url}")
+//                        profile.characteristics?.forEach { characteristic ->
+//                            Text(text = "${characteristic.name}: ${characteristic.value}")
+//                        }
+//
+//                        Button(onClick = {
+//                            viewModel.deleteProfile(profile.id)
+//                            profileToShowDetails = null // Clear selected profile after deletion
+//                        }) {
+//                            Text("Delete Profile")
+//                        }
+//                    }
 
                     // TODO change to floating songs bar
                     Spacer(modifier = Modifier.height(16.dp))
@@ -243,17 +234,27 @@ fun UpperNavSortBar(modifier: Modifier, navController: NavHostController) {
     }
 }
 
-//@Composable
-//fun ProfileList(profiles: List<Profile>) {
-//    LazyColumn(
-//        modifier = Modifier
-//            .padding(start = 10.dp, end = 10.dp)
-//    ) {
-//
-//    }
-//}
-//
-//@Composable
-//fun ProfileCard(profile: Profile) {
-//
-//}
+@Composable
+fun ProfileList(profiles: List<Profile>, navController: NavHostController) {
+    LazyColumn(
+        modifier = Modifier
+            .padding(start = 10.dp, end = 10.dp)
+    ) {
+        items(profiles) { profile ->
+            ProfileCard(profile, navController)
+        }
+    }
+}
+
+@Composable
+fun ProfileCard(profile: Profile, navController: NavHostController) {
+    Box(
+        modifier = Modifier.clickable {
+            navController.navigate(ProfileDetailsScreen(profile.id))
+        }
+    ) {
+        Column {
+            Text(text = profile.name)
+        }
+    }
+}
