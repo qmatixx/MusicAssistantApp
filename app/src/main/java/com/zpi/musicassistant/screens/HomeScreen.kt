@@ -1,6 +1,7 @@
 package com.zpi.musicassistant.screens
 
 import android.app.Activity
+import android.graphics.drawable.Icon
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
@@ -8,8 +9,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
@@ -96,34 +105,28 @@ fun HomeScreen(
             player.connect(LocalContext.current)
             Box(modifier = modifier) {
                 Column {
-                    if (userId.value != null) {
-                        Text(text = "Hi ${userId.value!!}!")
-                    } else {
-                        Text(text = "Unauthorized")
-                    }
+                    UpperNavSortBar(
+                        modifier = Modifier.padding(10.dp),
+                        navController = navController
+                    )
 
-                    Button(onClick = { viewModel.createAccount() }) {
-                        Text(text = "Create account")
-                    }
+//                    if (userId.value != null) {
+//                        Text(text = "Hi ${userId.value!!}!")
+//                    } else {
+//                        Text(text = "Unauthorized")
+//                    }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+//                    Button(onClick = { viewModel.createAccount() }) {
+//                        Text(text = "Create account")
+//                    }
+
+//                    Spacer(modifier = Modifier.height(16.dp))
 
                     Button(onClick = {
                         navController.navigate(ProfileDetailsScreen(123))
                     }) {
                         Text("Go to Details Screen with ID 123")
                     }
-                    Button(onClick = { navController.navigate(SettingsScreen) }) {
-                        Text("Go to Settings Screen")
-                    }
-                    Button(onClick = { navController.navigate(AddProfileScreen) }) {
-                        Text("Go to Add Profile Screen")
-                    }
-                    Button(onClick = { navController.navigate(SongsScreen) }) {
-                        Text("Go to Songs Screen")
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
 
                     TextField(
                         value = newProfileName,
@@ -163,16 +166,11 @@ fun HomeScreen(
                             Text("Delete Profile")
                         }
                     }
-                    Button(onClick = {
-                        navController.navigate(ProfileDetailsScreen(123))
-                    }) {
-                        Text("Go to Details Screen with ID 123")
-                    }
-                    Button(onClick = { navController.navigate(SettingsScreen) }) {
-                        Text("Go to Settings Screen")
-                    }
-                    Button(onClick = { navController.navigate(AddProfileScreen) }) {
-                        Text("Go to Add Profile Screen")
+
+                    // TODO change to floating songs bar
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Button(onClick = { navController.navigate(SongsScreen) }) {
+                        Text("Go to Songs Screen")
                     }
                 }
             }
@@ -181,7 +179,7 @@ fun HomeScreen(
             LaunchedEffect(scope) {
                 viewModel.fetchUserId()
             }
-            ShowProgressIndicator()
+            ShowProgressIndicator(text = "Fetching User ID...")
         }
     } ?: run {
         LaunchedEffect(key1 = accessToken.value) {
@@ -220,3 +218,42 @@ fun HomeScreen(
         )
     }
 }
+
+@Composable
+fun UpperNavSortBar(modifier: Modifier, navController: NavHostController) {
+    Row(modifier = modifier) {
+        // TODO implement sort button
+        Spacer(modifier = Modifier.weight(1f))
+        // Add profile button
+        IconButton(onClick = { navController.navigate(AddProfileScreen) }) {
+            Icon(
+                imageVector = Icons.Default.Add,
+                modifier = Modifier.size(40.dp),
+                contentDescription = "Add Profile"
+            )
+        }
+        // Settings button
+        IconButton(onClick = { navController.navigate(SettingsScreen) }) {
+            Icon(
+                imageVector = Icons.Default.Settings,
+                modifier = Modifier.size(30.dp),
+                contentDescription = "Settings"
+            )
+        }
+    }
+}
+
+//@Composable
+//fun ProfileList(profiles: List<Profile>) {
+//    LazyColumn(
+//        modifier = Modifier
+//            .padding(start = 10.dp, end = 10.dp)
+//    ) {
+//
+//    }
+//}
+//
+//@Composable
+//fun ProfileCard(profile: Profile) {
+//
+//}
