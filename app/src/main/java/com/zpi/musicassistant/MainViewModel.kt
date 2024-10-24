@@ -43,7 +43,7 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 Log.d("MainViewModel", "Token: ${accessToken.value}")
-                val response = accountsAPI.createAccount(Account(accessToken.value!!, userId.value!!))
+                val response = accountsAPI.createAccount(Account(userId.value!!))
                 Log.d("MainViewModel", "Response: $response")
                 if (response.isSuccessful) {
                     Log.d("MainViewModel", "Account created successfully for userID: ${response.body()}")
