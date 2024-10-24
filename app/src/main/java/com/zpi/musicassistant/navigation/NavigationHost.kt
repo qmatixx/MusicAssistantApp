@@ -48,11 +48,20 @@ fun NavigationHost(
             )
         }
         composable<AddProfileScreen> {
-            AddProfileScreen()
+            AddProfileScreen(
+                modifier = modifier,
+                navController = navController,
+                viewModel = mainViewModel
+            )
         }
         composable<ProfileDetailsScreen> {
             val args = it.toRoute<ProfileDetailsScreen>()
-            ProfileDetailsScreen(profileId = args.profileId)
+            ProfileDetailsScreen(
+                modifier = modifier,
+                navController = navController,
+                viewModel = mainViewModel,
+                profileId = args.profileId
+            )
         }
         composable<SettingsScreen> {
             SettingsScreen(
