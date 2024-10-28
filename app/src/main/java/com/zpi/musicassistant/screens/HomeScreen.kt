@@ -1,29 +1,39 @@
 package com.zpi.musicassistant.screens
 
 import android.app.Activity
-import android.graphics.drawable.Icon
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -32,8 +42,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.zpi.musicassistant.MainViewModel
@@ -43,6 +59,7 @@ import com.zpi.musicassistant.utils.Player
 import com.spotify.sdk.android.auth.AuthorizationClient
 import com.spotify.sdk.android.auth.AuthorizationRequest
 import com.spotify.sdk.android.auth.AuthorizationResponse
+import com.zpi.musicassistant.R
 import com.zpi.musicassistant.backend.api.Profile
 import com.zpi.musicassistant.navigation.AddProfileScreen
 import com.zpi.musicassistant.navigation.ProfileDetailsScreen
@@ -66,9 +83,24 @@ fun HomeScreen(
     val selectedProfile by viewModel.selectedProfile.collectAsState()
     var newProfileName by remember { mutableStateOf("") }
 
-    // Dialog state to show all profiles
-    var showProfilesDialog by remember { mutableStateOf(false) }
-    var profileToShowDetails by remember { mutableStateOf<Profile?>(null) }
+//    // Dialog state to show all profiles
+//    var showProfilesDialog by remember { mutableStateOf(false) }
+//    var profileToShowDetails by remember { mutableStateOf<Profile?>(null) }
+
+//    // Current screen size from local configuration
+//    val configuration = LocalContext.current.resources.configuration
+//    val screenHeight = configuration.screenHeightDp.dp
+//    val screenWidth = configuration.screenWidthDp.dp
+
+
+    // Mock profile list
+    // TODO remove when backend is ready
+    val mockProfiles = listOf(
+        Profile(1, "Profile 1", "#FF5733", null, null),
+        Profile(2, "Profile 2", "#1F618D", null, null),
+        Profile(3, "Profile 3", "#900C3F", null, null),
+        Profile(4, "Profile 4", "#33FF57", null, null),
+    )
 
     val loginLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult(),
@@ -106,71 +138,25 @@ fun HomeScreen(
     accessToken.value?.let {
         userId.value?.let {
             player.connect(LocalContext.current)
-            Box(modifier = modifier) {
-                Column {
-                    UpperNavSortBar(
-                        modifier = Modifier.padding(10.dp),
-                        navController = navController
+            Scaffold(
+                topBar = { UpperNavSortBar(navController = navController) },
+                bottomBar = { SmallSongPlayer(navController = navController) },
+                content = { innerPadding ->
+                    // LazyColumn with Profile Cards
+                    // TODO change mockProfiles to profiles when backend is ready
+                    ProfileList(
+                        profiles = mockProfiles,
+                        navController = navController,
+                        modifier = Modifier.padding(innerPadding)
                     )
-
-//                    Button(onClick = {
-//                        navController.navigate(ProfileDetailsScreen(123))
-//                    }) {
-//                        Text("Go to Details Screen with ID 123")
-//                    }
-
-//                    TextField(
-//                        value = newProfileName,
-//                        onValueChange = { newProfileName = it },
-//                        label = { Text("New Profile Name") }
-//                    )
-
-//                    Button(onClick = {
-//                        val newProfile = Profile(
-//                            id = profiles.size + 1, // Generate a new ID (simple logic for demo purposes)
-//                            name = newProfileName,
-//                            icon = null,
-//                            characteristics = emptyList()
-//                        )
-//                        viewModel.addProfile(newProfile)
-//                    }) {
-//                        Text("Add Profile")
-//                    }
-
-//                    Button(onClick = { viewModel.fetchAllProfiles(); showProfilesDialog = true }) {
-//                        Text("Fetch All Profiles")
-//                    }
-
-//                    // Display Profile Details if one is selected
-//                    profileToShowDetails?.let { profile ->
-//                        Text(text = "Profile ID: ${profile.id}")
-//                        Text(text = "Name: ${profile.name}")
-//                        Text(text = "Icon URL: ${profile.icon?.url}")
-//                        profile.characteristics?.forEach { characteristic ->
-//                            Text(text = "${characteristic.name}: ${characteristic.value}")
-//                        }
-//
-//                        Button(onClick = {
-//                            viewModel.deleteProfile(profile.id)
-//                            profileToShowDetails = null // Clear selected profile after deletion
-//                        }) {
-//                            Text("Delete Profile")
-//                        }
-//                    }
-
-                    // TODO change to floating songs bar
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Button(onClick = { navController.navigate(SongsScreen) }) {
-                        Text("Go to Songs Screen")
-                    }
                 }
-            }
+            )
         } ?: run {
             val scope = rememberCoroutineScope()
             LaunchedEffect(scope) {
                 viewModel.fetchUserId()
             }
-            ShowProgressIndicator(text = "Fetching User ID...")
+            ShowProgressIndicator(text = stringResource(R.string.fetch_user_id_login))
         }
     } ?: run {
         LaunchedEffect(key1 = accessToken.value) {
@@ -179,69 +165,92 @@ fun HomeScreen(
             }
         }
     }
+}
 
-    // Profiles Dialog to show list of all profiles
-    if (showProfilesDialog) {
-        AlertDialog(
-            onDismissRequest = { showProfilesDialog = false },
-            title = { Text(text = "Select a Profile") },
-            text = {
-                Column {
-                    profiles.forEach { profile ->
-                        Row {
-                            Text(text = "Profile ID: ${profile.id}, Name: ${profile.name}")
-                            Spacer(modifier = Modifier.weight(1f))
-                            Button(onClick = {
-                                profileToShowDetails = profile
-                                showProfilesDialog = false // Close the dialog after selection
-                            }) {
-                                Text("Select")
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                Button(onClick = { showProfilesDialog = false }) {
-                    Text("Close")
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun UpperNavSortBar(navController: NavHostController) {
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
+    TopAppBar(
+        title = {}, // No title needed there
+        actions = {
+            Box(modifier = Modifier
+                .clickable {  /* TODO implement sorting*/ }
+                .clip(RoundedCornerShape(12.dp))
+                .height(48.dp), // required height for the IconButton
+                contentAlignment = Alignment.Center
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_sort),
+                        modifier = Modifier.size(35.dp),
+                        contentDescription = "Sort Profiles"
+                    )
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text(
+                        // TODO change text to variable holding chosen sort option
+                        text = "Sort",
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            fontWeight = FontWeight.ExtraBold
+                        ),
+                    )
                 }
             }
+            Spacer(modifier = Modifier.weight(1f))
+            // Add profile button
+            IconButton(onClick = { navController.navigate(AddProfileScreen) }) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    modifier = Modifier.fillMaxSize(),
+                    contentDescription = "Add Profile"
+                )
+            }
+            // Settings button
+            IconButton(onClick = { navController.navigate(SettingsScreen) }) {
+                Icon(
+                    imageVector = Icons.Default.Settings,
+                    modifier = Modifier.size(35.dp),
+                    contentDescription = "Settings"
+                )
+            }
+        },
+        scrollBehavior = scrollBehavior
+    )
+}
+
+@Composable
+fun SmallSongPlayer(navController: NavHostController) {
+    // TODO change to song player instead of button to songs screen
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(80.dp) // fixed height for the player
+            .clickable { navController.navigate(SongsScreen) }
+            .background(MaterialTheme.colorScheme.primary),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = "Play Music",
+            style = MaterialTheme.typography.labelLarge,
+            color = Color.Black
         )
     }
 }
 
 @Composable
-fun UpperNavSortBar(modifier: Modifier, navController: NavHostController) {
-    Row(modifier = modifier) {
-        // TODO implement sort button
-        Spacer(modifier = Modifier.weight(1f))
-        // Add profile button
-        IconButton(onClick = { navController.navigate(AddProfileScreen) }) {
-            Icon(
-                imageVector = Icons.Default.Add,
-                modifier = Modifier.size(40.dp),
-                contentDescription = "Add Profile"
-            )
-        }
-        // Settings button
-        IconButton(onClick = { navController.navigate(SettingsScreen) }) {
-            Icon(
-                imageVector = Icons.Default.Settings,
-                modifier = Modifier.size(30.dp),
-                contentDescription = "Settings"
-            )
-        }
-    }
-}
-
-@Composable
-fun ProfileList(profiles: List<Profile>, navController: NavHostController) {
+fun ProfileList(
+    profiles: List<Profile>,
+    navController: NavHostController,
+    modifier: Modifier
+) {
     LazyColumn(
-        modifier = Modifier
+        modifier = modifier
+            .fillMaxSize()
             .padding(start = 10.dp, end = 10.dp)
     ) {
         items(profiles) { profile ->
             ProfileCard(profile, navController)
+            Spacer(modifier = Modifier.height(20.dp))
         }
     }
 }
@@ -249,12 +258,60 @@ fun ProfileList(profiles: List<Profile>, navController: NavHostController) {
 @Composable
 fun ProfileCard(profile: Profile, navController: NavHostController) {
     Box(
-        modifier = Modifier.clickable {
-            navController.navigate(ProfileDetailsScreen(profile.id))
-        }
+        modifier = Modifier
+            .clickable {
+                navController.navigate(ProfileDetailsScreen(profile.id))
+            }
+            .fillMaxWidth()
+            .aspectRatio(1.8f)
+            .background(
+                // TODO change to gradient color
+                color = Color(android.graphics.Color.parseColor(profile.color)),
+                shape = RoundedCornerShape(20.dp)
+            )
+            .padding(15.dp)
     ) {
         Column {
-            Text(text = profile.name)
+            // Profile icon
+            Icon(
+                // TODO change for profile icon
+                imageVector = Icons.Default.Person,
+                modifier = Modifier
+                    .fillMaxWidth(0.25f)
+                    .aspectRatio(1f)
+                    .align(Alignment.Start),
+                contentDescription = "Profile Icon"
+            )
+            Spacer(modifier = Modifier.weight(1f))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 20.dp)
+            ) {
+                // Profile name
+                Text(
+                    text = profile.name,
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = Color.White,
+                    modifier = Modifier.weight(1f)
+                )
+                // Profile play button
+                // TODO change onClick to get profile tracks IDs and play them
+                IconButton(
+                    onClick = { navController.navigate(SongsScreen) },
+                    modifier = Modifier.size(50.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.PlayArrow,
+                        modifier = Modifier.fillMaxSize(),
+                        contentDescription = "Play Profile Music",
+                    )
+                }
+            }
         }
     }
 }

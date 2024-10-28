@@ -55,6 +55,7 @@ object NetworkModule {
         // TODO change for real backend baseUrl once backend is ready
         return Retrofit.Builder()
             .baseUrl("http://10.0.2.2:5000/api/")
+            // .baseUrl("https://spotiprofile.duckdns.org/api/")
             .addConverterFactory(GsonConverterFactory.create())
             .build()
     }

@@ -8,6 +8,7 @@ import kotlin.time.Duration
 data class Profile(
     @SerializedName("id") val id: Int,
     @SerializedName("name") val name: String,
+    @SerializedName("color") val color: String,
     @SerializedName("icon") val icon: ProfileImage?,
     @SerializedName("characteristics") val characteristics: List<Characteristic>?
 )
