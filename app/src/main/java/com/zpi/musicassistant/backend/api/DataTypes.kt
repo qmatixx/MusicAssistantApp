@@ -69,3 +69,11 @@ data class Song(
 data class Account(
     @SerializedName("userID") val userID: String
 )
+
+data class SongDetails(
+    val id: String,
+    val title: String,
+    val artists: String,
+    val imageUrl: String,
+    val previewUrl: String
+)

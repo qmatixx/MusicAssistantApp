@@ -65,6 +65,7 @@ import com.zpi.musicassistant.navigation.AddProfileScreen
 import com.zpi.musicassistant.navigation.ProfileDetailsScreen
 import com.zpi.musicassistant.navigation.SettingsScreen
 import com.zpi.musicassistant.navigation.SongsScreen
+import com.zpi.musicassistant.navigation.SurveyScreen
 
 @Composable
 fun HomeScreen(
@@ -198,7 +199,7 @@ fun UpperNavSortBar(navController: NavHostController) {
             }
             Spacer(modifier = Modifier.weight(1f))
             // Add profile button
-            IconButton(onClick = { navController.navigate(AddProfileScreen) }) {
+            IconButton(onClick = { navController.navigate(SurveyScreen) }) {
                 Icon(
                     imageVector = Icons.Default.Add,
                     modifier = Modifier.fillMaxSize(),

@@ -10,6 +10,8 @@ import com.zpi.musicassistant.MainViewModel
 import com.zpi.musicassistant.backend.api.Event
 import com.zpi.musicassistant.backend.api.Playback
 import com.zpi.musicassistant.songs.SongsViewModel
+import com.zpi.musicassistant.spotify.api.TrackDetails
+
 class Player (
     private val viewModel: MainViewModel,
     private val songsViewModel: SongsViewModel
@@ -55,6 +57,7 @@ class Player (
 //            // Subscribe to PlayerState
 //            appRemote.playerApi.subscribeToPlayerState().setEventCallback {
 //                val track: Track = it.track
+//                track.
 //                Log.d("CustomLogs", "Playing track URI: ${track.uri}")
 //                if (track.uri != lastPlayedTrackUri) {
 //                    lastPlayedTrackUri = track.uri
