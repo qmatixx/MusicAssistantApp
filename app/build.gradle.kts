@@ -94,4 +94,7 @@ dependencies {
     implementation(libs.hilt.navigation)
     implementation(libs.navigation.compose)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
+
 }

@@ -7,6 +7,7 @@ import com.zpi.musicassistant.backend.api.Account
 import com.zpi.musicassistant.backend.api.AccountsAPI
 import com.zpi.musicassistant.backend.api.Profile
 import com.zpi.musicassistant.backend.api.ProfilesAPI
+import com.zpi.musicassistant.backend.api.SongDetails
 import com.zpi.musicassistant.spotify.api.SpotifyAPI
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,6 +38,25 @@ class MainViewModel @Inject constructor(
 
     suspend fun fetchUserId() {
         _userId.value = spotifyAPI.getCurrentUserId(_accessToken.value!!)
+        Log.d("MainViewModel", "Fetching user ID ${_userId.value} with access token: ${_accessToken.value}")
+    }
+
+    suspend fun getTrackDetails(trackId: String): SongDetails {
+        Log.d("MainViewModel", "Fetching track details for track ID: $trackId and access token: ${_accessToken.value}")
+        val response = spotifyAPI.getTrackDetails(trackId, _accessToken.value!!)
+        if (response != null) {
+            return SongDetails(
+                id = trackId,
+                title = response.name,
+                artists = response.artists.joinToString { it.name },
+                imageUrl = response.album.images.first().url,
+                previewUrl = response.previewUrl ?: ""
+            )
+
+        }
+        else{
+            throw Exception("Failed to fetch track details")
+        }
     }
 
     fun createAccount() {

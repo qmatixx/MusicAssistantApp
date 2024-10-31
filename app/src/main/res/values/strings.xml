@@ -3,4 +3,7 @@
     <string name="add_profile_screen_title">Add New Profile</string>
     <string name="settings_screen_title">Settings</string>
     <string name="fetch_user_id_login">Fetching User ID…</string>
+    <string name="survey_screen_greeting">Please help us create your very own music profile!</string>
+    <string name="survey_screen_message1">We need to get to know you in order to make your experience better.</string>
+    <string name="survey_screen_message2">Shall we continue?</string>
 </resources>

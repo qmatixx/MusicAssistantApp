@@ -12,6 +12,7 @@ import com.zpi.musicassistant.screens.HomeScreen
 import com.zpi.musicassistant.screens.SettingsScreen
 import com.zpi.musicassistant.screens.ProfileDetailsScreen
 import com.zpi.musicassistant.screens.SongsScreen
+import com.zpi.musicassistant.screens.SurveyScreen
 import com.zpi.musicassistant.settings.SettingsViewModel
 import com.zpi.musicassistant.songs.SongsViewModel
 import com.zpi.musicassistant.utils.Player
@@ -69,6 +70,12 @@ fun NavigationHost(
                 navController = navController,
                 viewModel = settingsViewModel,
                 userId = mainViewModel.userId.value!!
+            )
+        }
+        composable<SurveyScreen> {
+            SurveyScreen(
+                navController = navController,
+                viewModel = mainViewModel
             )
         }
     }

@@ -19,3 +19,6 @@ object SettingsScreen
 
 @Serializable
 object SongsScreen
+
+@Serializable
+object SurveyScreen
