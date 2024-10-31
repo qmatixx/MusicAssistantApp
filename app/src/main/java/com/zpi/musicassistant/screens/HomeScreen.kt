@@ -157,7 +157,10 @@ fun HomeScreen(
             LaunchedEffect(scope) {
                 viewModel.fetchUserId()
             }
-            ShowProgressIndicator(text = stringResource(R.string.fetch_user_id_login))
+            ShowProgressIndicator(
+                modifier = Modifier.fillMaxSize(),
+                text = stringResource(R.string.fetch_user_id_login)
+            )
         }
     } ?: run {
         LaunchedEffect(key1 = accessToken.value) {
@@ -187,7 +190,7 @@ fun UpperNavSortBar(navController: NavHostController) {
                         modifier = Modifier.size(35.dp),
                         contentDescription = "Sort Profiles"
                     )
-                    Spacer(modifier = Modifier.width(5.dp))
+                    // Spacer(modifier = Modifier.width(2.dp))
                     Text(
                         // TODO change text to variable holding chosen sort option
                         text = "Sort",

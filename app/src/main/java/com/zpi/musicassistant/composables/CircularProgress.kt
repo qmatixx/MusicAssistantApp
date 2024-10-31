@@ -24,8 +24,8 @@ fun ShowProgressIndicator(){
 }
 
 @Composable
-fun ShowProgressIndicator(text: String) {
-    Box(modifier = Modifier.fillMaxSize()) {
+fun ShowProgressIndicator(modifier: Modifier, text: String) {
+    Box(modifier = modifier) {
         Column (
             modifier = Modifier.align(Alignment.Center)
         ){
