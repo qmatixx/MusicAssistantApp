@@ -6,4 +6,24 @@
     <string name="survey_screen_greeting">Please help us create your very own music profile!</string>
     <string name="survey_screen_message1">We need to get to know you in order to make your experience better.</string>
     <string name="survey_screen_message2">Shall we continue?</string>
+    <string name="basic_information_divider_text">Basic information</string>
+    <string name="configuration_divider_text">Configuration</string>
+    <string name="button_continue_text">Continue</string>
+    <string name="button_add_text">Add</string>
+    <string name="text_name">Name</string>
+    <string name="text_field_profile_name_placeholder">Enter profile name...</string>
+    <string name="text_color">Color</string>
+    <string name="text_icon">Icon</string>
+    <string name="text_adjust_profile_survey">Adjust your profile with short survey</string>
+    <string name="text_add_trigger_wearable">Add a trigger for your wearable</string>
+    <string name="alert_dialog_title_disable_survey">Disable survey</string>
+    <string name="alert_dialog_content_disable_survey">Disabling the survey may result in less accurate recommendations and slower profile adjustment. Are you sure you want to proceed?</string>
+    <string name="text_no">No</string>
+    <string name="text_yes">Yes</string>
+    <string name="icon_picker_title">Choose an Icon</string>
+    <string name="text_cancel">Cancel</string>
+    <string name="text_select">Select</string>
+    <string name="color_picker_title">Choose a Color</string>
+    <string name="text_current_color">Current Color</string>
+    <string name="text_new_color">New Color</string>
 </resources>

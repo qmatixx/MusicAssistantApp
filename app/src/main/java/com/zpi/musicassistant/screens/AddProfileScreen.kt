@@ -41,7 +41,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import androidx.navigation.NavHostController
 import com.zpi.musicassistant.MainViewModel
 import com.zpi.musicassistant.R
@@ -90,7 +89,10 @@ fun AddProfileScreen(
                 .padding(innerPadding)
                 .fillMaxSize()
         ) {
-            DividerWithText(text = "Basic information", paddingVertical = 10.dp)
+            DividerWithText(
+                text = stringResource(R.string.basic_information_divider_text),
+                paddingVertical = 10.dp
+            )
             BasicInfoForm(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -103,7 +105,10 @@ fun AddProfileScreen(
                 icon = icon,
                 onIconChange = { icon = it }
             )
-            DividerWithText(text = "Configuration", paddingVertical = 10.dp)
+            DividerWithText(
+                text = stringResource(R.string.configuration_divider_text),
+                paddingVertical = 10.dp
+            )
             ConfigurationForm(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -113,12 +118,16 @@ fun AddProfileScreen(
                 initialTriggerSwitch = triggerSwitch,
                 onTriggerSwitchChange = { triggerSwitch = it }
             )
+            Spacer(modifier = Modifier.weight(1f))
             Button(
                 modifier = Modifier
                     .fillMaxWidth(0.5f)
                     .align(Alignment.CenterHorizontally)
-                    .padding(top = 50.dp),
+                    .padding(bottom = 50.dp),
                 onClick = {
+                    // TODO use viewModel to save a profile
+                    // TODO and receive characteristics from survey
+                    // TODO check user input
                     if (surveySwitch) {
                         navController.navigate(SurveyScreen)
                     } else {
@@ -129,7 +138,11 @@ fun AddProfileScreen(
                     }
                 }
             ) {
-                Text(text = if (surveySwitch) "Continue" else "Add")
+                Text(
+                    text = if (surveySwitch)
+                        stringResource(R.string.button_continue_text)
+                    else stringResource(R.string.button_add_text)
+                )
             }
         }
     }
@@ -152,7 +165,7 @@ fun BasicInfoForm(
     Column(modifier = modifier) {
         // Profile name
         Text(
-            text = "Name",
+            text = stringResource(R.string.text_name),
             style = MaterialTheme.typography.bodyLarge.copy(
                 fontWeight = FontWeight.Bold
             )
@@ -161,7 +174,9 @@ fun BasicInfoForm(
             modifier = Modifier.fillMaxWidth(),
             value = name,
             onValueChange = onNameChange,
-            placeholder = { Text(text = "Enter profile name...") },
+            placeholder = {
+                Text(text = stringResource(R.string.text_field_profile_name_placeholder))
+            },
         )
         Row(modifier = Modifier
             .fillMaxWidth()
@@ -170,7 +185,7 @@ fun BasicInfoForm(
             // Profile color
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Color",
+                    text = stringResource(R.string.text_color),
                     style = MaterialTheme.typography.bodyLarge.copy(
                         fontWeight = FontWeight.Bold
                     )
@@ -202,7 +217,7 @@ fun BasicInfoForm(
             // Profile icon
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Icon",
+                    text = stringResource(R.string.text_icon),
                     style = MaterialTheme.typography.bodyLarge.copy(
                         fontWeight = FontWeight.Bold
                     )
@@ -262,7 +277,7 @@ fun ConfigurationForm(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Adjust your profile with short survey",
+                text = stringResource(R.string.text_adjust_profile_survey),
                 style = MaterialTheme.typography.bodyLarge.copy(
                     fontWeight = FontWeight.Bold
                 )
@@ -290,7 +305,7 @@ fun ConfigurationForm(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Add a trigger for your wearable",
+                text = stringResource(R.string.text_add_trigger_wearable),
                 style = MaterialTheme.typography.bodyLarge.copy(
                     fontWeight = FontWeight.Bold
                 )
@@ -320,7 +335,7 @@ fun ConfigurationForm(
                             tint = MaterialTheme.colorScheme.error
                         )
                         Text(
-                            text = "Disable survey",
+                            text = stringResource(R.string.alert_dialog_title_disable_survey),
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.error
@@ -328,9 +343,7 @@ fun ConfigurationForm(
                         )
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
-                            text = "Disabling the survey may result in less accurate " +
-                                    "recommendations and slower profile adjustment. " +
-                                    "Are you sure you want to proceed?"
+                            text = stringResource(R.string.alert_dialog_content_disable_survey)
                         )
                         // Row with decision buttons
                         Row(
@@ -343,7 +356,7 @@ fun ConfigurationForm(
                                 onClick = { showAlertDialog = false }
                             ) {
                                 Text(
-                                    text = "No",
+                                    text = stringResource(R.string.text_no),
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontWeight = FontWeight.ExtraBold
                                     )
@@ -360,7 +373,7 @@ fun ConfigurationForm(
                                 }
                             ) {
                                 Text(
-                                    text = "Yes",
+                                    text = stringResource(R.string.text_yes),
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontWeight = FontWeight.ExtraBold
                                     )

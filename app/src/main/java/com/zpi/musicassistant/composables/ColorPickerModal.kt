@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -31,6 +32,7 @@ import androidx.compose.ui.window.Dialog
 import com.github.skydoves.colorpicker.compose.ColorEnvelope
 import com.github.skydoves.colorpicker.compose.HsvColorPicker
 import com.github.skydoves.colorpicker.compose.rememberColorPickerController
+import com.zpi.musicassistant.R
 
 @Composable
 fun ColorPickerModal(
@@ -60,7 +62,7 @@ fun ColorPickerModal(
                         onClick = { onDialogDismiss() }
                     ) {
                         Text(
-                            text = "Cancel",
+                            text = stringResource(R.string.text_cancel),
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 fontWeight = FontWeight.ExtraBold
                             )
@@ -76,7 +78,7 @@ fun ColorPickerModal(
                         }
                     ) {
                         Text(
-                            text = "Select",
+                            text = stringResource(R.string.text_select),
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 fontWeight = FontWeight.ExtraBold
                             )
@@ -108,7 +110,7 @@ fun ColorPicker(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = "Choose a Color",
+            text = stringResource(R.string.color_picker_title),
             style = MaterialTheme.typography.bodyLarge.copy(
                 fontWeight = FontWeight.Bold
             )
@@ -135,7 +137,7 @@ fun ColorPicker(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "Current Color",
+                    text = stringResource(R.string.text_current_color),
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontStyle = FontStyle.Italic
                     )
@@ -154,7 +156,7 @@ fun ColorPicker(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "New Color",
+                    text = stringResource(R.string.text_new_color),
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontStyle = FontStyle.Italic
                     )
