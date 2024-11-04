@@ -202,7 +202,7 @@ fun UpperNavSortBar(navController: NavHostController) {
             }
             Spacer(modifier = Modifier.weight(1f))
             // Add profile button
-            IconButton(onClick = { navController.navigate(SurveyScreen) }) {
+            IconButton(onClick = { navController.navigate(AddProfileScreen) }) {
                 Icon(
                     imageVector = Icons.Default.Add,
                     modifier = Modifier.fillMaxSize(),

@@ -68,7 +68,8 @@ fun IconPickerModal(
                             painter = painterResource(id = icon),
                             contentDescription = "Selectable icon",
                             modifier = Modifier
-                                .fillMaxSize()
+                                .fillMaxWidth()
+                                .aspectRatio(1f)
                                 .clip(RoundedCornerShape(16.dp))
                                 .border(
                                     width = if(selectedIcon == icon) 3.dp else 0.dp,
