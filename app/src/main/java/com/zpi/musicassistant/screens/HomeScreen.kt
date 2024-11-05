@@ -3,6 +3,7 @@ package com.zpi.musicassistant.screens
 import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -46,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -97,10 +99,10 @@ fun HomeScreen(
     // Mock profile list
     // TODO remove when backend is ready
     val mockProfiles = listOf(
-        Profile(1, "Profile 1", "#FF5733", null, null),
-        Profile(2, "Profile 2", "#1F618D", null, null),
-        Profile(3, "Profile 3", "#900C3F", null, null),
-        Profile(4, "Profile 4", "#33FF57", null, null),
+        Profile(1, "Studying", "#FF5733", R.drawable.ic_book, null),
+        Profile(2, "Party", "#1F618D", R.drawable.ic_rocket, null),
+        Profile(3, "Running", "#900C3F", R.drawable.ic_run, null),
+        Profile(4, "Chill", "#33FF57", R.drawable.ic_spa, null),
     )
 
     val loginLauncher = rememberLauncherForActivityResult(
@@ -277,14 +279,14 @@ fun ProfileCard(profile: Profile, navController: NavHostController) {
     ) {
         Column {
             // Profile icon
-            Icon(
-                // TODO change for profile icon
-                imageVector = Icons.Default.Person,
+            Image(
+                painter = painterResource(id = profile.icon),
                 modifier = Modifier
                     .fillMaxWidth(0.25f)
                     .aspectRatio(1f)
                     .align(Alignment.Start),
-                contentDescription = "Profile Icon"
+                contentDescription = "Profile Icon",
+                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary)
             )
             Spacer(modifier = Modifier.weight(1f))
             Row(
