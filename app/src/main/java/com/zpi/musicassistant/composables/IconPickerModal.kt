@@ -37,6 +37,7 @@ import com.zpi.musicassistant.R
 fun IconPickerModal(
     icons: List<Int>,
     initialIcon: Int,
+    columns: Int = 3,
     onIconSelected: (Int) -> Unit,
     onDialogDismiss: () -> Unit
 ) {
@@ -57,7 +58,7 @@ fun IconPickerModal(
                     )
                 )
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(2),
+                    columns = GridCells.Fixed(columns),
                     modifier = Modifier.weight(1f)
                 ) {
                     items(icons) { icon ->

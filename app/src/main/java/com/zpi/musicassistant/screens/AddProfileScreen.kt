@@ -66,6 +66,8 @@ fun AddProfileScreen(
     var trigger by remember { mutableStateOf("") }
     var triggerSwitch by remember { mutableStateOf(false) }
 
+    //TODO take max profile name length from backend
+    val maxNameLength = 30
     // TODO replace with API call
     val icons = listOf(
         R.drawable.ic_bar, R.drawable.ic_bedtime, R.drawable.ic_bike, R.drawable.ic_book,
@@ -98,7 +100,9 @@ fun AddProfileScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 10.dp),
                 name = name,
-                onNameChange = { name = it },
+                onNameChange = {
+                    name = if (it.length <= maxNameLength) it else (it.substring(0, maxNameLength))
+                },
                 color = color,
                 onColorChange = { color = it },
                 icons = icons,
@@ -140,8 +144,8 @@ fun AddProfileScreen(
             ) {
                 Text(
                     text = if (surveySwitch)
-                        stringResource(R.string.button_continue_text)
-                    else stringResource(R.string.button_add_text)
+                        stringResource(R.string.text_take_a_survey)
+                    else stringResource(R.string.text_finish)
                 )
             }
         }
@@ -177,6 +181,7 @@ fun BasicInfoForm(
             placeholder = {
                 Text(text = stringResource(R.string.text_field_profile_name_placeholder))
             },
+            singleLine = true
         )
         Row(modifier = Modifier
             .fillMaxWidth()
@@ -350,19 +355,6 @@ fun ConfigurationForm(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.End
                         ) {
-                            // Cancel button
-                            TextButton(
-                                modifier = Modifier.padding(10.dp),
-                                onClick = { showAlertDialog = false }
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.text_no),
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontWeight = FontWeight.ExtraBold
-                                    )
-                                )
-                            }
-
                             // Confirm button
                             TextButton(
                                 modifier = Modifier.padding(10.dp),
@@ -374,6 +366,18 @@ fun ConfigurationForm(
                             ) {
                                 Text(
                                     text = stringResource(R.string.text_yes),
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                )
+                            }
+                            // Cancel button
+                            TextButton(
+                                modifier = Modifier.padding(10.dp),
+                                onClick = { showAlertDialog = false }
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.text_no),
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontWeight = FontWeight.ExtraBold
                                     )

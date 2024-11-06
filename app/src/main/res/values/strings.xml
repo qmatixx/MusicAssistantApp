@@ -8,10 +8,10 @@
     <string name="survey_screen_message2">Shall we continue?</string>
     <string name="basic_information_divider_text">Basic information</string>
     <string name="configuration_divider_text">Configuration</string>
-    <string name="button_continue_text">Continue</string>
-    <string name="button_add_text">Add</string>
+    <string name="text_continue">Continue</string>
+    <string name="text_add">Add</string>
     <string name="text_name">Name</string>
-    <string name="text_field_profile_name_placeholder">Enter profile name...</string>
+    <string name="text_field_profile_name_placeholder">Enter profile name…</string>
     <string name="text_color">Color</string>
     <string name="text_icon">Icon</string>
     <string name="text_adjust_profile_survey">Adjust your profile with short survey</string>
@@ -28,4 +28,7 @@
     <string name="text_new_color">New Color</string>
     <string name="profile_adjustment_divider_text">Profile adjustment</string>
     <string name="text_trigger">Trigger</string>
+    <string name="text_take_a_survey">Take a Survey</string>
+    <string name="text_finish">Finish</string>
+    <string name="text_delete_profile">Delete Profile</string>
 </resources>

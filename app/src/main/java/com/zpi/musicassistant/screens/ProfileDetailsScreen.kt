@@ -18,10 +18,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -37,7 +38,6 @@ import androidx.navigation.NavHostController
 import com.zpi.musicassistant.MainViewModel
 import com.zpi.musicassistant.R
 import com.zpi.musicassistant.backend.api.Profile
-import com.zpi.musicassistant.composables.ColorPickerModal
 import com.zpi.musicassistant.composables.DividerWithText
 import com.zpi.musicassistant.composables.TopScreenBar
 
@@ -101,17 +101,39 @@ fun ProfileDetailsScreen(
                     modifier = Modifier.size(30.dp)
                 )
             }
+            Spacer(modifier = Modifier.weight(1f))
+            // Delete button
+            Button(
+                modifier = Modifier
+                    .fillMaxWidth(0.5f)
+                    .align(Alignment.CenterHorizontally)
+                    .padding(bottom = 50.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError
+                ),
+                onClick = {
+                    // TODO implement onClick
+                }
+            ) {
+                Text(text = stringResource(R.string.text_delete_profile))
+            }
         }
     }
 }
 
 @Composable
 fun ProfileBasicInfo(modifier: Modifier, profile: Profile) {
-    Column(modifier = modifier) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(30.dp)
+    ) {
         // Name
-        Row(modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 10.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
                 text = "Name",
                 style = MaterialTheme.typography.bodyLarge.copy(
@@ -124,8 +146,7 @@ fun ProfileBasicInfo(modifier: Modifier, profile: Profile) {
         // Icon
         Row(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 10.dp),
+                .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -158,9 +179,9 @@ fun ProfileBasicInfo(modifier: Modifier, profile: Profile) {
         }
 
         // Profile color
-        Row(modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 10.dp),
+        Row(
+            modifier = Modifier
+                .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
@@ -186,9 +207,9 @@ fun ProfileBasicInfo(modifier: Modifier, profile: Profile) {
         }
 
         // Profile trigger
-        Row(modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 10.dp),
+        Row(
+            modifier = Modifier
+                .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(

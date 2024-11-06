@@ -286,7 +286,7 @@ fun ProfileCard(profile: Profile, navController: NavHostController) {
                     .aspectRatio(1f)
                     .align(Alignment.Start),
                 contentDescription = "Profile Icon",
-                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary)
+                colorFilter = ColorFilter.tint(Color.LightGray)
             )
             Spacer(modifier = Modifier.weight(1f))
             Row(
@@ -302,7 +302,7 @@ fun ProfileCard(profile: Profile, navController: NavHostController) {
                     style = MaterialTheme.typography.headlineMedium.copy(
                         fontWeight = FontWeight.Bold
                     ),
-                    color = Color.White,
+                    color = Color.LightGray,
                     modifier = Modifier.weight(1f)
                 )
                 // Profile play button
@@ -314,6 +314,7 @@ fun ProfileCard(profile: Profile, navController: NavHostController) {
                     Icon(
                         imageVector = Icons.Default.PlayArrow,
                         modifier = Modifier.fillMaxSize(),
+                        tint = Color.LightGray,
                         contentDescription = "Play Profile Music",
                     )
                 }
