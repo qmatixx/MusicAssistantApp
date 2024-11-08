@@ -12,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.compose.rememberNavController
 import com.zpi.musicassistant.navigation.NavigationHost
 import com.zpi.musicassistant.settings.SettingsViewModel
-import com.zpi.musicassistant.songs.SongsViewModel
+import com.zpi.musicassistant.viewmodels.SongsViewModel
 import com.zpi.musicassistant.ui.theme.MusicAssistantTheme
 import com.zpi.musicassistant.utils.Player
 import dagger.hilt.android.AndroidEntryPoint

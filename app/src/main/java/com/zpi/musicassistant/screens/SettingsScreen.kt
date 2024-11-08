@@ -3,17 +3,22 @@ package com.zpi.musicassistant.screens
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
+import com.zpi.musicassistant.R
+import com.zpi.musicassistant.composables.TopScreenBar
 import com.zpi.musicassistant.settings.SettingsViewModel
 
 @Composable
 fun SettingsScreen(
-    modifier: Modifier = Modifier,
+    modifier: Modifier,
     navController: NavHostController,
     viewModel: SettingsViewModel,
     userId: String
@@ -21,22 +26,38 @@ fun SettingsScreen(
     var showConfirmationDialog by remember { mutableStateOf(false) }
     var deleteError by remember { mutableStateOf<String?>(null) }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(text = "Settings")
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        Button(onClick = { navController.popBackStack() }) {
-            Text(text = "Go Back")
+    Scaffold(
+        topBar = {
+            TopScreenBar(
+                title = "Settings",
+                navController = navController
+            )
         }
+    ) { paddingValues ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues),
+            verticalArrangement = Arrangement.SpaceBetween,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(modifier = Modifier.weight(1f))
 
-        Button(onClick = { showConfirmationDialog = true }) {
-            Text(text = "Delete Account")
+            Button(
+                onClick = { showConfirmationDialog = true },
+                modifier = Modifier
+                    .padding(bottom = 32.dp)
+            ) {
+                Text(text = stringResource(R.string.settings_screen_delete_account))
+            }
+
+            deleteError?.let {
+                Text(
+                    text = "Error deleting account: $it",
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(top = 16.dp)
+                )
+            }
         }
 
         if (showConfirmationDialog) {
@@ -62,10 +83,6 @@ fun SettingsScreen(
                     }
                 }
             )
-        }
-
-        deleteError?.let {
-            Text(text = "Error deleting account: $it", color = androidx.compose.ui.graphics.Color.Red)
         }
     }
 }
