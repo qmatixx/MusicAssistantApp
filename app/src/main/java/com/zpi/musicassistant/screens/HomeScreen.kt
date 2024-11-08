@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -48,12 +49,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
+import coil3.compose.AsyncImage
 import com.zpi.musicassistant.MainViewModel
 import com.zpi.musicassistant.composables.ShowProgressIndicator
 import com.zpi.musicassistant.utils.EnvConfig
@@ -143,14 +147,22 @@ fun HomeScreen(
             player.connect(LocalContext.current)
             Scaffold(
                 topBar = { UpperNavSortBar(navController = navController) },
-                bottomBar = { SmallSongPlayer(navController = navController) },
+                bottomBar = {
+                    SmallSongPlayer(
+                        navController = navController,
+                        player = player,
+                        mainViewModel = viewModel,
+                        modifier = Modifier.padding(bottom = LocalConfiguration.current.screenHeightDp.dp * 0.06f)
+                    )
+                },
                 content = { innerPadding ->
                     // LazyColumn with Profile Cards
                     // TODO change mockProfiles to profiles when backend is ready
                     ProfileList(
                         profiles = mockProfiles,
                         navController = navController,
-                        modifier = Modifier.padding(innerPadding)
+                        modifier = Modifier
+                            .padding(innerPadding)
                     )
                 }
             )
@@ -178,7 +190,7 @@ fun HomeScreen(
 fun UpperNavSortBar(navController: NavHostController) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
     TopAppBar(
-        title = {}, // No title needed there
+        title = {},
         actions = {
             Box(modifier = Modifier
                 .clickable {  /* TODO implement sorting*/ }
@@ -225,23 +237,91 @@ fun UpperNavSortBar(navController: NavHostController) {
 }
 
 @Composable
-fun SmallSongPlayer(navController: NavHostController) {
-    // TODO change to song player instead of button to songs screen
+fun SmallSongPlayer(
+    navController: NavHostController,
+    player: Player,
+    mainViewModel: MainViewModel,
+    modifier: Modifier = Modifier
+) {
+    val currentSongDetails by mainViewModel.currentSongDetails.collectAsState()
+    var isPlaying by remember { mutableStateOf(false) }
+
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .height(80.dp) // fixed height for the player
+            .height(80.dp)
             .clickable { navController.navigate(SongsScreen) }
-            .background(MaterialTheme.colorScheme.primary),
-        contentAlignment = Alignment.Center
+            .padding(horizontal = 8.dp)
+            .clip(RoundedCornerShape(10.dp)),
+        contentAlignment = Alignment.CenterStart
     ) {
-        Text(
-            text = "Play Music",
-            style = MaterialTheme.typography.labelLarge,
-            color = Color.Black
-        )
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            AsyncImage(
+                model = currentSongDetails?.imageUrl,
+                contentDescription = "Current Track Image",
+                modifier = Modifier
+                    .size(50.dp)
+                    .padding(end = 8.dp),
+                contentScale = ContentScale.Crop
+            )
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = currentSongDetails?.title ?: stringResource(R.string.null_for_track_title),
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1
+                )
+                Text(
+                    text = currentSongDetails?.artists ?: stringResource(R.string.null_for_track_artist),
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1
+                )
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.End
+            ) {
+                IconButton(onClick = { player.playPreviousSong() }) {
+                    Icon(
+                        painter = painterResource(R.drawable.previous),
+                        contentDescription = "Previous Song",
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+
+                IconButton(onClick = {
+                    isPlaying = !isPlaying
+                    player.playPause()
+                }) {
+                    Icon(
+                        painter = painterResource(
+                            if (isPlaying) R.drawable.play_circle else R.drawable.pause_circle
+                        ),
+                        contentDescription = if (isPlaying) "Pause" else "Play",
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+
+                IconButton(onClick = { player.playNextSong() }) {
+                    Icon(
+                        painter = painterResource(R.drawable.next),
+                        contentDescription = "Next Song",
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+            }
+        }
     }
 }
+
 
 @Composable
 fun ProfileList(
