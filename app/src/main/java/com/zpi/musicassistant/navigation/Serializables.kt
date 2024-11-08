@@ -22,3 +22,6 @@ object SongsScreen
 
 @Serializable
 object SurveyScreen
+
+@Serializable
+object TrackDetailsScreen

@@ -1,4 +1,4 @@
-package com.zpi.musicassistant.songs
+package com.zpi.musicassistant.viewmodels
 
 import android.util.Log
 import androidx.lifecycle.ViewModel
@@ -17,9 +17,21 @@ import javax.inject.Inject
 class SongsViewModel @Inject constructor(
     private val songsAPI: SongsAPI
 ) : ViewModel() {
-    private val _nextSongs = MutableStateFlow<List<Song>>(emptyList())
+    private val _nextSongs = MutableStateFlow<List<Song>>(listOf(
+        Song("spotify:track:5xyaPwLmgoyGlDDu2H0Uix"),
+        Song("spotify:track:3tpI98Yae25hSvhh6mitA9"),
+        Song("spotify:track:4fVXcxsXPW5lhy5ut9biHB"),
+        Song("spotify:track:3renF2gJdJPDKIWwPPZQu6"),
+        Song("spotify:track:38EhHqsV5NX9JrC2D2qXNI")
+    ))
     val nextSongs: StateFlow<List<Song>> = _nextSongs
-    private val _playedSongs = MutableStateFlow<List<Song>>(emptyList())
+    private val _playedSongs = MutableStateFlow<List<Song>>(listOf(
+        Song("spotify:track:5xyaPwLmgoyGlDDu2H0Uix"),
+        Song("spotify:track:3tpI98Yae25hSvhh6mitA9"),
+        Song("spotify:track:4fVXcxsXPW5lhy5ut9biHB"),
+        Song("spotify:track:3renF2gJdJPDKIWwPPZQu6"),
+        Song("spotify:track:38EhHqsV5NX9JrC2D2qXNI")
+    ))
     val playedSongs: StateFlow<List<Song>> = _playedSongs
     var currentSongIndex = 0
     var currentPlaybackPosition: Long? = null
@@ -68,7 +80,7 @@ class SongsViewModel @Inject constructor(
                     RateRequest(userId, nextSongs.value[currentSongIndex].id, rating)
                 )
                 if (response.isSuccessful) {
-                    Log.d("SongsViewModel", "Song for ${userId} rated successfully with $rating stars.")
+                    Log.d("SongsViewModel", "Song for $userId rated successfully with $rating stars.")
                     Log.d("SongsViewModel", "Response body: ${response.body()}")
                 } else {
                     Log.e(

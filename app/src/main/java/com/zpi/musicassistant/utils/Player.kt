@@ -9,8 +9,7 @@ import com.spotify.protocol.types.Track
 import com.zpi.musicassistant.MainViewModel
 import com.zpi.musicassistant.backend.api.Event
 import com.zpi.musicassistant.backend.api.Playback
-import com.zpi.musicassistant.songs.SongsViewModel
-import com.zpi.musicassistant.spotify.api.TrackDetails
+import com.zpi.musicassistant.viewmodels.SongsViewModel
 
 class Player (
     private val viewModel: MainViewModel,
@@ -71,6 +70,7 @@ class Player (
         val songs = songsViewModel.nextSongs.value
         if (songs.isNotEmpty() && songsViewModel.currentSongIndex < songs.size) {
             val trackUri = songs[songsViewModel.currentSongIndex].id
+            viewModel.fetchCurrentTrackDetails(songs[songsViewModel.currentSongIndex].id)
             spotifyAppRemote?.let { appRemote ->
                 appRemote.playerApi.play(trackUri)
                 Log.d("CustomLogs", "Playing track URI: $trackUri")
