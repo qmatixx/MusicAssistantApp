@@ -37,39 +37,39 @@ class MainActivity : ComponentActivity() {
         setTheme(android.R.style.Theme_DeviceDefault)
 
         setContent {
-            WearApp("Android")
+            MusicAssistantTheme {
+                WearApp()
+            }
         }
     }
 }
 
 @Composable
-fun WearApp(greetingName: String) {
-    MusicAssistantTheme {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colors.background),
-            contentAlignment = Alignment.Center
-        ) {
-            TimeText()
-            SongsScreen()
-            // Greeting(greetingName = greetingName)
-        }
+fun WearApp() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colors.background),
+        contentAlignment = Alignment.Center
+    ) {
+        TimeText()
+        SongsScreen()
+        // Greeting(greetingName = greetingName)
     }
 }
 
-@Composable
-fun Greeting(greetingName: String) {
-    Text(
-        modifier = Modifier.fillMaxWidth(),
-        textAlign = TextAlign.Center,
-        color = MaterialTheme.colors.primary,
-        text = "Music Assistant test"
-    )
-}
-
-@Preview(device = WearDevices.SMALL_ROUND, showSystemUi = true)
-@Composable
-fun DefaultPreview() {
-    WearApp("Preview Android")
-}
+//@Composable
+//fun Greeting(greetingName: String) {
+//    Text(
+//        modifier = Modifier.fillMaxWidth(),
+//        textAlign = TextAlign.Center,
+//        color = MaterialTheme.colors.primary,
+//        text = "Music Assistant test"
+//    )
+//}
+//
+//@Preview(device = WearDevices.SMALL_ROUND, showSystemUi = true)
+//@Composable
+//fun DefaultPreview() {
+//    WearApp()
+//}
