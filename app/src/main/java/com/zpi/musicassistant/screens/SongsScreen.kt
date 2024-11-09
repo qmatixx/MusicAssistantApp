@@ -206,26 +206,16 @@ fun SongsTopBar(navController: NavHostController) {
         navigationIcon = {
             IconButton(onClick = { navController.popBackStack() }) {
                 Icon(
-                    painter = painterResource(R.drawable.arrow_up),
+                    painter = painterResource(R.drawable.arrow_down),
                     contentDescription = "Back to Home"
                 )
             }
         },
         actions = {
-            Spacer(modifier = Modifier.fillMaxWidth(0.1f))
-            Button(
-                onClick = { navController.navigate(TrackDetailsScreen) },
-                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
-                modifier = Modifier
-                    .wrapContentSize()
-                    .height(screenWidth * 0.05f)
-            ) {
-                Text(
-                    text = stringResource(R.string.songs_screen_song_details_button),
-                    fontSize = (screenWidth * 0.025f).value.sp,
-                    maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier.padding(horizontal = 2.dp)
+            IconButton(onClick = { navController.navigate(TrackDetailsScreen) }) {
+                Icon(
+                    painter = painterResource(R.drawable.info),
+                    contentDescription = "Track Details"
                 )
             }
         },
