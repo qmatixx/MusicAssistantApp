@@ -1,4 +1,4 @@
-package com.zpi.musicassistant.presentation.theme
+package com.zpi.musicassistant.theme
 
 import androidx.compose.runtime.Composable
 import androidx.wear.compose.material.MaterialTheme
