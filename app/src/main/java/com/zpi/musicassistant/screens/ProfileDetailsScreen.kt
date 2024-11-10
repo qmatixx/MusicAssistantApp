@@ -97,7 +97,7 @@ fun ProfileDetailsScreen(
                 Spacer(modifier = Modifier.weight(1f))
                 Icon(
                     imageVector = Icons.Default.KeyboardArrowRight,
-                    contentDescription = "Warning icon",
+                    contentDescription = "Arrow right",
                     modifier = Modifier.size(30.dp)
                 )
             }

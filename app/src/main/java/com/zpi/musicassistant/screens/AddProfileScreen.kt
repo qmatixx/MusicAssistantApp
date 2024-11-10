@@ -48,6 +48,7 @@ import com.zpi.musicassistant.composables.ColorPickerModal
 import com.zpi.musicassistant.composables.DividerWithText
 import com.zpi.musicassistant.composables.IconPickerModal
 import com.zpi.musicassistant.composables.TopScreenBar
+import com.zpi.musicassistant.composables.toHex
 import com.zpi.musicassistant.navigation.HomeScreen
 import com.zpi.musicassistant.navigation.SurveyScreen
 
@@ -60,9 +61,14 @@ fun AddProfileScreen(
 ) {
     // Profile data
     var name by remember { mutableStateOf("") }
-    var color by remember { mutableStateOf("#FFFFFF") }
+
+    val colorPrimary = MaterialTheme.colorScheme.primary.toHex()
+    var color by remember { mutableStateOf(colorPrimary) }
+
     var icon by remember { mutableIntStateOf(R.drawable.ic_music) }
+
     var surveySwitch by remember { mutableStateOf(true) }
+
     var trigger by remember { mutableStateOf("") }
     var triggerSwitch by remember { mutableStateOf(false) }
 
@@ -337,13 +343,13 @@ fun ConfigurationForm(
                         Icon(
                             painter = painterResource(id = R.drawable.ic_warning),
                             contentDescription = "Warning icon",
-                            tint = MaterialTheme.colorScheme.error
+                            tint = MaterialTheme.colorScheme.onError
                         )
                         Text(
                             text = stringResource(R.string.alert_dialog_title_disable_survey),
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.error
+                                color = MaterialTheme.colorScheme.onError
                             )
                         )
                         Spacer(modifier = Modifier.height(10.dp))

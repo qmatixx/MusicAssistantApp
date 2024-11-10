@@ -32,6 +32,21 @@ class MainViewModel @Inject constructor(
     private val _selectedProfile = MutableStateFlow<Profile?>(null)
     val selectedProfile: StateFlow<Profile?> = _selectedProfile
 
+    // For SongsScreen to fetch image, artist and title of a song
+    private val _currentSongDetails = MutableStateFlow<SongDetails?>(null)
+    val currentSongDetails: StateFlow<SongDetails?> = _currentSongDetails
+
+    fun fetchCurrentTrackDetails(trackId: String) {
+        viewModelScope.launch {
+            try {
+                _currentSongDetails.value = getTrackDetails(trackId.removePrefix("spotify:track:"))
+                Log.d("MainViewModel", "Fetched track details: ${currentSongDetails.value}")
+            } catch (e: Exception) {
+                Log.e("MainViewModel", "Error fetching track details: ${e.message}")
+            }
+        }
+    }
+
     fun updateAuthToken(token: String?) {
         _accessToken.value = token
     }
