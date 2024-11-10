@@ -109,7 +109,7 @@ fun SongPanel(
         ) {
             Text(
                 text = songDetails.title,
-                style = MaterialTheme.typography.bodyLarge
+                style = MaterialTheme.typography.headlineSmall
             )
             Text(
                 text = songDetails.artists,
@@ -175,19 +175,19 @@ fun FirstScreen(
             Text(
                 text = stringResource(R.string.survey_screen_greeting),
                 textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.bodyLarge
+                style = MaterialTheme.typography.headlineSmall
             )
             Spacer(modifier = Modifier.fillMaxHeight(0.2f))
             Text(
                 text = stringResource(R.string.survey_screen_message1),
                 textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.bodyLarge
+                style = MaterialTheme.typography.headlineSmall
             )
             Spacer(modifier = Modifier.fillMaxHeight(0.3f))
             Text(
                 text = stringResource(R.string.survey_screen_message2),
                 textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.bodyLarge
+                style = MaterialTheme.typography.headlineSmall
             )
             Spacer(modifier = Modifier.fillMaxHeight(0.3f))
             Box(
@@ -252,7 +252,7 @@ fun SecondScreen(
             Text(
                 text = if (isScreen2Finished) "Thank you for your help. Scroll down to see more!" else "Which image is the most relevant to you?",
                 textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier
                     .padding(start = 70.dp, end = 70.dp)
             )
@@ -334,7 +334,7 @@ fun ThirdScreen(
         Text(
             text = "Choose what songs you like!",
             textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.padding(top = 80.dp)
         )
 
@@ -398,7 +398,7 @@ fun FourthScreen(
         Text(
             text = "Thank you for completing the survey!",
             textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.bodyLarge
+            style = MaterialTheme.typography.headlineSmall
         )
 
         LaunchedEffect(pagerState.currentPage) {

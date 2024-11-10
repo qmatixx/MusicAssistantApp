@@ -3,6 +3,7 @@ package com.zpi.musicassistant.screens
 import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -47,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -64,6 +66,7 @@ import com.spotify.sdk.android.auth.AuthorizationRequest
 import com.spotify.sdk.android.auth.AuthorizationResponse
 import com.zpi.musicassistant.R
 import com.zpi.musicassistant.backend.api.Profile
+import com.zpi.musicassistant.navigation.AddProfileScreen
 import com.zpi.musicassistant.navigation.ProfileDetailsScreen
 import com.zpi.musicassistant.navigation.SettingsScreen
 import com.zpi.musicassistant.navigation.SongsScreen
@@ -99,10 +102,10 @@ fun HomeScreen(
     // Mock profile list
     // TODO remove when backend is ready
     val mockProfiles = listOf(
-        Profile(1, "Profile 1", "#FF5733", null, null),
-        Profile(2, "Profile 2", "#1F618D", null, null),
-        Profile(3, "Profile 3", "#900C3F", null, null),
-        Profile(4, "Profile 4", "#33FF57", null, null),
+        Profile(1, "Studying", "#FF5733", R.drawable.ic_book, null),
+        Profile(2, "Party", "#1F618D", R.drawable.ic_rocket, null),
+        Profile(3, "Running", "#900C3F", R.drawable.ic_run, null),
+        Profile(4, "Chill", "#33FF57", R.drawable.ic_spa, null),
     )
 
     val loginLauncher = rememberLauncherForActivityResult(
@@ -168,7 +171,10 @@ fun HomeScreen(
             LaunchedEffect(scope) {
                 viewModel.fetchUserId()
             }
-            ShowProgressIndicator(text = stringResource(R.string.fetch_user_id_login))
+            ShowProgressIndicator(
+                modifier = Modifier.fillMaxSize(),
+                text = stringResource(R.string.fetch_user_id_login)
+            )
         }
     } ?: run {
         LaunchedEffect(key1 = accessToken.value) {
@@ -198,7 +204,7 @@ fun UpperNavSortBar(navController: NavHostController) {
                         modifier = Modifier.size(35.dp),
                         contentDescription = "Sort Profiles"
                     )
-                    Spacer(modifier = Modifier.width(5.dp))
+                    // Spacer(modifier = Modifier.width(2.dp))
                     Text(
                         // TODO change text to variable holding chosen sort option
                         text = "Sort",
@@ -210,7 +216,7 @@ fun UpperNavSortBar(navController: NavHostController) {
             }
             Spacer(modifier = Modifier.weight(1f))
             // Add profile button
-            IconButton(onClick = { navController.navigate(SurveyScreen) }) {
+            IconButton(onClick = { navController.navigate(AddProfileScreen) }) {
                 Icon(
                     imageVector = Icons.Default.Add,
                     modifier = Modifier.fillMaxSize(),
@@ -353,14 +359,14 @@ fun ProfileCard(profile: Profile, navController: NavHostController) {
     ) {
         Column {
             // Profile icon
-            Icon(
-                // TODO change for profile icon
-                imageVector = Icons.Default.Person,
+            Image(
+                painter = painterResource(id = profile.icon),
                 modifier = Modifier
                     .fillMaxWidth(0.25f)
                     .aspectRatio(1f)
                     .align(Alignment.Start),
-                contentDescription = "Profile Icon"
+                contentDescription = "Profile Icon",
+                colorFilter = ColorFilter.tint(Color.LightGray)
             )
             Spacer(modifier = Modifier.weight(1f))
             Row(
@@ -376,7 +382,7 @@ fun ProfileCard(profile: Profile, navController: NavHostController) {
                     style = MaterialTheme.typography.headlineMedium.copy(
                         fontWeight = FontWeight.Bold
                     ),
-                    color = Color.White,
+                    color = Color.LightGray,
                     modifier = Modifier.weight(1f)
                 )
                 // Profile play button
@@ -388,6 +394,7 @@ fun ProfileCard(profile: Profile, navController: NavHostController) {
                     Icon(
                         imageVector = Icons.Default.PlayArrow,
                         modifier = Modifier.fillMaxSize(),
+                        tint = Color.LightGray,
                         contentDescription = "Play Profile Music",
                     )
                 }
