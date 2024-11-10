@@ -97,7 +97,7 @@ fun ProfileDetailsScreen(
                 Spacer(modifier = Modifier.weight(1f))
                 Icon(
                     imageVector = Icons.Default.KeyboardArrowRight,
-                    contentDescription = "Warning icon",
+                    contentDescription = "Arrow right",
                     modifier = Modifier.size(30.dp)
                 )
             }
@@ -109,7 +109,7 @@ fun ProfileDetailsScreen(
                     .align(Alignment.CenterHorizontally)
                     .padding(bottom = 50.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
+                    // containerColor = MaterialTheme.colorScheme.error,
                     contentColor = MaterialTheme.colorScheme.onError
                 ),
                 onClick = {
