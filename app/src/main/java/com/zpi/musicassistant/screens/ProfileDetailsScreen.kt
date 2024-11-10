@@ -109,7 +109,7 @@ fun ProfileDetailsScreen(
                     .align(Alignment.CenterHorizontally)
                     .padding(bottom = 50.dp),
                 colors = ButtonDefaults.buttonColors(
-                    // containerColor = MaterialTheme.colorScheme.error,
+                    containerColor = MaterialTheme.colorScheme.error,
                     contentColor = MaterialTheme.colorScheme.onError
                 ),
                 onClick = {
