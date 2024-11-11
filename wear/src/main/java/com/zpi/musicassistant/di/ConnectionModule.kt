@@ -1,9 +1,11 @@
 package com.zpi.musicassistant.di
 
 import android.content.Context
+import com.google.android.gms.wearable.MessageClient
 import com.google.android.gms.wearable.NodeClient
 import com.google.android.gms.wearable.Wearable
 import com.zpi.musicassistant.data.ConnectionRepository
+import com.zpi.musicassistant.data.MessageRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -30,4 +32,22 @@ object ConnectionModule {
     ): ConnectionRepository {
         return ConnectionRepository(context, nodeClient)
     }
+
+    // Provide MessageClient for MessageRepository
+    @Provides
+    @Singleton
+    fun provideMessageClient(@ApplicationContext context: Context): MessageClient {
+        return Wearable.getMessageClient(context)
+    }
+
+    // Provide MessageRepository
+    @Provides
+    @Singleton
+    fun provideMessageRepository(
+        @ApplicationContext context: Context,
+        messageClient: MessageClient
+    ): MessageRepository {
+        return MessageRepository(context, messageClient)
+    }
+
 }

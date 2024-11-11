@@ -22,11 +22,13 @@ import androidx.wear.compose.material.TimeText
 import com.zpi.musicassistant.screens.SongsScreen
 import com.zpi.musicassistant.theme.MusicAssistantTheme
 import com.zpi.musicassistant.viewmodels.ConnectionViewModel
+import com.zpi.musicassistant.viewmodels.SongsViewModel
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val connectionViewModel: ConnectionViewModel by viewModels()
+    private val songsViewModel: SongsViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -37,14 +39,17 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             MusicAssistantTheme {
-                WearApp(connectionViewModel)
+                WearApp(connectionViewModel, songsViewModel)
             }
         }
     }
 }
 
 @Composable
-fun WearApp(connectionViewModel: ConnectionViewModel) {
+fun WearApp(
+    connectionViewModel: ConnectionViewModel,
+    songsViewModel: SongsViewModel
+) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -52,7 +57,7 @@ fun WearApp(connectionViewModel: ConnectionViewModel) {
         contentAlignment = Alignment.Center
     ) {
         TimeText()
-        SongsScreen(connectionViewModel)
+        SongsScreen(connectionViewModel, songsViewModel)
         // Greeting(greetingName = greetingName)
     }
 }

@@ -10,9 +10,13 @@ import androidx.compose.ui.Modifier
 import androidx.wear.compose.material.Button
 import androidx.wear.compose.material.Text
 import com.zpi.musicassistant.viewmodels.ConnectionViewModel
+import com.zpi.musicassistant.viewmodels.SongsViewModel
 
 @Composable
-fun SongsScreen(connectionViewModel: ConnectionViewModel) {
+fun SongsScreen(
+    connectionViewModel: ConnectionViewModel,
+    songsViewModel: SongsViewModel
+) {
     Column(
         modifier = Modifier
             .fillMaxSize(),
@@ -20,25 +24,30 @@ fun SongsScreen(connectionViewModel: ConnectionViewModel) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         val isAnyDeviceConnected = connectionViewModel.isAnyDeviceConnected.collectAsState()
-        val nearbyNodesIds = connectionViewModel.nearbyNodesIds.collectAsState()
-        val allNodesIds = connectionViewModel.allNodesIds.collectAsState()
+//        val nearbyNodesIds = connectionViewModel.nearbyNodesIds.collectAsState()
+//        val allNodesIds = connectionViewModel.allNodesIds.collectAsState()
+        val receivedMessagePath = songsViewModel.receivedMessagePath.collectAsState()
 
-//        Button(onClick = {
-//            // TODO call viewModel function to send request to phone app
-//        }) {
-//            Text(text = "Play")
-//        }
         Button(onClick = {
             // TODO call viewModel function to send request to phone app
-            connectionViewModel.checkDeviceConnection()
-            connectionViewModel.fetchAllNodesIds()
-            connectionViewModel.fetchNearbyNodesIds()
+            connectionViewModel.checkDeviceConnection() // for display purposes
+            songsViewModel.sendPlay()
         }) {
-            Text(text = "Check")
+            Text(text = "Play")
         }
-        Text(text = "Is device connected: ${isAnyDeviceConnected.value}")
-        Text(text = "Nearby nodes IDs: ${nearbyNodesIds.value}")
-        Text(text = "All nodes IDs: ${allNodesIds.value}")
+        Button(onClick = {
+            // TODO call viewModel function to send request to phone app
+            connectionViewModel.checkDeviceConnection() // for display purposes
+            songsViewModel.sendPause()
+//            connectionViewModel.fetchAllNodesIds()
+//            connectionViewModel.fetchNearbyNodesIds()
+        }) {
+            Text(text = "Pause")
+        }
+        Text(text = "Connection: ${isAnyDeviceConnected.value}")
+//        Text(text = "Nearby nodes IDs: ${nearbyNodesIds.value}")
+//        Text(text = "All nodes IDs: ${allNodesIds.value}")
+        Text(text = "Received: ${receivedMessagePath.value}")
 
     }
 }

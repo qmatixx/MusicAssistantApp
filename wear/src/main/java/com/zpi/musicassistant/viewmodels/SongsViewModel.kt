@@ -1,4 +1,66 @@
 package com.zpi.musicassistant.viewmodels
 
-class SongsViewModel {
+import android.util.Log
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.google.android.gms.wearable.MessageClient
+import com.zpi.musicassistant.data.ConnectionRepository
+import com.zpi.musicassistant.data.MessageRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+@HiltViewModel
+class SongsViewModel @Inject constructor(
+    private val connectionRepository: ConnectionRepository,
+    private val messageRepository: MessageRepository
+): ViewModel(){
+    private val _receivedMessagePath = MutableStateFlow<String?>(null)
+    val receivedMessagePath: StateFlow<String?> = _receivedMessagePath
+    private val messageListener = MessageClient.OnMessageReceivedListener { messageEvent ->
+        _receivedMessagePath.value = messageEvent.path
+    }
+
+    // init block for immediate execution when viewModel is created
+    init {
+        messageRepository.addMessageReceivedListener(messageListener)
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        // Clean up listener when ViewModel is cleared
+        messageRepository.removeMessageReceivedListener(messageListener)
+    }
+
+    fun sendPlay() {
+        viewModelScope.launch {
+            val nearbyNodeId = connectionRepository.fetchNearbyNodesIds().firstOrNull()
+            if (nearbyNodeId != null) {
+                try {
+                    messageRepository.sendMessage(nearbyNodeId, "/song/play", null)
+                } catch (e: Exception) {
+                    Log.e("SongsViewModel", "Error sending play", e)
+                }
+            } else {
+                Log.d("SongsViewModel", "No nearby nodes found")
+            }
+        }
+    }
+
+    fun sendPause() {
+        viewModelScope.launch {
+            val nearbyNodeId = connectionRepository.fetchNearbyNodesIds().firstOrNull()
+            if (nearbyNodeId != null) {
+                try {
+                    messageRepository.sendMessage(nearbyNodeId, "/song/pause", null)
+                } catch (e: Exception) {
+                    Log.e("SongsViewModel", "Error sending pause", e)
+                }
+            } else {
+                Log.d("SongsViewModel", "No nearby nodes found")
+            }
+        }
+    }
 }
