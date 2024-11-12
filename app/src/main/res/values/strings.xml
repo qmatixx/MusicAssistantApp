@@ -36,6 +36,6 @@
     <string name="settings_screen_delete_account">Delete account</string>
     <string name="songs_screen_song_details_button">See Details</string>
     <string name="songs_screen_rating">Rate to personalize your profile</string>
-    <string name="songs_screen_rating_button">Rate</string>">
-    <string name="songs_screen_rating_thanks">Thank you for rating!</string>"
+    <string name="songs_screen_rating_button">Rate</string>
+    <string name="songs_screen_rating_thanks">Thank you for rating!</string>
 </resources>
