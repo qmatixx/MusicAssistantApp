@@ -71,6 +71,7 @@ class Player (
         if (songs.isNotEmpty() && songsViewModel.currentSongIndex < songs.size) {
             val trackUri = songs[songsViewModel.currentSongIndex].id
             viewModel.fetchCurrentTrackDetails(songs[songsViewModel.currentSongIndex].id)
+            viewModel.setPlayingState(false)
             spotifyAppRemote?.let { appRemote ->
                 appRemote.playerApi.play(trackUri)
                 Log.d("CustomLogs", "Playing track URI: $trackUri")
@@ -122,10 +123,12 @@ class Player (
                 if (playerState.isPaused) {
                     appRemote.playerApi.resume()
                     Log.d("CustomLogs", "Resuming playback.")
+                    viewModel.setPlayingState(false)
                     sendEventToBackend(Event.PLAY)
                 } else {
                     appRemote.playerApi.pause()
                     Log.d("CustomLogs", "Pausing playback.")
+                    viewModel.setPlayingState(true)
                     sendEventToBackend(Event.PAUSE)
                 }
             }

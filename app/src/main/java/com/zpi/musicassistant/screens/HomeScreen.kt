@@ -18,13 +18,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -70,7 +68,6 @@ import com.zpi.musicassistant.navigation.AddProfileScreen
 import com.zpi.musicassistant.navigation.ProfileDetailsScreen
 import com.zpi.musicassistant.navigation.SettingsScreen
 import com.zpi.musicassistant.navigation.SongsScreen
-import com.zpi.musicassistant.navigation.SurveyScreen
 
 @Composable
 fun HomeScreen(
@@ -244,7 +241,7 @@ fun SmallSongPlayer(
     modifier: Modifier = Modifier
 ) {
     val currentSongDetails by mainViewModel.currentSongDetails.collectAsState()
-    var isPlaying by remember { mutableStateOf(false) }
+    val isPlaying by mainViewModel.isPlaying.collectAsState()
 
     Box(
         modifier = modifier
@@ -298,7 +295,7 @@ fun SmallSongPlayer(
                 }
 
                 IconButton(onClick = {
-                    isPlaying = !isPlaying
+                    mainViewModel.setPlayingState(!isPlaying)
                     player.playPause()
                 }) {
                     Icon(

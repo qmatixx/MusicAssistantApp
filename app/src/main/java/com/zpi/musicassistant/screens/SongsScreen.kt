@@ -38,7 +38,7 @@ fun SongsScreen(
     var selectedRating by remember { mutableIntStateOf(0) }
     val coroutineScope = rememberCoroutineScope()
 
-    var isPlaying by remember { mutableStateOf(false) }
+    val isPlaying by mainViewModel.isPlaying.collectAsState()
     var isRated by remember { mutableStateOf(false) }
 
     val currentSongDetails by mainViewModel.currentSongDetails.collectAsState()
@@ -103,7 +103,7 @@ fun SongsScreen(
 
                 IconButton(
                     onClick = {
-                        isPlaying = !isPlaying
+                        mainViewModel.setPlayingState(!isPlaying)
                         player.playPause()
                     },
                     modifier = Modifier.size(60.dp)

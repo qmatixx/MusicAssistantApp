@@ -25,6 +25,7 @@ class SongsViewModel @Inject constructor(
         Song("spotify:track:38EhHqsV5NX9JrC2D2qXNI")
     ))
     val nextSongs: StateFlow<List<Song>> = _nextSongs
+
     private val _playedSongs = MutableStateFlow<List<Song>>(listOf(
         Song("spotify:track:5xyaPwLmgoyGlDDu2H0Uix"),
         Song("spotify:track:3tpI98Yae25hSvhh6mitA9"),
@@ -33,6 +34,7 @@ class SongsViewModel @Inject constructor(
         Song("spotify:track:38EhHqsV5NX9JrC2D2qXNI")
     ))
     val playedSongs: StateFlow<List<Song>> = _playedSongs
+
     var currentSongIndex = 0
     var currentPlaybackPosition: Double? = null
 

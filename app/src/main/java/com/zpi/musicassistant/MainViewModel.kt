@@ -36,6 +36,10 @@ class MainViewModel @Inject constructor(
     private val _currentSongDetails = MutableStateFlow<SongDetails?>(null)
     val currentSongDetails: StateFlow<SongDetails?> = _currentSongDetails
 
+    // For remembering the play button state
+    private val _isPlaying = MutableStateFlow<Boolean>(false)
+    val isPlaying: StateFlow<Boolean> = _isPlaying
+
     fun fetchCurrentTrackDetails(trackId: String) {
         viewModelScope.launch {
             try {
@@ -107,6 +111,10 @@ class MainViewModel @Inject constructor(
                 Log.e("MainViewModel", "Error fetching profiles: ${e.message}")
             }
         }
+    }
+
+    fun setPlayingState(isPlaying: Boolean) {
+        _isPlaying.value = isPlaying
     }
 
     fun fetchProfileById(id: Int) {
