@@ -34,7 +34,7 @@ class SongsViewModel @Inject constructor(
     ))
     val playedSongs: StateFlow<List<Song>> = _playedSongs
     var currentSongIndex = 0
-    var currentPlaybackPosition: Long? = null
+    var currentPlaybackPosition: Double? = null
 
     fun getNextSongs(count: Int) {
         viewModelScope.launch {

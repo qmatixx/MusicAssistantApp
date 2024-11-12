@@ -135,14 +135,14 @@ class Player (
     private fun subscribeToPlayerState(appRemote: SpotifyAppRemote) {
         appRemote.playerApi.subscribeToPlayerState().setEventCallback { playerState ->
             val track: Track = playerState.track
-            Log.d("CustomLogs", "Currently playing: ${track.uri} at position ${playerState.playbackPosition}")
+            Log.d("CustomLogs", "Currently playing: ${track.uri} at position ${playerState.playbackPosition.toDouble() / track.duration.toDouble()}")
 
             if (track.uri != lastPlayedTrackUri) {
                 lastPlayedTrackUri = track.uri
                 songsViewModel.onSongPlayed(track.uri)
             }
 
-            val playbackTime = playerState.playbackPosition
+            val playbackTime = playerState.playbackPosition.toDouble().div(track.duration.toDouble())
             songsViewModel.currentPlaybackPosition = playbackTime
         }
     }
@@ -151,7 +151,7 @@ class Player (
         val userId = viewModel.userId.value!!
         val currentSong = songsViewModel.nextSongs.value.getOrNull(songsViewModel.currentSongIndex) ?: return
         val eventDate = System.currentTimeMillis()
-        val playbackTime = songsViewModel.currentPlaybackPosition ?: 0
+        val playbackTime = songsViewModel.currentPlaybackPosition ?: 0.0
 
         val playback = Playback(
             userID = userId,

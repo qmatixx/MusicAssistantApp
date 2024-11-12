@@ -51,7 +51,7 @@ data class Playback(
     @SerializedName("songID") val songId: String,
     @SerializedName("event") val event: Event,
     @SerializedName("eventDate") val eventDate: Long,
-    @SerializedName("playbackTime") val playbackTime: Long
+    @SerializedName("playbackTime") val playbackTime: Double
 )
 
 enum class Event {
