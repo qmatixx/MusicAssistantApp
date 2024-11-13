@@ -1,14 +1,25 @@
 package com.zpi.musicassistant.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material.Button
+import androidx.wear.compose.material.ButtonDefaults
+import androidx.wear.compose.material.MaterialTheme
+import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
+import androidx.wear.compose.material.TimeText
+import com.zpi.musicassistant.R
 import com.zpi.musicassistant.viewmodels.ConnectionViewModel
 import com.zpi.musicassistant.viewmodels.SongsViewModel
 
@@ -17,37 +28,60 @@ fun SongsScreen(
     connectionViewModel: ConnectionViewModel,
     songsViewModel: SongsViewModel
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize(),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
+    Scaffold(
+        timeText = { TimeText() }
     ) {
-        val isAnyDeviceConnected = connectionViewModel.isAnyDeviceConnected.collectAsState()
-//        val nearbyNodesIds = connectionViewModel.nearbyNodesIds.collectAsState()
-//        val allNodesIds = connectionViewModel.allNodesIds.collectAsState()
-        val receivedMessagePath = songsViewModel.receivedMessagePath.collectAsState()
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            val isAnyDeviceConnected = connectionViewModel.isAnyDeviceConnected.collectAsState()
+            val receivedMessagePath = songsViewModel.receivedMessagePath.collectAsState()
+            Row {
+                Button(
+                    onClick = {
+                        connectionViewModel.checkDeviceConnection()
+                        songsViewModel.sendPause()
+                    },
+                    modifier = Modifier.padding(2.dp),
+                    // High emphasis button colors
+                    colors = ButtonDefaults.buttonColors(
+                        backgroundColor = MaterialTheme.colors.primaryVariant,
+                        contentColor = MaterialTheme.colors.onPrimary
+                    )
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_play),
+                        contentDescription = "Play",
+                        colorFilter = ColorFilter.tint(MaterialTheme.colors.onPrimary)
+                    )
+                }
+                Button(
+                    onClick = {
+                        connectionViewModel.checkDeviceConnection()
+                        songsViewModel.sendPause()
+                    },
+                    modifier = Modifier.padding(2.dp),
+                    // Medium emphasis button colors
+                    colors = ButtonDefaults.buttonColors(
+                        backgroundColor = MaterialTheme.colors.surface,
+                        contentColor = MaterialTheme.colors.onSurface
+                    )
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_pause),
+                        contentDescription = "Pause",
+                        colorFilter = ColorFilter.tint(MaterialTheme.colors.onSurface)
+                    )
+                }
+            }
+            // Temporary connection test
+            Text(text = "Connection: ${isAnyDeviceConnected.value}")
+            Text(text = "Received: ${receivedMessagePath.value}")
 
-        Button(onClick = {
-            // TODO call viewModel function to send request to phone app
-            connectionViewModel.checkDeviceConnection() // for display purposes
-            songsViewModel.sendPlay()
-        }) {
-            Text(text = "Play")
         }
-        Button(onClick = {
-            // TODO call viewModel function to send request to phone app
-            connectionViewModel.checkDeviceConnection() // for display purposes
-            songsViewModel.sendPause()
-//            connectionViewModel.fetchAllNodesIds()
-//            connectionViewModel.fetchNearbyNodesIds()
-        }) {
-            Text(text = "Pause")
-        }
-        Text(text = "Connection: ${isAnyDeviceConnected.value}")
-//        Text(text = "Nearby nodes IDs: ${nearbyNodesIds.value}")
-//        Text(text = "All nodes IDs: ${allNodesIds.value}")
-        Text(text = "Received: ${receivedMessagePath.value}")
-
     }
 }
