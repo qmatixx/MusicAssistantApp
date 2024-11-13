@@ -157,58 +157,47 @@ fun FirstScreen(
     Column(
         modifier = Modifier
             .fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Spacer(modifier = Modifier.fillMaxHeight(0.1f))
-            Image(
-                painter = painterResource(id = R.drawable.logo_transparent),
-                contentDescription = "Logo",
-                modifier = Modifier
-                    .fillMaxWidth(),
-                contentScale = ContentScale.Fit
-            )
-            Spacer(modifier = Modifier.fillMaxHeight(0.2f))
-            Text(
-                text = stringResource(R.string.survey_screen_greeting),
-                textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.headlineSmall
-            )
-            Spacer(modifier = Modifier.fillMaxHeight(0.2f))
-            Text(
-                text = stringResource(R.string.survey_screen_message1),
-                textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.headlineSmall
-            )
-            Spacer(modifier = Modifier.fillMaxHeight(0.3f))
-            Text(
-                text = stringResource(R.string.survey_screen_message2),
-                textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.headlineSmall
-            )
-            Spacer(modifier = Modifier.fillMaxHeight(0.3f))
-            Box(
-                modifier = Modifier
-                    .fillMaxSize(),
-                contentAlignment = Alignment.Center,
-            )
-            {
-                IconButton(
-                    modifier = Modifier.fillMaxSize(),
-                    onClick = {
-                        coroutineScope.launch {
-                        pagerState.animateScrollToPage(1)
-                    }
-                }) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.arrow),
-                        contentDescription = "Scroll to second screen"
-                    )
-                }
+        Spacer(modifier = Modifier.fillMaxHeight(0.1f))
+        Image(
+            painter = painterResource(id = R.drawable.logo_transparent),
+            contentDescription = "Logo",
+            modifier = Modifier
+                .fillMaxWidth(),
+            contentScale = ContentScale.Fit
+        )
+        Spacer(modifier = Modifier.fillMaxHeight(0.1f))
+        Text(
+            text = stringResource(R.string.survey_screen_greeting),
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.headlineSmall
+        )
+        Spacer(modifier = Modifier.fillMaxHeight(0.2f))
+        Text(
+            text = stringResource(R.string.survey_screen_message1),
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.headlineSmall
+        )
+        Spacer(modifier = Modifier.fillMaxHeight(0.3f))
+        Text(
+            text = stringResource(R.string.survey_screen_message2),
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.headlineSmall
+        )
+        Spacer(modifier = Modifier.weight(1f))
+        IconButton(
+            modifier = Modifier
+                .padding(bottom = 40.dp),
+            onClick = {
+                coroutineScope.launch { pagerState.animateScrollToPage(1) }
             }
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.arrow),
+                contentDescription = "Scroll to second screen"
+            )
         }
     }
 }
@@ -250,7 +239,7 @@ fun SecondScreen(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = if (isScreen2Finished) "Thank you for your help. Scroll down to see more!" else "Which image is the most relevant to you?",
+                text = if (isScreen2Finished) stringResource(R.string.survey_screen_images_thanks) else stringResource(R.string.survey_screen_images),
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier
@@ -284,7 +273,10 @@ fun SecondScreen(
         }
 
         if (isScreen2Finished) {
-            IconButton(onClick = {
+            IconButton(
+                modifier = Modifier
+                    .padding(bottom = 40.dp),
+                onClick = {
                 coroutineScope.launch {
                     pagerState.animateScrollToPage(2)
                 }
@@ -332,7 +324,7 @@ fun ThirdScreen(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = "Choose what songs you like!",
+            text = stringResource(R.string.survey_screen_songs),
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.padding(top = 80.dp)
@@ -374,7 +366,7 @@ fun ThirdScreen(
                 }
             },
             modifier = Modifier
-                .padding(bottom = 32.dp)
+                .padding(bottom = 40.dp)
         ) {
             Text("Finish the Survey")
         }
@@ -388,15 +380,20 @@ fun FourthScreen(
     pagerState: PagerState,
     navController: NavHostController
 ) {
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
+            .padding(horizontal = 16.dp)
+            .clickable {
+                navController.navigate(HomeScreen) {
+                    popUpTo(HomeScreen) { inclusive = true }
+                    launchSingleTop = true
+                }
+            },
+        contentAlignment = Alignment.Center
     ) {
         Text(
-            text = "Thank you for completing the survey!",
+            text = stringResource(R.string.survey_screen_thanks),
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.headlineSmall
         )
@@ -412,3 +409,4 @@ fun FourthScreen(
         }
     }
 }
+
