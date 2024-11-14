@@ -14,7 +14,7 @@ import javax.inject.Inject
 class ConnectionViewModel @Inject constructor(
     private val connectionRepository: ConnectionRepository
 ) : ViewModel() {
-    private val whileDisconnectedDelay = 2000L
+    private val whileDisconnectedDelay = 3000L
 
     private val _isAnyDeviceConnected = MutableStateFlow(false)
     val isAnyDeviceConnected: StateFlow<Boolean> = _isAnyDeviceConnected
@@ -27,18 +27,16 @@ class ConnectionViewModel @Inject constructor(
 
     // init block for immediate execution when viewModel is created
     init {
-        checkAndMonitorDeviceConnection()
+        checkDeviceConnection()
     }
 
-    // Constantly monitor device connection and update _isAnyDeviceConnected
-    private fun checkAndMonitorDeviceConnection() {
+    // Monitor device connection until reconnection is detected
+    fun checkAndMonitorDeviceConnection() {
         viewModelScope.launch {
-            while (true) {
-                if (!_isAnyDeviceConnected.value) {
-                    val connected = connectionRepository.isAnyDeviceConnected()
-                    _isAnyDeviceConnected.value = connected
-                    delay(whileDisconnectedDelay)
-                }
+            while (!_isAnyDeviceConnected.value) {
+                val connected = connectionRepository.isAnyDeviceConnected()
+                _isAnyDeviceConnected.value = connected
+                delay(whileDisconnectedDelay)
             }
         }
     }

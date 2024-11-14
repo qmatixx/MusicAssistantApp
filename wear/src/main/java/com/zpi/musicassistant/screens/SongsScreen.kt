@@ -78,6 +78,7 @@ fun SongsScreen(
                     )
                 }
             }
+            // TODO remove with final implementation
             // Temporary connection test
             Text(text = "Connection: ${isAnyDeviceConnected.value}")
             Text(text = "Received: ${receivedMessagePath.value}")

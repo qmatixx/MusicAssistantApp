@@ -5,4 +5,8 @@
     values-round/strings.xml for round devices.
     -->
     <string name="hello_world">From the Square world,\nHello, %1$s!</string>
+    <string name="checking_connection">Checking connection...</string>
+    <string name="title_no_connection">No connection</string>
+    <string name="description_connect_to_phone">Connect to a phone with Music Assistant installed to continue</string>
+    <string name="settings">Settings</string>
 </resources>
