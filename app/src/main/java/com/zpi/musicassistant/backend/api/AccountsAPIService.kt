@@ -11,6 +11,6 @@ interface AccountsAPIService {
     @POST("accounts")
     suspend fun createAccount(@Body account: Account): Response<Account>
 
-    @DELETE("accounts/{userID}")
-    suspend fun deleteAccount(@Path("userID") userID: String): Response<Account>
+    @DELETE("accounts/{spotify_id}")
+    suspend fun deleteAccount(@Path("spotify_id") spotify_id: String): Response<Account>
 }

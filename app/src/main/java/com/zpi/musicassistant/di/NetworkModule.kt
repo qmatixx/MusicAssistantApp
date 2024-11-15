@@ -1,16 +1,20 @@
 package com.zpi.musicassistant.di
 
+import android.content.Context
 import com.zpi.musicassistant.backend.api.AccountsAPI
 import com.zpi.musicassistant.backend.api.AccountsAPIService
 import com.zpi.musicassistant.backend.api.ProfilesAPI
 import com.zpi.musicassistant.backend.api.ProfilesAPIService
 import com.zpi.musicassistant.backend.api.SongsAPI
 import com.zpi.musicassistant.backend.api.SongsAPIService
+import com.zpi.musicassistant.datastore.DataStoreManager
+import com.zpi.musicassistant.datastore.SongCacheManager
 import com.zpi.musicassistant.spotify.api.SpotifyAPI
 import com.zpi.musicassistant.spotify.api.SpotifyAPIService
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -54,7 +58,7 @@ object NetworkModule {
     fun provideBackendRetrofit(): Retrofit {
         // TODO change for real backend baseUrl once backend is ready
         return Retrofit.Builder()
-            .baseUrl("https://0ba1-83-4-199-77.ngrok-free.app/")
+            .baseUrl("https://2f39-83-4-201-77.ngrok-free.app/")
             // .baseUrl("https://spotiprofile.duckdns.org/api/")
             // .baseUrl("http://10.0.2.2:5000/api/")
             .addConverterFactory(GsonConverterFactory.create())
@@ -104,5 +108,17 @@ object NetworkModule {
     @Singleton
     fun provideSongsAPI(songsAPIService: SongsAPIService): SongsAPI {
         return SongsAPI(songsAPIService)
+    }
+
+    @Provides
+    @Singleton
+    fun provideDataStoreManager(@ApplicationContext context: Context): DataStoreManager {
+        return DataStoreManager(context)
+    }
+
+    @Provides
+    @Singleton
+    fun provideSongCacheManager(@ApplicationContext context: Context): SongCacheManager {
+        return SongCacheManager(context)
     }
 }

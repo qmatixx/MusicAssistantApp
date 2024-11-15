@@ -13,7 +13,7 @@ class AccountsAPI @Inject constructor(
         return accountsAPIService.createAccount(account)
     }
 
-    suspend fun deleteAccount(@Path("userID") userID: String): Response<Account>{
-        return accountsAPIService.deleteAccount(userID)
+    suspend fun deleteAccount(@Path("spotify_id") spotify_id: String): Response<Account>{
+        return accountsAPIService.deleteAccount(spotify_id)
     }
 }

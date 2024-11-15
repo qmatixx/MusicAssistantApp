@@ -1,6 +1,7 @@
 package com.zpi.musicassistant
 
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -10,6 +11,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleObserver
+import androidx.lifecycle.OnLifecycleEvent
 import androidx.navigation.compose.rememberNavController
 import com.zpi.musicassistant.navigation.NavigationHost
 import com.zpi.musicassistant.settings.SettingsViewModel
@@ -30,6 +34,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         WindowCompat.setDecorFitsSystemWindows(window, true)
+
+        val lifecycleObserver = AppLifecycleObserver(songsViewModel)
+        lifecycle.addObserver(lifecycleObserver)
 
         player = Player(mainViewModel, songsViewModel)
 
@@ -57,5 +64,13 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         super.onDestroy()
         player.disconnect()
+    }
+}
+
+class AppLifecycleObserver(private val songsViewModel: SongsViewModel) : LifecycleObserver {
+
+    @OnLifecycleEvent(Lifecycle.Event.ON_STOP)
+    fun onAppBackgrounded() {
+        songsViewModel.saveCache()
     }
 }

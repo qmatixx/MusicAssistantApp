@@ -1,0 +1,14 @@
+syntax = "proto3";
+
+option java_package = "com.zpi.musicassistant";
+option java_multiple_files = true;
+
+message Song {
+    string id = 1;
+}
+
+message SongCache {
+    repeated Song songs = 1;
+    int32 current_index = 2;
+    double playback_position = 3;
+}

@@ -166,7 +166,7 @@ fun HomeScreen(
         } ?: run {
             val scope = rememberCoroutineScope()
             LaunchedEffect(scope) {
-                viewModel.fetchUserId()
+                viewModel.fetchAndSaveUserIdIfNeeded()
             }
             ShowProgressIndicator(
                 modifier = Modifier.fillMaxSize(),

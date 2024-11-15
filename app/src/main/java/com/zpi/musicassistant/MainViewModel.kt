@@ -1,5 +1,6 @@
 package com.zpi.musicassistant
 
+import com.zpi.musicassistant.datastore.DataStoreManager
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -11,20 +12,22 @@ import com.zpi.musicassistant.backend.api.SongDetails
 import com.zpi.musicassistant.spotify.api.SpotifyAPI
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class MainViewModel @Inject constructor(
+    private val dataStoreManager: DataStoreManager,
     private val spotifyAPI: SpotifyAPI,
     private val accountsAPI: AccountsAPI,
     private val profilesAPI: ProfilesAPI
 ): ViewModel() {
     private val _accessToken = MutableStateFlow<String?>(null)
     val accessToken: StateFlow<String?> = _accessToken
-    private val _userId = MutableStateFlow<String?>(null)
-    val userId: StateFlow<String?> = _userId
+    val userId: StateFlow<String?> = dataStoreManager.userId.stateIn(viewModelScope, SharingStarted.Lazily, null)
 
     // For ProfilesAPI
     private val _profiles = MutableStateFlow<List<Profile>>(emptyList())
@@ -44,7 +47,7 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 _currentSongDetails.value = getTrackDetails(trackId.removePrefix("spotify:track:"))
-                Log.d("MainViewModel", "Fetched track details: ${currentSongDetails.value}")
+                Log.d("MainViewModel", "Fetched track details: ${currentSongDetails.value?.title}")
             } catch (e: Exception) {
                 Log.e("MainViewModel", "Error fetching track details: ${e.message}")
             }
@@ -55,9 +58,21 @@ class MainViewModel @Inject constructor(
         _accessToken.value = token
     }
 
-    suspend fun fetchUserId() {
-        _userId.value = spotifyAPI.getCurrentUserId(_accessToken.value!!)
-        Log.d("MainViewModel", "Fetching user ID ${_userId.value} with access token: ${_accessToken.value}")
+    fun fetchAndSaveUserIdIfNeeded() {
+        viewModelScope.launch {
+            if (userId.value == null) {
+                val fetchedUserId = fetchUserId()
+                fetchedUserId.let {
+                    dataStoreManager.saveUserId(it)
+                }
+                Log.d("MainViewModel", "Fetching user ID ${userId.value} with access token: ${_accessToken.value}")
+                createAccount()
+            }
+        }
+    }
+
+    suspend fun fetchUserId(): String {
+        return spotifyAPI.getCurrentUserId(_accessToken.value!!)
     }
 
     suspend fun getTrackDetails(trackId: String): SongDetails {
@@ -82,11 +97,10 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 Log.d("MainViewModel", "Token: ${accessToken.value}")
+                Log.d("MainViewModel", "UserID: ${Account(userId.value!!)}")
                 val response = accountsAPI.createAccount(Account(userId.value!!))
                 Log.d("MainViewModel", "Response: $response")
-                if (response.isSuccessful) {
-                    Log.d("MainViewModel", "Account created successfully for userID: ${response.body()}")
-                } else {
+                if (!response.isSuccessful) {
                     Log.e("MainViewModel", "Failed to create account: ${response.errorBody()?.string()}")
                 }
             } catch (e: Exception) {

@@ -67,7 +67,7 @@ data class Song(
 )
 
 data class Account(
-    @SerializedName("userID") val userID: String
+    @SerializedName("spotify_id") val spotify_id: String
 )
 
 data class SongDetails(
