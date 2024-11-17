@@ -52,7 +52,7 @@ fun SongsScreen(
     }
 
     LaunchedEffect(Unit) {
-        songsViewModel.getNextSongs(10)
+        songsViewModel.getNextSongs()
     }
 
     Scaffold(

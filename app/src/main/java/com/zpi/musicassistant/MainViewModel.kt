@@ -27,7 +27,7 @@ class MainViewModel @Inject constructor(
 ): ViewModel() {
     private val _accessToken = MutableStateFlow<String?>(null)
     val accessToken: StateFlow<String?> = _accessToken
-    val userId: StateFlow<String?> = dataStoreManager.userId.stateIn(viewModelScope, SharingStarted.Lazily, null)
+    val userId: StateFlow<String?> = dataStoreManager.userId.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     // For ProfilesAPI
     private val _profiles = MutableStateFlow<List<Profile>>(emptyList())
@@ -67,6 +67,9 @@ class MainViewModel @Inject constructor(
                 }
                 Log.d("MainViewModel", "Fetching user ID ${userId.value} with access token: ${_accessToken.value}")
                 createAccount()
+            }
+            else {
+                Log.d("MainViewModel", "User ID is not null in cached datastore: ${userId.value}")
             }
         }
     }

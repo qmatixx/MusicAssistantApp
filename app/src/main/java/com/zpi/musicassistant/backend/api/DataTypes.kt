@@ -1,9 +1,6 @@
 package com.zpi.musicassistant.backend.api
 
 import com.google.gson.annotations.SerializedName
-import java.sql.Timestamp
-import java.util.Date
-import kotlin.time.Duration
 
 data class Profile(
     @SerializedName("id") val id: Int,
@@ -71,9 +68,24 @@ data class Account(
 )
 
 data class SongDetails(
-    val id: String,
-    val title: String,
-    val artists: String,
-    val imageUrl: String,
-    val previewUrl: String
+    @SerializedName("id") val id: String,
+    @SerializedName("title") val title: String,
+    @SerializedName("artists") val artists: String,
+    @SerializedName("imageUrl") val imageUrl: String,
+    @SerializedName("previewUrl") val previewUrl: String
+)
+
+data class RecommendationTrack(
+    @SerializedName("id") val id: String,
+    @SerializedName("album_cover") val album_cover: String
+)
+
+data class TaskResult(
+    @SerializedName("tracks") val tracks: List<RecommendationTrack>
+)
+
+data class RecommendationResponse(
+    @SerializedName("task_id") val task_id: String,
+    @SerializedName("task_status") val task_status: String,
+    @SerializedName("task_result") val task_result: TaskResult?
 )

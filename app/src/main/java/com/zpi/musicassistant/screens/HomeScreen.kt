@@ -95,7 +95,6 @@ fun HomeScreen(
 //    val screenHeight = configuration.screenHeightDp.dp
 //    val screenWidth = configuration.screenWidthDp.dp
 
-
     // Mock profile list
     // TODO remove when backend is ready
     val mockProfiles = listOf(

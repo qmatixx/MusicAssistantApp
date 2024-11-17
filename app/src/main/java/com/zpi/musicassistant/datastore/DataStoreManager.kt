@@ -1,6 +1,7 @@
 package com.zpi.musicassistant.datastore
 
 import android.content.Context
+import android.util.Log
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -35,5 +36,6 @@ class DataStoreManager @Inject constructor(context: Context) {
         dataStore.edit { preferences ->
             preferences[USER_ID_KEY] = userId
         }
+        Log.d("DataStoreManager", "User ID saved: $userId")
     }
 }
