@@ -13,17 +13,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.zpi.musicassistant.R
-import com.zpi.musicassistant.composables.TempCommunicator
 import com.zpi.musicassistant.composables.TopScreenBar
 import com.zpi.musicassistant.settings.SettingsViewModel
-import com.zpi.musicassistant.viewmodels.TestViewModel
 
 @Composable
 fun SettingsScreen(
     modifier: Modifier,
     navController: NavHostController,
     viewModel: SettingsViewModel,
-    testViewModel: TestViewModel,
     userId: String
 ) {
     var showConfirmationDialog by remember { mutableStateOf(false) }
@@ -44,7 +41,6 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.SpaceBetween,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            TempCommunicator(testViewModel)
             Spacer(modifier = Modifier.weight(1f))
 
             Button(

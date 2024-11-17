@@ -4,7 +4,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -38,8 +40,11 @@ fun SongsScreen(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            val isAnyDeviceConnected = connectionViewModel.isAnyDeviceConnected.collectAsState()
-            val receivedMessagePath = songsViewModel.receivedMessagePath.collectAsState()
+            val playerState = songsViewModel.playerState.collectAsState()
+
+            Text(text = "${playerState.value.title}", style = MaterialTheme.typography.title2)
+            Text(text = "${playerState.value.artists}", style = MaterialTheme.typography.body2)
+            Spacer(modifier = Modifier.height(10.dp))
             Row {
                 Button(
                     onClick = {
@@ -78,11 +83,6 @@ fun SongsScreen(
                     )
                 }
             }
-            // TODO remove with final implementation
-            // Temporary connection test
-            Text(text = "Connection: ${isAnyDeviceConnected.value}")
-            Text(text = "Received: ${receivedMessagePath.value}")
-
         }
     }
 }

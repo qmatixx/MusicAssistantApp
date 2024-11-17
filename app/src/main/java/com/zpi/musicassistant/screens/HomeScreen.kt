@@ -289,7 +289,12 @@ fun SmallSongPlayer(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.End
             ) {
-                IconButton(onClick = { player.playPreviousSong() }) {
+                IconButton(
+                    onClick = {
+                        player.playPreviousSong()
+                        isPlaying = true
+                    }
+                ) {
                     Icon(
                         painter = painterResource(R.drawable.previous),
                         contentDescription = "Previous Song",
@@ -303,14 +308,19 @@ fun SmallSongPlayer(
                 }) {
                     Icon(
                         painter = painterResource(
-                            if (isPlaying) R.drawable.play_circle else R.drawable.pause_circle
+                            if (!isPlaying) R.drawable.play_circle else R.drawable.pause_circle
                         ),
                         contentDescription = if (isPlaying) "Pause" else "Play",
                         modifier = Modifier.size(32.dp)
                     )
                 }
 
-                IconButton(onClick = { player.playNextSong() }) {
+                IconButton(
+                    onClick = {
+                        player.playNextSong()
+                        isPlaying = true
+                    }
+                ) {
                     Icon(
                         painter = painterResource(R.drawable.next),
                         contentDescription = "Next Song",
