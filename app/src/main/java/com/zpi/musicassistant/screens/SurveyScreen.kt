@@ -1,6 +1,7 @@
 package com.zpi.musicassistant.screens
 
 import android.media.MediaPlayer
+import android.util.Log
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -24,7 +25,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
-import com.zpi.musicassistant.MainViewModel
 import com.zpi.musicassistant.R
 import com.zpi.musicassistant.backend.api.SongDetails
 import kotlinx.coroutines.launch
@@ -36,103 +36,21 @@ import androidx.compose.material3.Checkbox
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
 import com.zpi.musicassistant.navigation.HomeScreen
-
-@Composable
-fun SongPanel(
-    songDetails: SongDetails,
-    mediaPlayer: MediaPlayer,
-    currentlyPlayingUrl: String?,
-    onPlayNewSong: (String) -> Unit,
-    isSelected: Boolean,
-    onSongSelected: (Boolean) -> Unit
-) {
-    var isPlaying by remember { mutableStateOf(false) }
-
-    DisposableEffect(Unit) {
-        onDispose {
-            if (isPlaying) {
-                mediaPlayer.stop()
-            }
-        }
-    }
-
-    Row(
-        modifier = Modifier
-            .fillMaxSize()
-            .clip(RoundedCornerShape(8.dp))
-            .padding(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier.size(60.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            AsyncImage(
-                model = songDetails.imageUrl,
-                contentDescription = "Song Image",
-                modifier = Modifier
-                    .size(60.dp)
-                    .clip(RoundedCornerShape(8.dp)),
-                contentScale = ContentScale.Crop
-            )
-
-            // Player
-            IconButton(
-                modifier = Modifier
-                    .fillMaxSize(),
-                onClick = {
-                    if (isPlaying && currentlyPlayingUrl == songDetails.previewUrl) {
-                        mediaPlayer.pause()
-                        isPlaying = false
-                    } else {
-                        onPlayNewSong(songDetails.previewUrl)
-                        mediaPlayer.reset()
-                        mediaPlayer.setDataSource(songDetails.previewUrl)
-                        mediaPlayer.prepare()
-                        mediaPlayer.start()
-                        isPlaying = true
-                    }
-                }
-            ) {
-                Icon(
-                    painter = painterResource(if (isPlaying && currentlyPlayingUrl == songDetails.previewUrl) R.drawable.pause else R.drawable.play),
-                    contentDescription = if (isPlaying) "Pause" else "Play",
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-        }
-
-        Column(
-            modifier = Modifier
-                .padding(start = 16.dp)
-                .weight(1f)
-        ) {
-            Text(
-                text = songDetails.title,
-                style = MaterialTheme.typography.headlineSmall
-            )
-            Text(
-                text = songDetails.artists,
-                style = MaterialTheme.typography.bodyMedium
-            )
-        }
-
-        Checkbox(
-            checked = isSelected,
-            onCheckedChange = { checked ->
-                onSongSelected(checked)
-            },
-            modifier = Modifier.padding(end = 16.dp)
-        )
-    }
-}
+import com.zpi.musicassistant.viewmodels.SurveyViewModel
 
 @Composable
 fun SurveyScreen(
+    modifier: Modifier,
     navController: NavHostController,
-    viewModel: MainViewModel
+    surveyViewModel: SurveyViewModel
 ) {
+    val profileData by surveyViewModel.profileData.collectAsState()
+
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { 4 })
+
+    LaunchedEffect(profileData) {
+        Log.d("SurveyScreen", "Profile data from survey screen: $profileData")
+    }
 
     VerticalPager(
         state = pagerState,
@@ -142,7 +60,7 @@ fun SurveyScreen(
         when (page) {
             0 -> FirstScreen(pagerState)
             1 -> SecondScreen(pagerState)
-            2 -> ThirdScreen(pagerState, viewModel)
+            2 -> ThirdScreen(pagerState)
             3 -> FourthScreen(pagerState, navController)
         }
     }
@@ -289,17 +207,9 @@ fun SecondScreen(
 
 @Composable
 fun ThirdScreen(
-    pagerState: PagerState,
-    viewModel: MainViewModel
+    pagerState: PagerState
 ) {
     val coroutineScope = rememberCoroutineScope()
-    val songIds = listOf(
-        "5xyaPwLmgoyGlDDu2H0Uix",
-        "3tpI98Yae25hSvhh6mitA9",
-        "4fVXcxsXPW5lhy5ut9biHB",
-        "3renF2gJdJPDKIWwPPZQu6",
-        "38EhHqsV5NX9JrC2D2qXNI"
-    )
     val mediaPlayer = remember { MediaPlayer() }
     var currentlyPlayingUrl by remember { mutableStateOf<String?>(null) }
 
@@ -386,7 +296,7 @@ fun FourthScreen(
             .padding(horizontal = 16.dp)
             .clickable {
                 navController.navigate(HomeScreen) {
-                    popUpTo(HomeScreen) { inclusive = true }
+                    popUpTo("profileFlow") { inclusive = true }
                     launchSingleTop = true
                 }
             },
@@ -402,7 +312,7 @@ fun FourthScreen(
             if (pagerState.currentPage == 3) {
                 delay(3000)
                 navController.navigate(HomeScreen) {
-                    popUpTo(HomeScreen) { inclusive = true }
+                    popUpTo("profileFlow") { inclusive = true }
                     launchSingleTop = true
                 }
             }
@@ -410,3 +320,92 @@ fun FourthScreen(
     }
 }
 
+@Composable
+fun SongPanel(
+    songDetails: SongDetails,
+    mediaPlayer: MediaPlayer,
+    currentlyPlayingUrl: String?,
+    onPlayNewSong: (String) -> Unit,
+    isSelected: Boolean,
+    onSongSelected: (Boolean) -> Unit
+) {
+    var isPlaying by remember { mutableStateOf(false) }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            if (isPlaying) {
+                mediaPlayer.stop()
+            }
+        }
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .clip(RoundedCornerShape(8.dp))
+            .padding(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier.size(60.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            AsyncImage(
+                model = songDetails.imageUrl,
+                contentDescription = "Song Image",
+                modifier = Modifier
+                    .size(60.dp)
+                    .clip(RoundedCornerShape(8.dp)),
+                contentScale = ContentScale.Crop
+            )
+
+            // Player
+            IconButton(
+                modifier = Modifier
+                    .fillMaxSize(),
+                onClick = {
+                    if (isPlaying && currentlyPlayingUrl == songDetails.previewUrl) {
+                        mediaPlayer.pause()
+                        isPlaying = false
+                    } else {
+                        onPlayNewSong(songDetails.previewUrl)
+                        mediaPlayer.reset()
+                        mediaPlayer.setDataSource(songDetails.previewUrl)
+                        mediaPlayer.prepare()
+                        mediaPlayer.start()
+                        isPlaying = true
+                    }
+                }
+            ) {
+                Icon(
+                    painter = painterResource(if (isPlaying && currentlyPlayingUrl == songDetails.previewUrl) R.drawable.pause else R.drawable.play),
+                    contentDescription = if (isPlaying) "Pause" else "Play",
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .padding(start = 16.dp)
+                .weight(1f)
+        ) {
+            Text(
+                text = songDetails.title,
+                style = MaterialTheme.typography.headlineSmall
+            )
+            Text(
+                text = songDetails.artists,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+
+        Checkbox(
+            checked = isSelected,
+            onCheckedChange = { checked ->
+                onSongSelected(checked)
+            },
+            modifier = Modifier.padding(end = 16.dp)
+        )
+    }
+}

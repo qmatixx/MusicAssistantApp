@@ -7,6 +7,8 @@ import com.zpi.musicassistant.backend.api.ProfilesAPI
 import com.zpi.musicassistant.backend.api.ProfilesAPIService
 import com.zpi.musicassistant.backend.api.SongsAPI
 import com.zpi.musicassistant.backend.api.SongsAPIService
+import com.zpi.musicassistant.backend.api.SurveyAPI
+import com.zpi.musicassistant.backend.api.SurveyAPIService
 import com.zpi.musicassistant.datastore.DataStoreManager
 import com.zpi.musicassistant.datastore.PreferencesManager
 import com.zpi.musicassistant.datastore.ProfileCacheManager
@@ -110,6 +112,20 @@ object NetworkModule {
     @Singleton
     fun provideSongsAPI(songsAPIService: SongsAPIService): SongsAPI {
         return SongsAPI(songsAPIService)
+    }
+
+    @Provides
+    @Singleton
+    fun provideSurveyAPIService(
+        @Named("BackendRetrofit") retrofit: Retrofit
+    ): SurveyAPIService {
+        return retrofit.create(SurveyAPIService::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideSurveyAPI(surveyAPIService: SurveyAPIService): SurveyAPI {
+        return SurveyAPI(surveyAPIService)
     }
 
     @Provides

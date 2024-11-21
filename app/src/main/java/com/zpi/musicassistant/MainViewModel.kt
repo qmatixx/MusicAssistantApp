@@ -55,6 +55,8 @@ class MainViewModel @Inject constructor(
                 _profiles.value = ArrayList<ProfileHomeScreen>().apply { addAll(cachedProfiles) }
                 if (_profiles.value.isNotEmpty() && cachedIndex in _profiles.value.indices)
                     _selectedProfile.value = _profiles.value[cachedIndex]
+                else
+                    fetchAllProfiles()
                 Log.d(
                     "MainViewModel",
                     "Cached data loaded: ${_profiles.value} with current profile: ${_selectedProfile.value}"
@@ -83,7 +85,7 @@ class MainViewModel @Inject constructor(
                 val fetchedUserId = fetchUserId()
                 val salt = preferencesManager.getOrCreateSalt()
                 val hashedId = hashSpotifyId(fetchedUserId, salt)
-                Log.d("MainViewModel", "Fetching user ID ${hashedId} with access token: ${_accessToken.value}")
+                Log.d("MainViewModel", "Fetching user ID $hashedId with access token: ${_accessToken.value}")
                 createAndSaveAccount(hashedId)
                 Log.d("MainViewModel", "UserID: ${userId.value}")
             }
@@ -93,11 +95,11 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    suspend fun fetchUserId(): String {
+    private suspend fun fetchUserId(): String {
         return spotifyAPI.getCurrentUserId(_accessToken.value!!)
     }
 
-    fun createAndSaveAccount(hashedId: String) {
+    private fun createAndSaveAccount(hashedId: String) {
         viewModelScope.launch {
             try {
                 Log.d("MainViewModel", "Token: ${accessToken.value}")
@@ -125,7 +127,7 @@ class MainViewModel @Inject constructor(
         return hashBytes.joinToString("") { "%02x".format(it) }
     }
 
-    fun fetchAllProfiles() {
+    private fun fetchAllProfiles() {
         viewModelScope.launch {
             try {
                 val response = profilesAPI.getAllProfiles()

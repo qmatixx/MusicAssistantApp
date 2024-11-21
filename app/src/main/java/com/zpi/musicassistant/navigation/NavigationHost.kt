@@ -1,10 +1,13 @@
 package com.zpi.musicassistant.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.navigation.compose.NavHost
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import androidx.compose.ui.Modifier
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.navigation
 import androidx.navigation.toRoute
 import com.zpi.musicassistant.MainViewModel
 import com.zpi.musicassistant.screens.AddProfileScreen
@@ -17,6 +20,7 @@ import com.zpi.musicassistant.screens.TrackDetailsScreen
 import com.zpi.musicassistant.settings.SettingsViewModel
 import com.zpi.musicassistant.viewmodels.SongsViewModel
 import com.zpi.musicassistant.utils.Player
+import com.zpi.musicassistant.viewmodels.SurveyViewModel
 
 // NavHost definition for navigation between screens
 @Composable
@@ -49,12 +53,49 @@ fun NavigationHost(
                 songsViewModel = songsViewModel
             )
         }
-        composable<AddProfileScreen> {
-            AddProfileScreen(
-                modifier = modifier,
-                navController = navController,
-                viewModel = mainViewModel
-            )
+        navigation(
+            startDestination = AddProfileScreen.toString(),
+            route = "profileFlow"
+        ) {
+            composable<AddProfileScreen> { _ ->
+                val parentEntry = remember {
+                    try {
+                        navController.getBackStackEntry("profileFlow")
+                    } catch (e: IllegalArgumentException) {
+                        null
+                    }
+                }
+                val surveyViewModel: SurveyViewModel = if (parentEntry != null) {
+                    hiltViewModel(parentEntry)
+                } else {
+                    hiltViewModel()
+                }
+                AddProfileScreen(
+                    modifier = modifier,
+                    navController = navController,
+                    mainViewModel = mainViewModel,
+                    surveyViewModel = surveyViewModel
+                )
+            }
+            composable<SurveyScreen> { _ ->
+                val parentEntry = remember {
+                    try {
+                        navController.getBackStackEntry("profileFlow")
+                    } catch (e: IllegalArgumentException) {
+                        null
+                    }
+                }
+                val surveyViewModel: SurveyViewModel = if (parentEntry != null) {
+                    hiltViewModel(parentEntry)
+                } else {
+                    hiltViewModel()
+                }
+                SurveyScreen(
+                    modifier = modifier,
+                    navController = navController,
+                    surveyViewModel = surveyViewModel
+                )
+            }
         }
         composable<ProfileDetailsScreen> {
             val args = it.toRoute<ProfileDetailsScreen>()
@@ -71,12 +112,6 @@ fun NavigationHost(
                 navController = navController,
                 viewModel = settingsViewModel,
                 userId = mainViewModel.userId.value!!
-            )
-        }
-        composable<SurveyScreen> {
-            SurveyScreen(
-                navController = navController,
-                viewModel = mainViewModel
             )
         }
         composable<TrackDetailsScreen> {
