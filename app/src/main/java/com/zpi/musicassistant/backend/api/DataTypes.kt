@@ -5,11 +5,11 @@ import com.google.gson.annotations.SerializedName
 data class Profile(
     @SerializedName("id") val id: Int? = null,
     @SerializedName("user_id") val user_id: String? = null,
-    @SerializedName("trigger_id") val trigger_id: String? = null,
+    @SerializedName("trigger_id") val trigger_id: Int? = null,
     @SerializedName("name") val name: String,
     @SerializedName("color") val color: String,
     @SerializedName("icon") val icon: Int,
-    @SerializedName("characteristics_id") val characteristics: List<Characteristic>? = null
+    @SerializedName("characteristics_id") val characteristics: Characteristic? = null
 )
 
 data class AddProfileResponse(
@@ -24,32 +24,17 @@ data class ProfileHomeScreen(
     @SerializedName("icon") val icon: Int
 )
 
-//data class ProfileImage(
-//    @SerializedName("url") val url: String,
-//    @SerializedName("height") val height: Int?,
-//    @SerializedName("width") val width: Int?
-//)
-
 data class Characteristic(
-    @SerializedName("name") val name: CharacteristicName,
-    @SerializedName("value") val value: Float
+    @SerializedName("acousticness") val acousticness: Double,
+    @SerializedName("danceability") val danceability: Double,
+    @SerializedName("energy") val energy: Double,
+    @SerializedName("instrumentalness") val instrumentalness: Double,
+    @SerializedName("liveness") val liveness: Double,
+    @SerializedName("loudness") val loudness: Double,
+    @SerializedName("speechiness") val speechiness: Double,
+    @SerializedName("tempo") val tempo: Double,
+    @SerializedName("valence") val valence: Double
 )
-
-enum class CharacteristicName(val value: String) {
-    ACOUSTICNESS("acousticness"),
-    DANCEABILITY("danceability"),
-    ENERGY("energy"),
-    INSTRUMENTALNESS("instrumentalness"),
-    LIVENESS("liveness"),
-    LOUDNESS("loudness"),
-    SPEECHINESS("speechiness"),
-    TEMPO("tempo"),
-    VALENCE("valence");
-
-    override fun toString(): String {
-        return value
-    }
-}
 
 data class RateRequest(
     @SerializedName("userID") val userID: String,
@@ -105,4 +90,51 @@ data class RecommendationResponse(
     @SerializedName("task_id") val task_id: String,
     @SerializedName("task_status") val task_status: String,
     @SerializedName("task_result") val task_result: TaskResult?
+)
+
+data class Artist(
+    @SerializedName("id") val id: String,
+    @SerializedName("url") val url: String,
+    @SerializedName("name") val name: String
+)
+
+data class Image(
+    @SerializedName("url") val url: String,
+    @SerializedName("width") val width: Int,
+    @SerializedName("height") val height: Int
+)
+
+data class Album(
+    @SerializedName("id") val id: String,
+    @SerializedName("url") val url: String,
+    @SerializedName("name") val name: String,
+    @SerializedName("release_date") val releaseDate: String,
+    @SerializedName("total_tracks") val totalTracks: Int,
+    @SerializedName("artists") val artists: List<Artist>,
+    @SerializedName("images") val images: List<Image>
+)
+
+data class Track(
+    @SerializedName("id")
+    val id: String,
+    @SerializedName("url")
+    val url: String,
+    @SerializedName("name")
+    val name: String,
+    @SerializedName("duration_ms")
+    val durationMs: Int,
+    @SerializedName("explicit")
+    val explicit: Boolean,
+    @SerializedName("popularity")
+    val popularity: Int,
+    @SerializedName("preview_url")
+    val previewUrl: String?,
+    @SerializedName("album")
+    val album: Album,
+    @SerializedName("artists")
+    val artists: List<Artist>
+)
+
+data class Batch(
+    @SerializedName("tracks") val tracks: List<Track>
 )

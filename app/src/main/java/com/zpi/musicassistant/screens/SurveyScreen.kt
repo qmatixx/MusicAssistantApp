@@ -26,7 +26,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.zpi.musicassistant.R
-import com.zpi.musicassistant.backend.api.SongDetails
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.PagerState
@@ -34,6 +33,7 @@ import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Checkbox
 import coil3.compose.AsyncImage
+import com.zpi.musicassistant.backend.api.Track
 import kotlinx.coroutines.delay
 import com.zpi.musicassistant.navigation.HomeScreen
 import com.zpi.musicassistant.viewmodels.SurveyViewModel
@@ -59,9 +59,9 @@ fun SurveyScreen(
     ) { page ->
         when (page) {
             0 -> FirstScreen(pagerState)
-            1 -> SecondScreen(pagerState)
-            2 -> ThirdScreen(pagerState)
-            3 -> FourthScreen(pagerState, navController)
+            1 -> SecondScreen(pagerState, surveyViewModel)
+            2 -> ThirdScreen(pagerState, surveyViewModel)
+            3 -> FourthScreen(pagerState, navController, surveyViewModel)
         }
     }
 }
@@ -122,26 +122,45 @@ fun FirstScreen(
 
 @Composable
 fun SecondScreen(
-    pagerState: PagerState
+    pagerState: PagerState,
+    surveyViewModel: SurveyViewModel
 ) {
     val coroutineScope = rememberCoroutineScope()
     var isScreen2Finished by remember { mutableStateOf(false) }
     var currentImageSet by remember { mutableIntStateOf(1) }
 
-    fun handleImageClick() {
+    fun handleImageClick(imageRes: Int) {
         if (currentImageSet < 3) {
             currentImageSet += 1
+            surveyViewModel.updateClickedImages(imageRes)
         } else {
             currentImageSet = 1
             isScreen2Finished = true
+            surveyViewModel.updateClickedImages(imageRes)
+            surveyViewModel.sendImageIds()
         }
     }
 
-    val images = listOf(
-        listOf(R.drawable.guitar1, R.drawable.piano1, R.drawable.guitar2, R.drawable.piano2),
-        listOf(R.drawable.hh1, R.drawable.techno1, R.drawable.hh2, R.drawable.techno2),
-        listOf(R.drawable.metal1, R.drawable.vacaciones1, R.drawable.metal2, R.drawable.vacaciones2)
-    )
+    // Randomly chose the images
+    val categories = listOf("guitar", "piano", "hh", "techno", "metal", "vacaciones")
+    val numbers = listOf(1,2,3,4,5,6,7,8)
+    fun getRandomImage(): Int {
+        val randomCategory = categories.random()
+        val randomNumber = numbers.random()
+        val resourceName = "${randomCategory}$randomNumber"
+        return try {
+            val resId = R.drawable::class.java.getField(resourceName).getInt(null)
+            resId
+        } catch (e: Exception) {
+            R.drawable.piano1
+        }
+    }
+    val images = List(3){
+        List(4){
+            getRandomImage()
+        }
+    }
+
 
     Column(
         modifier = Modifier
@@ -183,7 +202,7 @@ fun SecondScreen(
                             .fillMaxWidth(0.45f)
                             .aspectRatio(1f)
                             .clip(RoundedCornerShape(16.dp))
-                            .clickable { handleImageClick() },
+                            .clickable { handleImageClick(imageRes) },
                         contentScale = ContentScale.Crop
                     )
                 }
@@ -207,7 +226,8 @@ fun SecondScreen(
 
 @Composable
 fun ThirdScreen(
-    pagerState: PagerState
+    pagerState: PagerState,
+    surveyViewModel: SurveyViewModel
 ) {
     val coroutineScope = rememberCoroutineScope()
     val mediaPlayer = remember { MediaPlayer() }
@@ -219,8 +239,8 @@ fun ThirdScreen(
         }
     }
 
-    var songs by remember { mutableStateOf<List<SongDetails>>(emptyList()) }
-    val selectedSongs = remember { mutableStateMapOf<String, Boolean>() }
+    val profileData by surveyViewModel.profileData.collectAsState()
+    var selectedIds: Map<String, Boolean> = profileData.batch?.tracks?.associate { it.id to false } ?: emptyMap()
 
 //    LaunchedEffect(Unit) {
 //        songs = songIds.map { viewModel.getTrackDetails(it) }
@@ -242,35 +262,42 @@ fun ThirdScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .padding(vertical = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            items(songs) { songDetails ->
-                SongPanel(
-                    songDetails = songDetails,
-                    mediaPlayer = mediaPlayer,
-                    currentlyPlayingUrl = currentlyPlayingUrl,
-                    onPlayNewSong = { newUrl ->
-                        if (currentlyPlayingUrl != newUrl) {
-                            mediaPlayer.stop()
-                            currentlyPlayingUrl = newUrl
+        if (profileData.batch == null)
+            Text("No tracks available", style = MaterialTheme.typography.bodyMedium)
+        else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(vertical = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                items(profileData.batch?.tracks!!) { track ->
+                    SongPanel(
+                        track = track,
+                        mediaPlayer = mediaPlayer,
+                        currentlyPlayingUrl = currentlyPlayingUrl,
+                        onPlayNewSong = { newUrl ->
+                            if (currentlyPlayingUrl != newUrl) {
+                                mediaPlayer.stop()
+                                currentlyPlayingUrl = newUrl
+                            }
+                        },
+                        isSelected = selectedIds[track.id] ?: false,
+                        onSongSelected = { isSelected ->
+                            selectedIds = selectedIds.toMutableMap().apply {
+                                this[track.id] = isSelected
+                            }
                         }
-                    },
-                    isSelected = selectedSongs[songDetails.previewUrl] ?: false,
-                    onSongSelected = { isSelected ->
-                        selectedSongs[songDetails.previewUrl] = isSelected
-                    }
-                )
+                    )
+                }
             }
         }
 
         Button(
             onClick = {
+                surveyViewModel.sendTrackIds(selectedIds.filterValues { it }.keys.toList())
                 coroutineScope.launch {
                     pagerState.animateScrollToPage(3)
                 }
@@ -288,13 +315,15 @@ fun ThirdScreen(
 @Composable
 fun FourthScreen(
     pagerState: PagerState,
-    navController: NavHostController
+    navController: NavHostController,
+    surveyViewModel: SurveyViewModel
 ) {
     Box(
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 16.dp)
             .clickable {
+                surveyViewModel.createProfile()
                 navController.navigate(HomeScreen) {
                     popUpTo("profileFlow") { inclusive = true }
                     launchSingleTop = true
@@ -310,6 +339,7 @@ fun FourthScreen(
 
         LaunchedEffect(pagerState.currentPage) {
             if (pagerState.currentPage == 3) {
+                surveyViewModel.createProfile()
                 delay(3000)
                 navController.navigate(HomeScreen) {
                     popUpTo("profileFlow") { inclusive = true }
@@ -322,7 +352,7 @@ fun FourthScreen(
 
 @Composable
 fun SongPanel(
-    songDetails: SongDetails,
+    track: Track,
     mediaPlayer: MediaPlayer,
     currentlyPlayingUrl: String?,
     onPlayNewSong: (String) -> Unit,
@@ -351,7 +381,7 @@ fun SongPanel(
             contentAlignment = Alignment.Center
         ) {
             AsyncImage(
-                model = songDetails.imageUrl,
+                model = track.album.images[0],
                 contentDescription = "Song Image",
                 modifier = Modifier
                     .size(60.dp)
@@ -364,13 +394,13 @@ fun SongPanel(
                 modifier = Modifier
                     .fillMaxSize(),
                 onClick = {
-                    if (isPlaying && currentlyPlayingUrl == songDetails.previewUrl) {
+                    if (isPlaying && currentlyPlayingUrl == track.previewUrl) {
                         mediaPlayer.pause()
                         isPlaying = false
                     } else {
-                        onPlayNewSong(songDetails.previewUrl)
+                        track.previewUrl?.let { onPlayNewSong(it) }
                         mediaPlayer.reset()
-                        mediaPlayer.setDataSource(songDetails.previewUrl)
+                        mediaPlayer.setDataSource(track.previewUrl)
                         mediaPlayer.prepare()
                         mediaPlayer.start()
                         isPlaying = true
@@ -378,7 +408,7 @@ fun SongPanel(
                 }
             ) {
                 Icon(
-                    painter = painterResource(if (isPlaying && currentlyPlayingUrl == songDetails.previewUrl) R.drawable.pause else R.drawable.play),
+                    painter = painterResource(if (isPlaying && currentlyPlayingUrl == track.previewUrl) R.drawable.pause else R.drawable.play),
                     contentDescription = if (isPlaying) "Pause" else "Play",
                     modifier = Modifier.size(24.dp)
                 )
@@ -391,11 +421,11 @@ fun SongPanel(
                 .weight(1f)
         ) {
             Text(
-                text = songDetails.title,
+                text = track.name,
                 style = MaterialTheme.typography.headlineSmall
             )
             Text(
-                text = songDetails.artists,
+                text = track.artists.joinToString(", ") { it.name },
                 style = MaterialTheme.typography.bodyMedium
             )
         }

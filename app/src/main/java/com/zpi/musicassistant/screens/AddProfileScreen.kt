@@ -130,13 +130,10 @@ fun AddProfileScreen(
                     .align(Alignment.CenterHorizontally)
                     .padding(bottom = 50.dp),
                 onClick = {
-                    // TODO use mainViewModel to save a profile
-                    // TODO and receive characteristics from survey
-                    // TODO check user input
-                    mainViewModel.addProfile(Profile(user_id = mainViewModel.userId.value!!,name = profileData.name, color = profileData.color, icon = profileData.icon))
                     if (profileData.isSurveyEnabled) {
                         navController.navigate(SurveyScreen)
                     } else {
+                        surveyViewModel.createProfile()
                         navController.navigate(HomeScreen) {
                             popUpTo(HomeScreen) { inclusive = true }
                             launchSingleTop = true

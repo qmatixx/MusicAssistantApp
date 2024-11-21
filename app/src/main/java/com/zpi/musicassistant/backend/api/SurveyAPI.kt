@@ -10,11 +10,11 @@ class SurveyAPI @Inject constructor(
     private val surveyAPIService: SurveyAPIService
 ){
 
-    suspend fun sendImageIds(@Body imageIds: List<String>): Response<List<TrackDetails>> {
+    suspend fun sendImageIds(@Body imageIds: List<Int>): Response<Batch> {
         return surveyAPIService.sendImageIds(imageIds)
     }
 
-    suspend fun sendTrackIds(@Body imageIds: List<String>): Response<List<Characteristic>> {
+    suspend fun sendTrackIds(@Body imageIds: List<String>): Response<Characteristic> {
         return surveyAPIService.sendTrackIds(imageIds)
     }
 }

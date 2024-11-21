@@ -7,9 +7,9 @@ import retrofit2.http.POST
 
 interface SurveyAPIService {
     @POST("survey/batches")
-    suspend fun sendImageIds(@Body imageIds: List<String>): Response<List<TrackDetails>>
+    suspend fun sendImageIds(@Body imageIds: List<Int>): Response<Batch>
 
     @POST("survey/characteristics")
-    suspend fun sendTrackIds(@Body imageIds: List<String>): Response<List<Characteristic>>
+    suspend fun sendTrackIds(@Body imageIds: List<String>): Response<Characteristic>
 
 }
