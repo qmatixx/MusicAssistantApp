@@ -9,6 +9,7 @@ import com.zpi.musicassistant.backend.api.AccountsAPI
 import com.zpi.musicassistant.backend.api.Profile
 import com.zpi.musicassistant.backend.api.ProfileHomeScreen
 import com.zpi.musicassistant.backend.api.ProfilesAPI
+import com.zpi.musicassistant.datastore.PreferencesManager
 import com.zpi.musicassistant.datastore.ProfileCacheManager
 import com.zpi.musicassistant.datastore.toDomain
 import com.zpi.musicassistant.spotify.api.SpotifyAPI
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.security.MessageDigest
 import javax.inject.Inject
 
 @HiltViewModel
@@ -27,31 +29,16 @@ class MainViewModel @Inject constructor(
     private val profilesAPI: ProfilesAPI,
     private val profileCacheManager: ProfileCacheManager,
     private val dataStoreManager: DataStoreManager,
+    private val preferencesManager: PreferencesManager
 ): ViewModel() {
     private val _accessToken = MutableStateFlow<String?>(null)
     val accessToken: StateFlow<String?> = _accessToken
     val userId: StateFlow<String?> = dataStoreManager.userId.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    // For ProfilesAPI
     private val _profiles = MutableStateFlow<List<ProfileHomeScreen>>(emptyList())
     val profiles: StateFlow<List<ProfileHomeScreen>> = _profiles
     private val _selectedProfile = MutableStateFlow<ProfileHomeScreen?>(null)
     val selectedProfile: StateFlow<ProfileHomeScreen?> = _selectedProfile
-
-//    // For SongsScreen to fetch image, artist and title of a song
-//    private val _currentSongDetails = MutableStateFlow<SongDetails?>(null)
-//    val currentSongDetails: StateFlow<SongDetails?> = _currentSongDetails
-//
-//    fun fetchCurrentTrackDetails(trackId: String) {
-//        viewModelScope.launch {
-//            try {
-//                _currentSongDetails.value = getTrackDetails(trackId.removePrefix("spotify:track:"))
-//                Log.d("MainViewModel", "Fetched track details: ${currentSongDetails.value?.title}")
-//            } catch (e: Exception) {
-//                Log.e("MainViewModel", "Error fetching track details: ${e.message}")
-//            }
-//        }
-//    }
 
     init {
         Log.d("MainViewModel", "MainViewModel initialized.")
@@ -94,11 +81,11 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch {
             if (userId.value == null) {
                 val fetchedUserId = fetchUserId()
-                fetchedUserId.let {
-                    dataStoreManager.saveUserId(it)
-                }
-                Log.d("MainViewModel", "Fetching user ID ${userId.value} with access token: ${_accessToken.value}")
-                createAccount()
+                val salt = preferencesManager.getOrCreateSalt()
+                val hashedId = hashSpotifyId(fetchedUserId, salt)
+                Log.d("MainViewModel", "Fetching user ID ${hashedId} with access token: ${_accessToken.value}")
+                createAndSaveAccount(hashedId)
+                Log.d("MainViewModel", "UserID: ${userId.value}")
             }
             else {
                 Log.d("MainViewModel", "User ID is not null in cached datastore: ${userId.value}")
@@ -110,38 +97,32 @@ class MainViewModel @Inject constructor(
         return spotifyAPI.getCurrentUserId(_accessToken.value!!)
     }
 
-//    suspend fun getTrackDetails(trackId: String): SongDetails {
-//        Log.d("MainViewModel", "Fetching track details for track ID: $trackId and access token: ${_accessToken.value}")
-//        val response = spotifyAPI.getTrackDetails(trackId, _accessToken.value!!)
-//        if (response != null) {
-//            return SongDetails(
-//                id = trackId,
-//                title = response.name,
-//                artists = response.artists.joinToString { it.name },
-//                imageUrl = response.album.images.first().url,
-//                previewUrl = response.previewUrl ?: ""
-//            )
-//
-//        }
-//        else{
-//            throw Exception("Failed to fetch track details for track ID: $trackId")
-//        }
-//    }
-
-    fun createAccount() {
+    fun createAndSaveAccount(hashedId: String) {
         viewModelScope.launch {
             try {
                 Log.d("MainViewModel", "Token: ${accessToken.value}")
-                Log.d("MainViewModel", "UserID: ${Account(userId.value!!)}")
-                val response = accountsAPI.createAccount(Account(userId.value!!))
-                Log.d("MainViewModel", "Response: $response")
+                val response = accountsAPI.createAccount(Account(hashedId))
+                Log.d("MainViewModel", "Response: ${response.body()}")
                 if (!response.isSuccessful) {
                     Log.e("MainViewModel", "Failed to create account: ${response.errorBody()?.string()}")
                 }
+                else {
+                    val uuid = response.body()?.public_id ?: throw Exception("UUID not received")
+                    dataStoreManager.saveUserId(uuid)
+                    Log.d("MainViewModel", "Fetched and saved UUID: $uuid")
+                }
+
             } catch (e: Exception) {
                 Log.e("MainViewModel", "Error creating account: ${e.message}")
             }
         }
+    }
+
+    private fun hashSpotifyId(spotifyId: String, salt: String): String {
+        val message = spotifyId + salt
+        val digest = MessageDigest.getInstance("SHA-256")
+        val hashBytes = digest.digest(message.toByteArray(Charsets.UTF_8))
+        return hashBytes.joinToString("") { "%02x".format(it) }
     }
 
     fun fetchAllProfiles() {

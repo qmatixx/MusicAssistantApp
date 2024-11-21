@@ -67,7 +67,10 @@ data class Playback(
 
 enum class Event {
     NEXT,
-    PREVIOUS
+    PREVIOUS,
+    PLAY,
+    REPEAT,
+    PAUSE
 }
 
 data class Song(
@@ -78,7 +81,7 @@ data class Song(
 )
 
 data class Account(
-    @SerializedName("spotify_id") val spotify_id: String
+    @SerializedName("public_id") val public_id: String
 )
 
 data class SongDetails(
