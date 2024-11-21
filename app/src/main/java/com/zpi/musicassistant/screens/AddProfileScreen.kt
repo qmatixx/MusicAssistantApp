@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.zpi.musicassistant.MainViewModel
 import com.zpi.musicassistant.R
+import com.zpi.musicassistant.backend.api.Profile
 import com.zpi.musicassistant.composables.ColorPickerModal
 import com.zpi.musicassistant.composables.DividerWithText
 import com.zpi.musicassistant.composables.IconPickerModal
@@ -138,6 +139,7 @@ fun AddProfileScreen(
                     // TODO use viewModel to save a profile
                     // TODO and receive characteristics from survey
                     // TODO check user input
+                    viewModel.addProfile(Profile(user_id = viewModel.userId.value!!,name = name, color = color, icon = icon))
                     if (surveySwitch) {
                         navController.navigate(SurveyScreen)
                     } else {
@@ -146,6 +148,7 @@ fun AddProfileScreen(
                             launchSingleTop = true
                         }
                     }
+
                 }
             ) {
                 Text(

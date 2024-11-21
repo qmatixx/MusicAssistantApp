@@ -7,7 +7,7 @@ class ProfilesAPI @Inject constructor(
     private val profilesAPIService: ProfilesAPIService
 ) {
 
-    suspend fun addProfile(profile: Profile): Response<Profile> {
+    suspend fun addProfile(profile: Profile): Response<AddProfileResponse> {
         return profilesAPIService.addProfile(profile)
     }
 
@@ -15,7 +15,7 @@ class ProfilesAPI @Inject constructor(
         return profilesAPIService.updateProfile(id, profile)
     }
 
-    suspend fun getAllProfiles(): Response<List<Profile>> {
+    suspend fun getAllProfiles(): Response<List<ProfileHomeScreen>> {
         return profilesAPIService.getAllProfiles()
     }
 

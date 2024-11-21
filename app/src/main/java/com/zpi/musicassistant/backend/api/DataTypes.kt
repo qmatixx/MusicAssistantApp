@@ -3,11 +3,25 @@ package com.zpi.musicassistant.backend.api
 import com.google.gson.annotations.SerializedName
 
 data class Profile(
-    @SerializedName("id") val id: Int,
+    @SerializedName("id") val id: Int? = null,
+    @SerializedName("user_id") val user_id: String? = null,
+    @SerializedName("trigger_id") val trigger_id: String? = null,
     @SerializedName("name") val name: String,
     @SerializedName("color") val color: String,
     @SerializedName("icon") val icon: Int,
-    @SerializedName("characteristics") val characteristics: List<Characteristic>?
+    @SerializedName("characteristics_id") val characteristics: List<Characteristic>? = null
+)
+
+data class AddProfileResponse(
+    @SerializedName("success") val success: Boolean,
+    @SerializedName("profile") val profile: Profile
+)
+
+data class ProfileHomeScreen(
+    @SerializedName("id") val id: Int,
+    @SerializedName("name") val name: String,
+    @SerializedName("color") val color: String,
+    @SerializedName("icon") val icon: Int
 )
 
 //data class ProfileImage(
@@ -52,15 +66,15 @@ data class Playback(
 )
 
 enum class Event {
-    PLAY,
-    PAUSE,
     NEXT,
-    REPEAT,
     PREVIOUS
 }
 
 data class Song(
-    @SerializedName("id") val id: String
+    @SerializedName("id") val id: String,
+    @SerializedName("album_cover") val album_cover: String,
+    @SerializedName("title") val title: String? = null,
+    @SerializedName("artists") val artists: String? = null
 )
 
 data class Account(

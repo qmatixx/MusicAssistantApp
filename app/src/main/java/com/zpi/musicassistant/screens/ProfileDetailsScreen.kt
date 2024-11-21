@@ -25,6 +25,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,6 +40,7 @@ import androidx.navigation.NavHostController
 import com.zpi.musicassistant.MainViewModel
 import com.zpi.musicassistant.R
 import com.zpi.musicassistant.backend.api.Profile
+import com.zpi.musicassistant.backend.api.ProfileHomeScreen
 import com.zpi.musicassistant.composables.DividerWithText
 import com.zpi.musicassistant.composables.TopScreenBar
 
@@ -48,16 +51,8 @@ fun ProfileDetailsScreen(
     viewModel: MainViewModel,
     profileId: Int
 ) {
-    // Mock profile list
-    // TODO remove when backend is ready
-    val mockProfiles = listOf(
-        Profile(1, "Studying", "#FF5733", R.drawable.ic_book, null),
-        Profile(2, "Party", "#1F618D", R.drawable.ic_rocket, null),
-        Profile(3, "Running", "#900C3F", R.drawable.ic_run, null),
-        Profile(4, "Chill", "#33FF57", R.drawable.ic_spa, null),
-    )
-    // TODO fetch profile details from viewModel using profileId
-    val profile = mockProfiles.find { it.id == profileId } ?: mockProfiles[0]
+    val profiles by viewModel.profiles.collectAsState()
+    val profile = profiles.find { it.id == profileId } ?: profiles[0]
 
     Scaffold(
         topBar = {
@@ -123,7 +118,7 @@ fun ProfileDetailsScreen(
 }
 
 @Composable
-fun ProfileBasicInfo(modifier: Modifier, profile: Profile) {
+fun ProfileBasicInfo(modifier: Modifier, profile: ProfileHomeScreen) {
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(30.dp)

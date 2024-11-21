@@ -33,6 +33,10 @@ class SongsViewModel @Inject constructor(
 
     var currentPlaybackPosition: Double? = null
 
+    // For remembering the play button state
+    private val _isPlaying = MutableStateFlow(false)
+    val isPlaying: StateFlow<Boolean> = _isPlaying
+
     private var isFetchingRecommendations = false
     val userId: StateFlow<String?> =
         dataStoreManager.userId.stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -77,6 +81,10 @@ class SongsViewModel @Inject constructor(
                 currentPlaybackPosition
             )
         }
+    }
+
+    fun setPlayingState(isPlaying: Boolean) {
+        _isPlaying.value = isPlaying
     }
 
     fun getNextSongs(){
@@ -207,7 +215,10 @@ class SongsViewModel @Inject constructor(
                     val recommendationResponse = statusResponse.body()
                     if (recommendationResponse?.task_status == "SUCCESS") {
                         val newSongs = recommendationResponse.task_result?.tracks?.map { track ->
-                            Song(id = "spotify:track:${track.id}")
+                            Song(
+                                id = "spotify:track:${track.id}",
+                                album_cover = track.album_cover
+                            )
                         } ?: emptyList()
                         _songs.value.addAll(newSongs)
                         Log.d(

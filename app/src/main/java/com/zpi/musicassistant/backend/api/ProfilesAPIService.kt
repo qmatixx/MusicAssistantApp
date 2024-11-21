@@ -10,13 +10,13 @@ import retrofit2.http.Path
 
 interface ProfilesAPIService {
     @POST("profiles")
-    suspend fun addProfile(@Body profile: Profile): Response<Profile>
+    suspend fun addProfile(@Body profile: Profile): Response<AddProfileResponse>
 
     @PUT("profiles/{id}")
     suspend fun updateProfile(@Path("id") id: Int, @Body profile: Profile): Response<Profile>
 
     @GET("profiles")
-    suspend fun getAllProfiles(): Response<List<Profile>>
+    suspend fun getAllProfiles(): Response<List<ProfileHomeScreen>>
 
     @GET("profiles/{id}")
     suspend fun getProfile(@Path("id") id: Int): Response<Profile>

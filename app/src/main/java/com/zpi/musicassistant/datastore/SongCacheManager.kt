@@ -61,10 +61,21 @@ class SongCacheManager @Inject constructor(private val context: Context) {
     private fun Song.toProto(): com.zpi.musicassistant.Song {
         return com.zpi.musicassistant.Song.newBuilder()
             .setId(id)
+            .setAlbumCover(album_cover)
+            .setTitle(title.orEmpty())
+            .setArtists(artists.orEmpty())
             .build()
     }
 }
 
 fun SongCache.toDomain(): Pair<List<Song>, Int> {
-    return songsList.map { Song(it.id) } to currentIndex
+    return songsList.map { song ->
+        Song(
+            id = song.id,
+            album_cover = song.albumCover,
+            title = song.title,
+            artists = song.artists
+        )
+    } to currentIndex
 }
+

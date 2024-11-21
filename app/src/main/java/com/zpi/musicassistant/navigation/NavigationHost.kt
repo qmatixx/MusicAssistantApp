@@ -37,7 +37,8 @@ fun NavigationHost(
                 modifier = modifier,
                 navController = navController,
                 player = player,
-                viewModel = mainViewModel
+                viewModel = mainViewModel,
+                songsViewModel = songsViewModel
             )
         }
         composable<SongsScreen> {
@@ -45,8 +46,7 @@ fun NavigationHost(
                 modifier = modifier,
                 navController = navController,
                 player = player,
-                songsViewModel = songsViewModel,
-                mainViewModel = mainViewModel
+                songsViewModel = songsViewModel
             )
         }
         composable<AddProfileScreen> {

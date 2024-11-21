@@ -16,7 +16,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
-import com.zpi.musicassistant.MainViewModel
 import com.zpi.musicassistant.R
 import com.zpi.musicassistant.viewmodels.SongsViewModel
 import com.zpi.musicassistant.utils.Player
@@ -28,8 +27,7 @@ fun SongsScreen(
     modifier: Modifier = Modifier,
     navController: NavHostController,
     player: Player,
-    songsViewModel: SongsViewModel,
-    mainViewModel: MainViewModel
+    songsViewModel: SongsViewModel
 ) {
     val configuration = LocalConfiguration.current
     val screenWidth = configuration.screenWidthDp.dp
@@ -38,15 +36,16 @@ fun SongsScreen(
     var selectedRating by remember { mutableIntStateOf(0) }
     val coroutineScope = rememberCoroutineScope()
 
-    val isPlaying by mainViewModel.isPlaying.collectAsState()
+    val isPlaying by songsViewModel.isPlaying.collectAsState()
     var isRated by remember { mutableStateOf(false) }
 
-    val currentSongDetails by mainViewModel.currentSongDetails.collectAsState()
+    val userId = songsViewModel.userId.collectAsState().value
 
-    val userId by mainViewModel.userId.collectAsState()
+    val songs by songsViewModel.songs.collectAsState()
+    val currentIndex by songsViewModel.currentIndex.collectAsState()
 
     // Reset rating when a new song starts playing
-    LaunchedEffect(currentSongDetails) {
+    LaunchedEffect(key1 = songs, key2 =  currentIndex) {
         selectedRating = 0
         isRated = false
     }
@@ -65,25 +64,34 @@ fun SongsScreen(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            AsyncImage(
-                model = currentSongDetails?.imageUrl,
-                contentDescription = "Song Image",
-                modifier = Modifier
-                    .fillMaxWidth(0.7f)
-                    .aspectRatio(1f),
-                contentScale = ContentScale.Crop
-            )
+            if (songs.isNotEmpty() && currentIndex in songs.indices) {
+                AsyncImage(
+                    model = songs[currentIndex].album_cover,
+                    contentDescription = "Song Image",
+                    modifier = Modifier
+                        .fillMaxWidth(0.7f)
+                        .aspectRatio(1f),
+                    contentScale = ContentScale.Crop
+                )
 
-            Spacer(modifier = Modifier.height(screenHeight * 0.02f))
+                Spacer(modifier = Modifier.height(screenHeight * 0.02f))
 
-            Text(
-                text = currentSongDetails?.title ?: "Title",
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 16.sp)
-            )
-            Text(
-                text = currentSongDetails?.artists ?: "Artist",
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp)
-            )
+                Text(
+                    text = songs[currentIndex].title ?: "Title",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 16.sp)
+                )
+                Text(
+                    text = songs[currentIndex].artists ?: "Artist",
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp)
+                )
+            }
+            else{
+                Text(
+                    text = "No songs available",
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(8.dp)
+                )
+            }
 
             Spacer(modifier = Modifier.height(screenHeight * 0.03f))
 
@@ -103,7 +111,7 @@ fun SongsScreen(
 
                 IconButton(
                     onClick = {
-                        mainViewModel.setPlayingState(!isPlaying)
+                        songsViewModel.setPlayingState(!isPlaying)
                         player.playPause()
                     },
                     modifier = Modifier.size(60.dp)

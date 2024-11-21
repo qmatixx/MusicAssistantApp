@@ -5,6 +5,9 @@ option java_multiple_files = true;
 
 message Song {
     string id = 1;
+    string album_cover = 2;
+    string title = 3;
+    string artists = 4;
 }
 
 message SongCache {

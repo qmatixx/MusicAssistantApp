@@ -312,9 +312,9 @@ fun ThirdScreen(
     var songs by remember { mutableStateOf<List<SongDetails>>(emptyList()) }
     val selectedSongs = remember { mutableStateMapOf<String, Boolean>() }
 
-    LaunchedEffect(Unit) {
-        songs = songIds.map { viewModel.getTrackDetails(it) }
-    }
+//    LaunchedEffect(Unit) {
+//        songs = songIds.map { viewModel.getTrackDetails(it) }
+//    }
 
     Column(
         modifier = Modifier
