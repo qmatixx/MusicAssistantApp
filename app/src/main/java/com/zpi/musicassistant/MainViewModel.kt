@@ -1,5 +1,6 @@
 package com.zpi.musicassistant
 
+import android.content.Context
 import com.zpi.musicassistant.datastore.DataStoreManager
 import android.util.Log
 import androidx.lifecycle.ViewModel
@@ -14,11 +15,14 @@ import com.zpi.musicassistant.datastore.ProfileCacheManager
 import com.zpi.musicassistant.datastore.toDomain
 import com.zpi.musicassistant.spotify.api.SpotifyAPI
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 import java.security.MessageDigest
 import javax.inject.Inject
 
@@ -226,4 +230,45 @@ class MainViewModel @Inject constructor(
             }
         }
     }
+
+    suspend fun processSongsCsv(inputFileName: String, outputFileName: String, context: Context) {
+        withContext(Dispatchers.IO) {
+            val inputFile: List<String> = if (inputFileName.startsWith("assets://")) {
+                // Handle asset files
+                val fileName = inputFileName.removePrefix("assets://")
+                context.assets.open(fileName).bufferedReader().use { it.readLines() }
+            } else {
+                // Handle files from storage
+                File(inputFileName).readLines()
+            }
+
+            val outputFile = File(outputFileName)
+            val updatedLines = mutableListOf<String>()
+
+            // Add header row
+            updatedLines.add(
+                "song_id,danceability,energy,key,loudness,mode,speechiness,acousticness,instrumentalness,liveness,valence,tempo"
+            )
+
+            // Process each line of the CSV file (except the header)
+            for (line in inputFile.drop(1)) { // Skip the first header line
+                val songId = line.trim()
+                if (songId.isNotEmpty()) {
+                    // Fetch audio features from Spotify API
+                    val audioFeatures = spotifyAPI.getAudioFeatures(songId, _accessToken.value!!)
+                    audioFeatures?.let {
+                        updatedLines.add(
+                            "$songId,${it.danceability},${it.energy},${it.key},${it.loudness},${it.mode}," +
+                                    "${it.speechiness},${it.acousticness},${it.instrumentalness},${it.liveness}," +
+                                    "${it.valence},${it.tempo}"
+                        )
+                    }
+                }
+            }
+
+            // Write updated CSV data to output file
+            outputFile.writeText(updatedLines.joinToString("\n"))
+        }
+    }
+
 }

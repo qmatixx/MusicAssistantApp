@@ -69,6 +69,7 @@ import com.zpi.musicassistant.navigation.ProfileDetailsScreen
 import com.zpi.musicassistant.navigation.SettingsScreen
 import com.zpi.musicassistant.navigation.SongsScreen
 import com.zpi.musicassistant.viewmodels.SongsViewModel
+import kotlinx.coroutines.launch
 
 @Composable
 fun HomeScreen(
@@ -105,6 +106,17 @@ fun HomeScreen(
 //        Profile(3, "Running", "#900C3F", R.drawable.ic_run, null),
 //        Profile(4, "Chill", "#33FF57", R.drawable.ic_spa, null),
 //    )
+//    val scope = rememberCoroutineScope()
+//    val context = LocalContext.current
+//    LaunchedEffect(accessToken.value) {
+//        accessToken.value?.let {
+//            scope.launch {
+//                val inputCsvPath = "assets://songs.csv"
+//                val outputCsvPath = "${context.filesDir}/processed_songs.csv"
+//                viewModel.processSongsCsv(inputCsvPath, outputCsvPath, context)
+//            }
+//        }
+//    }
 
     val loginLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult(),

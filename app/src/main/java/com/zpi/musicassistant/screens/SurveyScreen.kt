@@ -143,21 +143,27 @@ fun SecondScreen(
 
     // Randomly chose the images
     val categories = listOf("guitar", "piano", "hh", "techno", "metal", "vacaciones")
-    val numbers = listOf(1,2,3,4,5,6,7,8)
-    fun getRandomImage(): Int {
-        val randomCategory = categories.random()
-        val randomNumber = numbers.random()
-        val resourceName = "${randomCategory}$randomNumber"
-        return try {
-            val resId = R.drawable::class.java.getField(resourceName).getInt(null)
-            resId
-        } catch (e: Exception) {
-            R.drawable.piano1
+    val numbers = listOf(1, 2, 3, 4, 5, 6, 7, 8)
+    fun getRandomImage(usedImages: MutableSet<String>): Int {
+        while (true) {
+            val randomCategory = categories.random()
+            val randomNumber = numbers.random()
+            val resourceName = "${randomCategory}$randomNumber"
+
+            if (usedImages.add(resourceName)) {
+                return try {
+                    val resId = R.drawable::class.java.getField(resourceName).getInt(null)
+                    resId
+                } catch (e: Exception) {
+                    R.drawable.piano1
+                }
+            }
         }
     }
-    val images = List(3){
-        List(4){
-            getRandomImage()
+    val images = List(3) {
+        val usedImages = mutableSetOf<String>()
+        List(4) {
+            getRandomImage(usedImages)
         }
     }
 

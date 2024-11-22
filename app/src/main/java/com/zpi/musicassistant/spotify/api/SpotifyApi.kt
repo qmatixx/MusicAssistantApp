@@ -27,4 +27,18 @@ class SpotifyAPI @Inject constructor(
             null
         }
     }
+//
+//    suspend fun getAudioFeatures(trackId: String, authToken: String): AudioFeatures? {
+//        val authHeader = "Bearer $authToken"
+//
+//        // Make the API call using the service
+//        val response = spotifyAPIService.getAudioFeatures(trackId, authHeader)
+//        return if (response.isSuccessful) {
+//            Log.d("SpotifyAPI", "Success for getAudioFeatures: ${response.body()}")
+//            response.body()
+//        } else {
+//            Log.d("SpotifyAPI", "Error for getAudioFeatures: ${response.errorBody()?.string()}")
+//            null
+//        }
+//    }
 }

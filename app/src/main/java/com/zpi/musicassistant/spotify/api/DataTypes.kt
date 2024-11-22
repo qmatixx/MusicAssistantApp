@@ -81,3 +81,24 @@ data class ExternalUrls(
 data class Restrictions(
     @SerializedName("reason") val reason: String
 )
+
+//data class AudioFeatures(
+//    val danceability: Double,
+//    val energy: Double,
+//    val key: Int,
+//    val loudness: Double,
+//    val mode: Int,
+//    val speechiness: Double,
+//    val acousticness: Double,
+//    val instrumentalness: Double,
+//    val liveness: Double,
+//    val valence: Double,
+//    val tempo: Double,
+//    val type: String,
+//    val id: String,
+//    val uri: String,
+//    val track_href: String,
+//    val analysis_url: String,
+//    val duration_ms: Int,
+//    val time_signature: Int
+//)
