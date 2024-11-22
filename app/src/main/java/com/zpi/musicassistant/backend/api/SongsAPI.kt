@@ -22,11 +22,11 @@ class SongsAPI @Inject constructor(
         return songsAPIService.getNextSongs(count)
     }
 
-    suspend fun getTaskId(@Path("user_id") userId: String): Response<Map<String, String>> {
-        return songsAPIService.getTaskId(userId)
+    suspend fun getTaskId(@Path("profile_id") profileId: String): Response<Map<String, String>> {
+        return songsAPIService.getTaskId(profileId)
     }
 
-    suspend fun getTaskStatus(@Path("user_id") userId: String, @Path("task_id") taskId: String): Response<RecommendationResponse> {
-        return songsAPIService.getTaskStatus(userId, taskId)
+    suspend fun getTaskStatus(@Path("profile_id") profileId: String, @Path("task_id") taskId: String): Response<RecommendationResponse> {
+        return songsAPIService.getTaskStatus(profileId, taskId)
     }
 }

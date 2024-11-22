@@ -69,7 +69,6 @@ import com.zpi.musicassistant.navigation.ProfileDetailsScreen
 import com.zpi.musicassistant.navigation.SettingsScreen
 import com.zpi.musicassistant.navigation.SongsScreen
 import com.zpi.musicassistant.viewmodels.SongsViewModel
-import kotlinx.coroutines.launch
 
 @Composable
 fun HomeScreen(
@@ -117,6 +116,12 @@ fun HomeScreen(
 //            }
 //        }
 //    }
+
+    LaunchedEffect(selectedProfile) {
+        selectedProfile?.let { profile ->
+            songsViewModel.setProfileId(profile.id)
+        }
+    }
 
     val loginLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult(),

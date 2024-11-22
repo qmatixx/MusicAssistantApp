@@ -205,7 +205,7 @@ class MainViewModel @Inject constructor(
                 val response = profilesAPI.updateProfile(id, profile)
                 if (response.isSuccessful) {
                     Log.d("MainViewModel", "Profile updated successfully: ${response.body()}")
-                    fetchAllProfiles() // Refresh profiles list after updating
+//                    fetchAllProfiles() // Refresh profiles list after updating
                 } else {
                     Log.e("MainViewModel", "Failed to update profile: ${response.errorBody()?.string()}")
                 }
@@ -221,7 +221,7 @@ class MainViewModel @Inject constructor(
                 val response = profilesAPI.deleteProfile(id)
                 if (response.isSuccessful) {
                     Log.d("MainViewModel", "Profile deleted successfully")
-                    fetchAllProfiles() // Refresh profiles list after deleting
+//                    fetchAllProfiles() // Refresh profiles list after deleting
                 } else {
                     Log.e("MainViewModel", "Failed to delete profile: ${response.errorBody()?.string()}")
                 }
@@ -255,14 +255,14 @@ class MainViewModel @Inject constructor(
                 val songId = line.trim()
                 if (songId.isNotEmpty()) {
                     // Fetch audio features from Spotify API
-                    val audioFeatures = spotifyAPI.getAudioFeatures(songId, _accessToken.value!!)
-                    audioFeatures?.let {
-                        updatedLines.add(
-                            "$songId,${it.danceability},${it.energy},${it.key},${it.loudness},${it.mode}," +
-                                    "${it.speechiness},${it.acousticness},${it.instrumentalness},${it.liveness}," +
-                                    "${it.valence},${it.tempo}"
-                        )
-                    }
+//                    val audioFeatures = spotifyAPI.getAudioFeatures(songId, _accessToken.value!!)
+//                    audioFeatures?.let {
+//                        updatedLines.add(
+//                            "$songId,${it.danceability},${it.energy},${it.key},${it.loudness},${it.mode}," +
+//                                    "${it.speechiness},${it.acousticness},${it.instrumentalness},${it.liveness}," +
+//                                    "${it.valence},${it.tempo}"
+//                        )
+//                    }
                 }
             }
 

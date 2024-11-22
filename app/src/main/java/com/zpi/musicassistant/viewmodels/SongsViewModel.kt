@@ -41,6 +41,13 @@ class SongsViewModel @Inject constructor(
     val userId: StateFlow<String?> =
         dataStoreManager.userId.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    private val _profileId = MutableStateFlow<Int?>(null)
+    val profileId: StateFlow<Int?> = _profileId
+
+    fun setProfileId(profileId: Int) {
+        _profileId.value = profileId
+    }
+
     init {
         Log.d("SongsViewModel", "SongsViewModel initialized.")
         viewModelScope.launch {
