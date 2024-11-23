@@ -58,6 +58,14 @@ class SongsViewModel @Inject constructor(
         sendMessage("/song/pause", null)
     }
 
+    fun sendNext() {
+        sendMessage("/song/next", null)
+    }
+
+    fun sendPrevious() {
+        sendMessage("/song/previous", null)
+    }
+
     private fun sendMessage(path: String, payload: ByteArray?) {
         viewModelScope.launch {
             val nearbyNodeId = connectionRepository.fetchNearbyNodesIds().firstOrNull()
@@ -91,7 +99,8 @@ class SongsViewModel @Inject constructor(
                 val songJson = JSONObject(payload.toString(Charsets.UTF_8))
                 val title = songJson.getString("title")
                 val artists = songJson.getString("artists")
-                _playerState.value = PlayerState(isPlaying, title, artists)
+//                _playerState.value = PlayerState(isPlaying, title, artists)
+                updatePlayerState(isPlaying, title, artists)
             } catch (e: Exception) {
                 Log.e("SongsViewModel", "Error parsing payload", e)
             }

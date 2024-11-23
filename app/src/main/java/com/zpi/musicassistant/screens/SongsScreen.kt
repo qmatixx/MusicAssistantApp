@@ -72,6 +72,16 @@ fun SongsScreen(
                 player.playPause()
                 messageViewModel.sendPause(currentSongDetails)
             }
+            "previous" -> {
+                player.playPreviousSong()
+                isPlaying = true
+                messageViewModel.sendPlay(currentSongDetails)
+            }
+            "next" -> {
+                player.playNextSong()
+                isPlaying = true
+                messageViewModel.sendPlay(currentSongDetails)
+            }
         }
     }
     LaunchedEffect(receivedWearMessage.value) {

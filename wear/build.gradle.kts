@@ -11,7 +11,7 @@ android {
 
     defaultConfig {
         applicationId = "com.zpi.musicassistant"
-        minSdk = 28
+        minSdk = 30
         targetSdk = 34
         versionCode = 1
         versionName = "1.0"
@@ -69,5 +69,9 @@ dependencies {
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     implementation(libs.hilt.navigation)
+    implementation(libs.androidx.concurrent.futures)
     implementation(libs.kotlinx.coroutines.play.services)
+    implementation(libs.health.services.client)
+    implementation(libs.guava.android)
+    implementation(libs.accompanist.permissions)
 }

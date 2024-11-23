@@ -34,6 +34,16 @@ class MessageViewModel @Inject constructor(
                     _receivedMessage.value = "pause"
                 }
             }
+            "/song/previous" -> {
+                viewModelScope.launch {
+                    _receivedMessage.value = "previous"
+                }
+            }
+            "/song/next" -> {
+                viewModelScope.launch {
+                    _receivedMessage.value = "next"
+                }
+            }
             else -> {
                 Log.d("MessageViewModel", "Unknown message path: ${messageEvent.path}")
             }
