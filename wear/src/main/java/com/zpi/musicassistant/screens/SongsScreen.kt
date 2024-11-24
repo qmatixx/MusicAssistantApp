@@ -48,11 +48,11 @@ fun SongsScreen(
         if (!permissionsState.allPermissionsGranted) {
 //            triggersViewModel.registerForTriggers()
 //        } else {
-            val revoked = permissionsState.revokedPermissions.forEach {
-                Log.e(TAG_HS, "revoked: ${it.permission}")
+            permissionsState.revokedPermissions.forEach {
+                Log.i(TAG_HS, "revoked: ${it.permission}")
             }
-            Log.e(TAG_HS, "revoked: $revoked")
-            triggersViewModel.unregisterFromTriggers()
+//            Log.e(TAG_HS, "revoked: $revoked")
+//            triggersViewModel.unregisterFromTriggers()
         }
     }
 
@@ -69,22 +69,6 @@ fun SongsScreen(
             val playerState = songsViewModel.playerState.collectAsState()
             val detectedTriggerEvents = triggersViewModel.detectedTriggerEvents.collectAsState()
 
-//            // TODO TEMP remove
-//            val triggerScreen by remember {mutableStateOf<Boolean>(false)}
-//            if (triggerScreen) {
-//                if (detectedTriggerEvents.value.isNotEmpty()) {
-//                    val tr = detectedTriggerEvents.value[0].trigger
-//                    // val time = detectedTriggerEvents.value[0].timestamp
-//                    Image(
-//                        painter = painterResource(id = R.drawable.ic_sensor_on),
-//                        contentDescription = "Sensor On",
-//                        colorFilter = ColorFilter.tint(MaterialTheme.colors.onSurface)
-//                    )
-//                    Text(text = "Trigger detected", style = MaterialTheme.typography.title2)
-//                    Text(text = "${tr.dataType}")
-//                    // Text(text = time.toString())
-//                }
-//            } else {
             Text(
                 text = playerState.value.title ?: "Unknown",
                 style = MaterialTheme.typography.title2
@@ -157,6 +141,7 @@ fun SongsScreen(
                     )
                 }
             }
+            // TODO temp change to trigger detected dialog
             if (detectedTriggerEvents.value.isNotEmpty()) {
                 val tr = detectedTriggerEvents.value[0].trigger
                 val v = detectedTriggerEvents.value[0].eventValue

@@ -35,15 +35,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             MusicAssistantTheme {
                 MainScreen(connectionViewModel, songsViewModel, triggersViewModel)
-//                PermissionHandler(
-//                    onPermissionsGranted = {
-//                        // This will be called when all required permissions are granted
-//                        triggersViewModel.registerForTriggers()
-//                    }
-//                ) {
-//                    MainScreen(connectionViewModel, songsViewModel, triggersViewModel)
-//                }
             }
         }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        triggersViewModel.unregisterFromTriggers()
     }
 }

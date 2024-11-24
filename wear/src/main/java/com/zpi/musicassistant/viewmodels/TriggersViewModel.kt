@@ -54,6 +54,8 @@ class TriggersViewModel @Inject constructor(
 //        viewModelScope.launch {
 //            healthServicesRepository.registerForData(triggers)
 //        }
+        // TODO change the logic so it waits for message from phone app with triggers
+        // TODO and updates them when message is received, unregisters and registers the listener
         triggersRepository.updateActiveTriggers(triggers)
         messageRepository.addMessageReceivedListener(messageListener)
     }
@@ -62,7 +64,7 @@ class TriggersViewModel @Inject constructor(
         super.onCleared()
         // Clean up listener when ViewModel is cleared
         messageRepository.removeMessageReceivedListener(messageListener)
-//        unregisterFromTriggers()
+        unregisterFromTriggers()
         // healthServicesRepository.removeObserver(this)
     }
 
