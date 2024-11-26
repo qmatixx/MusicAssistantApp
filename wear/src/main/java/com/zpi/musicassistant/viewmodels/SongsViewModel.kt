@@ -99,7 +99,6 @@ class SongsViewModel @Inject constructor(
                 val songJson = JSONObject(payload.toString(Charsets.UTF_8))
                 val title = songJson.getString("title")
                 val artists = songJson.getString("artists")
-//                _playerState.value = PlayerState(isPlaying, title, artists)
                 updatePlayerState(isPlaying, title, artists)
             } catch (e: Exception) {
                 Log.e("SongsViewModel", "Error parsing payload", e)

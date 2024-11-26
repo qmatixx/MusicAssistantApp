@@ -1,5 +1,8 @@
 package com.zpi.musicassistant.screens
 
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import android.util.Log
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.health.services.client.data.ComparisonType
@@ -30,6 +34,7 @@ import androidx.wear.compose.material.TimeText
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.MultiplePermissionsState
 import com.google.accompanist.permissions.PermissionState
+import com.google.accompanist.permissions.isGranted
 import com.zpi.musicassistant.R
 import com.zpi.musicassistant.TAG_HS
 import com.zpi.musicassistant.viewmodels.ConnectionViewModel
@@ -42,17 +47,18 @@ fun SongsScreen(
     connectionViewModel: ConnectionViewModel,
     songsViewModel: SongsViewModel,
     triggersViewModel: TriggersViewModel,
-    permissionsState: MultiplePermissionsState
+    basicPermissionsState: MultiplePermissionsState,
+    permissionBackState: PermissionState?
 ) {
+    // Log revoked permissions
     LaunchedEffect(Unit) {
-        if (!permissionsState.allPermissionsGranted) {
-//            triggersViewModel.registerForTriggers()
-//        } else {
-            permissionsState.revokedPermissions.forEach {
+        if (!basicPermissionsState.allPermissionsGranted) {
+            basicPermissionsState.revokedPermissions.forEach {
                 Log.i(TAG_HS, "revoked: ${it.permission}")
             }
-//            Log.e(TAG_HS, "revoked: $revoked")
-//            triggersViewModel.unregisterFromTriggers()
+        }
+        if (permissionBackState != null && !permissionBackState.status.isGranted) {
+            Log.i(TAG_HS, "revoked: ${permissionBackState.permission}")
         }
     }
 
@@ -66,6 +72,7 @@ fun SongsScreen(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+//            val context = LocalContext.current
             val playerState = songsViewModel.playerState.collectAsState()
             val detectedTriggerEvents = triggersViewModel.detectedTriggerEvents.collectAsState()
 
@@ -141,6 +148,32 @@ fun SongsScreen(
                     )
                 }
             }
+            // TODO uncomment when layout is sorted
+//            Spacer(modifier = Modifier.weight(1f))
+//            // Icon button indicating that sensors (triggers) are not in use
+//            // Opens the settings for app permissions tab when clicked
+//            Button(
+//                onClick = {
+//                    // Launch intent for app permission settings
+//                    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+//                        data = Uri.fromParts("package", context.packageName, null)
+//                    }
+//                    context.startActivity(intent)
+//                },
+//                modifier = Modifier.padding(bottom = 2.dp),
+//                // Low emphasis button colors
+//                colors = ButtonDefaults.buttonColors(
+//                    backgroundColor = MaterialTheme.colors.background,
+//                    contentColor = MaterialTheme.colors.onSurface
+//                )
+//            ) {
+//                Image(
+//                    painter = painterResource(id = R.drawable.ic_sensor_off),
+//                    contentDescription = "Sensors off",
+//                    colorFilter = ColorFilter.tint(MaterialTheme.colors.onSurface)
+//                )
+//            }
+
             // TODO temp change to trigger detected dialog
             if (detectedTriggerEvents.value.isNotEmpty()) {
                 val tr = detectedTriggerEvents.value[0].trigger

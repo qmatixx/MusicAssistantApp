@@ -12,7 +12,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.zpi.musicassistant.screens.MainScreen
-//import com.zpi.musicassistant.screens.PermissionHandler
 import com.zpi.musicassistant.theme.MusicAssistantTheme
 import com.zpi.musicassistant.viewmodels.ConnectionViewModel
 import com.zpi.musicassistant.viewmodels.SongsViewModel

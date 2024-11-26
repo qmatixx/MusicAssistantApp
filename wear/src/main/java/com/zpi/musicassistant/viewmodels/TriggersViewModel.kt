@@ -49,8 +49,7 @@ class TriggersViewModel @Inject constructor(
 
     // init block for immediate execution when viewModel is created
     init {
-        // healthServicesRepository.addObserver(this)
-        checkCapabilities()
+//        checkCapabilities()
 //        viewModelScope.launch {
 //            healthServicesRepository.registerForData(triggers)
 //        }
@@ -65,7 +64,6 @@ class TriggersViewModel @Inject constructor(
         // Clean up listener when ViewModel is cleared
         messageRepository.removeMessageReceivedListener(messageListener)
         unregisterFromTriggers()
-        // healthServicesRepository.removeObserver(this)
     }
 
 //    override fun onTriggerDetected(trigger: Trigger, timestamp: Long) {
@@ -84,15 +82,7 @@ class TriggersViewModel @Inject constructor(
         }
     }
 
+    // TODO implement
     private fun receiveProfilePlay(payload: ByteArray?) {}
     private fun receiveTriggers(payload: ByteArray?) {}
-
-    private fun checkCapabilities() {
-        viewModelScope.launch {
-            val cap = healthServicesRepository.getDeviceCapabilities()
-            val appCap = healthServicesRepository.getCapabilities(triggers)
-            Log.d("TriggersViewModel", "Capabilities: $cap")
-            Log.d("TriggersViewModel", "App capabilities: $appCap")
-        }
-    }
 }

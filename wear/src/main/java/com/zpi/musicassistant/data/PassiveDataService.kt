@@ -31,13 +31,6 @@ class PassiveDataService : PassiveListenerService() {
         catchTriggers(dataPoints, triggers)
     }
 
-//    // TODO temporary, remove when available trigger fetching is implemented
-//    private val triggers = mutableListOf<Trigger>(
-//        Trigger("HEART_RATE_BPM", 70.0, ComparisonType.GREATER_THAN),
-//        Trigger("RUNNING", 10.0, ComparisonType.GREATER_THAN_OR_EQUAL),
-//        Trigger("WALKING", 290.0, ComparisonType.GREATER_THAN_OR_EQUAL),
-//    )
-
     private fun catchTriggers(dataPointContainer: DataPointContainer, triggers: List<Trigger>) {
 //        triggers.forEach { trigger ->
 //            val triggerDataType = trigger.getDataType()

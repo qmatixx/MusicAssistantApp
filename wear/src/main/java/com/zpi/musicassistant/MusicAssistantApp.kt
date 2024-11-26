@@ -6,6 +6,7 @@ import androidx.annotation.RequiresApi
 import dagger.hilt.android.HiltAndroidApp
 
 const val TAG_HS = "MusicAssistantHS"
+
 const val PERMISSION_ACT_REC = android.Manifest.permission.ACTIVITY_RECOGNITION
 const val PERMISSION_BS = android.Manifest.permission.BODY_SENSORS
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)

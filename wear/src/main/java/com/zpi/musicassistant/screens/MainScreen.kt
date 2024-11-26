@@ -33,6 +33,7 @@ fun MainScreen(
 ) {
     val isAnyDeviceConnected = connectionViewModel.isAnyDeviceConnected.collectAsState()
 
+    // State for basic permissions required for HS
     val basicPermissionsState = rememberMultiplePermissionsState(
         permissions = listOf(
             PERMISSION_ACT_REC,
@@ -45,11 +46,13 @@ fun MainScreen(
             }
         }
     )
+    // State for additional permission required for HS with Wear OS 4 or higher
     val permissionBackState = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         rememberPermissionState(permission = PERMISSION_BS_BACK)
     } else null
 
-    // Request permissions and register for triggers when granted
+    // Request permissions and register for triggers when all granted
+    // Launch this effect when any of the permissions state changes
     LaunchedEffect(
         basicPermissionsState.allPermissionsGranted,
         permissionBackState?.status?.isGranted
@@ -90,7 +93,8 @@ fun MainScreen(
                     connectionViewModel = connectionViewModel,
                     songsViewModel = songsViewModel,
                     triggersViewModel = triggersViewModel,
-                    permissionsState = basicPermissionsState
+                    basicPermissionsState = basicPermissionsState,
+                    permissionBackState = permissionBackState
                 )
             }
         }
