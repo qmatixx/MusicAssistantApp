@@ -21,4 +21,16 @@ interface SpotifyAPIService {
         @Header("Authorization") authHeader: String
     ): Response<TrackDetails>
 
+
+//    @GET("artists/{id}")
+//    suspend fun getArtistDetails(
+//        @Path("id") id: String,
+//        @Header("Authorization") authHeader: String
+//    ): Response<ArtistGenre>
+
+//    @GET("audio-features/{id}")
+//    suspend fun getAudioFeatures(
+//        @Path("id") id: String,
+//        @Header("Authorization") authHeader: String
+//    )
 }
