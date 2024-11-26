@@ -38,6 +38,9 @@ class SurveyViewModel @Inject constructor(
     private val _profiles = MutableStateFlow<List<ProfileHomeScreen>>(emptyList())
     val profiles: StateFlow<List<ProfileHomeScreen>> = _profiles
 
+    private val _isProfileCreated = MutableStateFlow(false)
+    val isProfileCreated: StateFlow<Boolean> = _isProfileCreated
+
     init {
         Log.d("SurveyViewModel", "SurveyViewModel initialized.")
         viewModelScope.launch {
@@ -154,12 +157,15 @@ class SurveyViewModel @Inject constructor(
                     profileCacheManager.updateCacheWithoutCurrent(
                         _profiles.value
                     )
+                    _isProfileCreated.value = true
                 }
                 else {
                     Log.d("SurveyViewModel", "Creating profile failed: ${response.code()}")
+                    _isProfileCreated.value = false
                 }
             } catch (e: Exception) {
                 Log.e("SurveyViewModel", "Error while creating profile: ${e.message}")
+                _isProfileCreated.value = false
             }
         }
     }

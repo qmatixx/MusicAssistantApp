@@ -15,6 +15,7 @@ import com.zpi.musicassistant.datastore.ProfileCacheManager
 import com.zpi.musicassistant.datastore.SongCacheManager
 import com.zpi.musicassistant.spotify.api.SpotifyAPI
 import com.zpi.musicassistant.spotify.api.SpotifyAPIService
+import com.zpi.musicassistant.utils.Player
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -150,5 +151,11 @@ object NetworkModule {
     @Singleton
     fun providePreferencesManager(@ApplicationContext context: Context): PreferencesManager {
         return PreferencesManager(context)
+    }
+
+    @Provides
+    @Singleton
+    fun providePlayer(): Player {
+        return Player()
     }
 }

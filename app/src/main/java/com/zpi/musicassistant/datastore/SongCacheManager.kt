@@ -64,6 +64,7 @@ class SongCacheManager @Inject constructor(private val context: Context) {
             .setAlbumCover(album_cover)
             .setTitle(title.orEmpty())
             .setArtists(artists.orEmpty())
+            .setDurationMs(durationMs)
             .build()
     }
 }
@@ -74,7 +75,8 @@ fun SongCache.toDomain(): Pair<List<Song>, Int> {
             id = song.id,
             album_cover = song.albumCover,
             title = song.title,
-            artists = song.artists
+            artists = song.artists,
+            durationMs = song.durationMs
         )
     } to currentIndex
 }

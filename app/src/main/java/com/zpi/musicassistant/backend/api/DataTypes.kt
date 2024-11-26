@@ -67,17 +67,15 @@ data class Playback(
 
 enum class Event {
     NEXT,
-    PREVIOUS,
-    PLAY,
-    REPEAT,
-    PAUSE
+    PREVIOUS
 }
 
 data class Song(
     @SerializedName("id") val id: String,
     @SerializedName("album_cover") val album_cover: String,
     @SerializedName("title") val title: String? = null,
-    @SerializedName("artists") val artists: String? = null
+    @SerializedName("artists") val artists: String? = null,
+    @SerializedName("duration_ms") val durationMs: Int
 )
 
 data class Account(
@@ -126,24 +124,15 @@ data class Album(
 )
 
 data class Track(
-    @SerializedName("id")
-    val id: String,
-    @SerializedName("url")
-    val url: String,
-    @SerializedName("name")
-    val name: String,
-    @SerializedName("duration_ms")
-    val durationMs: Int,
-    @SerializedName("explicit")
-    val explicit: Boolean,
-    @SerializedName("popularity")
-    val popularity: Int,
-    @SerializedName("preview_url")
-    val previewUrl: String?,
-    @SerializedName("album")
-    val album: Album,
-    @SerializedName("artists")
-    val artists: List<Artist>
+    @SerializedName("id") val id: String,
+    @SerializedName("url") val url: String,
+    @SerializedName("name") val name: String,
+    @SerializedName("duration_ms") val durationMs: Int,
+    @SerializedName("explicit") val explicit: Boolean,
+    @SerializedName("popularity") val popularity: Int,
+    @SerializedName("preview_url") val previewUrl: String?,
+    @SerializedName("album") val album: Album,
+    @SerializedName("artists") val artists: List<Artist>
 )
 
 data class Batch(

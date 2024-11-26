@@ -37,7 +37,7 @@ class MainActivity : ComponentActivity() {
         val lifecycleObserver = AppLifecycleObserver(songsViewModel, mainViewModel)
         lifecycle.addObserver(lifecycleObserver)
 
-        player = Player(mainViewModel, songsViewModel)
+        player = Player()
 
         enableEdgeToEdge()
         setContent {
@@ -50,7 +50,6 @@ class MainActivity : ComponentActivity() {
                             .fillMaxSize()
                             .padding(innerPadding),
                         navController = navController,
-                        player = player,
                         mainViewModel = mainViewModel,
                         songsViewModel = songsViewModel,
                         settingsViewModel = settingsViewModel

@@ -3,6 +3,7 @@ package com.zpi.musicassistant.viewmodels
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.zpi.musicassistant.backend.api.Event
 import com.zpi.musicassistant.backend.api.Playback
 import com.zpi.musicassistant.backend.api.RateRequest
 import com.zpi.musicassistant.backend.api.Song
@@ -10,6 +11,7 @@ import com.zpi.musicassistant.backend.api.SongsAPI
 import com.zpi.musicassistant.datastore.DataStoreManager
 import com.zpi.musicassistant.datastore.SongCacheManager
 import com.zpi.musicassistant.datastore.toDomain
+import com.zpi.musicassistant.utils.Player
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,26 +25,44 @@ import javax.inject.Inject
 class SongsViewModel @Inject constructor(
     private val songsAPI: SongsAPI,
     private val songCacheManager: SongCacheManager,
-    private val dataStoreManager: DataStoreManager
+    private val dataStoreManager: DataStoreManager,
+    private val player: Player
 ) : ViewModel() {
+
     private val _songs = MutableStateFlow<ArrayList<Song>>(arrayListOf())
     val songs: StateFlow<List<Song>> = _songs
 
     private val _currentIndex = MutableStateFlow(0)
     val currentIndex: StateFlow<Int> = _currentIndex
 
-    var currentPlaybackPosition: Double? = null
+    private val _currentPlaybackPosition = MutableStateFlow(0.0)
+    val currentPlaybackPosition: StateFlow<Double> = _currentPlaybackPosition
 
-    // For remembering the play button state
     private val _isPlaying = MutableStateFlow(false)
     val isPlaying: StateFlow<Boolean> = _isPlaying
 
     private var isFetchingRecommendations = false
-    val userId: StateFlow<String?> =
-        dataStoreManager.userId.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val userId: StateFlow<String?> = dataStoreManager.userId.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val _profileId = MutableStateFlow<String?>(null)
     val profileId: StateFlow<String?> = _profileId
+
+    var songStartTime: Long = 0
+
+//    init {
+//        // Observe the player's playingPercentage and update currentPlaybackPosition
+//        viewModelScope.launch {
+//            player.playingPercentage.collect { percentage ->
+//                _currentPlaybackPosition.value = percentage
+//                Log.d("SongsViewModel", "Player position updated: ${_currentPlaybackPosition.value}")
+//            }
+//        }
+//    }
+
+    fun connect(context: android.content.Context) {
+        player.connect(context)
+    }
 
     fun setProfileId(profileId: String) {
         _profileId.value = profileId
@@ -70,10 +90,10 @@ class SongsViewModel @Inject constructor(
                 val (cachedSongs, cachedIndex) = cache.toDomain()
                 _songs.value = ArrayList<Song>().apply { addAll(cachedSongs) }
                 _currentIndex.value = cachedIndex
-                currentPlaybackPosition = cache.playbackPosition
+                _currentPlaybackPosition.value = cache.playbackPosition
                 Log.d(
                     "SongsViewModel",
-                    "Cached data loaded: ${_songs.value} at index: ${_currentIndex.value} and $currentPlaybackPosition"
+                    "Cached data loaded: ${_songs.value} at index: ${_currentIndex.value} and ${_currentPlaybackPosition.value}"
                 )
             }
         }
@@ -85,13 +105,9 @@ class SongsViewModel @Inject constructor(
             songCacheManager.updateCache(
                 _songs.value,
                 _currentIndex.value,
-                currentPlaybackPosition
+                _currentPlaybackPosition.value
             )
         }
-    }
-
-    fun setPlayingState(isPlaying: Boolean) {
-        _isPlaying.value = isPlaying
     }
 
     fun getNextSongs(){
@@ -147,18 +163,23 @@ class SongsViewModel @Inject constructor(
         }
     }
 
-    fun sendPlayback(playback: Playback) {
+    fun sendPlayback(event: Event) {
         viewModelScope.launch {
             try {
+//                player.updatePlayerState()
+                Log.d("SongsViewModel", "Trying sending playback: ${(System.currentTimeMillis().toDouble() - songStartTime) / songs.value[_currentIndex.value].durationMs.toDouble() * 100}")
+                val playback = Playback(
+                    profile_public_id = profileId.value!!,
+                    track_id = songs.value[_currentIndex.value].id.removePrefix("spotify:track:"),
+                    event = event,
+                    timestamp = System.currentTimeMillis(),
+                    percent = (System.currentTimeMillis() - songStartTime).toDouble() / songs.value[_currentIndex.value].durationMs.toDouble() * 100
+                )
                 val response = songsAPI.sendPlayback(playback)
                 if (response.isSuccessful) {
-                    Log.d(
-                        "SongsViewModel", "Playback history sent successfully: ${response.body()}"
-                    )
+                    Log.d("SongsViewModel", "Playback history sent successfully: ${response.body()}")
                 } else {
-                    Log.e(
-                        "SongsViewModel", "Failed to send event history: ${response.errorBody()?.string()}"
-                    )
+                    Log.e("SongsViewModel", "Failed to send event history: ${response.errorBody()?.string()}")
                 }
             } catch (e: Exception) {
                 Log.e("SongsViewModel", "Error sending event history: ${e.message}")
@@ -168,18 +189,37 @@ class SongsViewModel @Inject constructor(
 
     fun playNextSong() {
         if (_currentIndex.value < _songs.value.size - 1) {
+            sendPlayback(Event.NEXT)
             _currentIndex.value += 1
             checkAndFetchRecommendations()
+            _isPlaying.value = false
+            player.playNextSong(songs.value[_currentIndex.value])
         } else {
             Log.d("SongsViewModel", "No next song to play.")
         }
     }
 
     fun playPreviousSong() {
-        if (_currentIndex.value > 0) {
+        if (_currentPlaybackPosition.value > 1.0) {
+            sendPlayback(Event.PREVIOUS)
+            player.playPreviousSong(songs.value[_currentIndex.value])
+        } else if (_currentIndex.value > 0) {
+            sendPlayback(Event.PREVIOUS)
             _currentIndex.value -= 1
+            _isPlaying.value = false
+            player.playPreviousSong(songs.value[_currentIndex.value])
         } else {
             Log.d("SongsViewModel", "No previous song to play.")
+        }
+    }
+
+    fun playPause() {
+        if (!_isPlaying.value) {
+            player.pause()
+            _isPlaying.value = true
+        } else {
+            player.resume()
+            _isPlaying.value = false
         }
     }
 
@@ -226,7 +266,10 @@ class SongsViewModel @Inject constructor(
                         val newSongs = recommendationResponse.task_result?.tracks?.map { track ->
                             Song(
                                 id = "spotify:track:${track.id}",
-                                album_cover = track.album.images[0].url
+                                album_cover = track.album.images[0].url,
+                                title = track.name,
+                                artists = track.artists.joinToString(", ") { it.name },
+                                durationMs = track.durationMs
                             )
                         } ?: emptyList()
                         _songs.value.addAll(newSongs)

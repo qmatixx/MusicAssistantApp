@@ -18,7 +18,6 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import com.zpi.musicassistant.R
 import com.zpi.musicassistant.viewmodels.SongsViewModel
-import com.zpi.musicassistant.utils.Player
 import kotlinx.coroutines.launch
 import com.zpi.musicassistant.navigation.TrackDetailsScreen
 
@@ -26,7 +25,6 @@ import com.zpi.musicassistant.navigation.TrackDetailsScreen
 fun SongsScreen(
     modifier: Modifier = Modifier,
     navController: NavHostController,
-    player: Player,
     songsViewModel: SongsViewModel
 ) {
     val configuration = LocalConfiguration.current
@@ -101,7 +99,7 @@ fun SongsScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 IconButton(
-                    onClick = { player.playPreviousSong() }
+                    onClick = { songsViewModel.playPreviousSong() }
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.previous),
@@ -111,8 +109,7 @@ fun SongsScreen(
 
                 IconButton(
                     onClick = {
-                        songsViewModel.setPlayingState(!isPlaying)
-                        player.playPause()
+                        songsViewModel.playPause()
                     },
                     modifier = Modifier.size(60.dp)
                 ) {
@@ -126,7 +123,7 @@ fun SongsScreen(
                 }
 
                 IconButton(
-                    onClick = { player.playNextSong() }
+                    onClick = { songsViewModel.playNextSong() }
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.next),

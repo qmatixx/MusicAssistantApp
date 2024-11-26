@@ -215,10 +215,12 @@ class MainViewModel @Inject constructor(
     fun deleteProfile(id: String) {
         viewModelScope.launch {
             try {
+                Log.d("MainViewModel", "Deleting profile with ID: $id")
                 val response = profilesAPI.deleteProfile(userId.value!!, id)
                 if (response.isSuccessful) {
                     Log.d("MainViewModel", "Profile deleted successfully")
-//                    fetchAllProfiles() // Refresh profiles list after deleting
+                   _profiles.value = _profiles.value.filter { it.id != id }
+                //                    fetchAllProfiles() // Refresh profiles list after deleting
                 } else {
                     Log.e("MainViewModel", "Failed to delete profile: ${response.errorBody()?.string()}")
                 }

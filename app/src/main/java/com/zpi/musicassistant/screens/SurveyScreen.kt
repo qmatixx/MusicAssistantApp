@@ -329,7 +329,6 @@ fun FourthScreen(
             .fillMaxSize()
             .padding(horizontal = 16.dp)
             .clickable {
-                surveyViewModel.createProfile()
                 navController.navigate(HomeScreen) {
                     popUpTo("profileFlow") { inclusive = true }
                     launchSingleTop = true

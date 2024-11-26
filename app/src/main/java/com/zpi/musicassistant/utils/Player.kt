@@ -6,21 +6,20 @@ import com.spotify.android.appremote.api.ConnectionParams
 import com.spotify.android.appremote.api.Connector
 import com.spotify.android.appremote.api.SpotifyAppRemote
 import com.spotify.protocol.types.Track
-import com.zpi.musicassistant.MainViewModel
-import com.zpi.musicassistant.backend.api.Event
-import com.zpi.musicassistant.backend.api.Playback
 import com.zpi.musicassistant.backend.api.Song
-import com.zpi.musicassistant.viewmodels.SongsViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
-class Player (
-    private val viewModel: MainViewModel,
-    private val songsViewModel: SongsViewModel
-) {
+class Player {
     private val clientId = EnvConfig.clientId
     private val redirectUri = EnvConfig.redirectUri
     private var spotifyAppRemote: SpotifyAppRemote? = null
-    private var lastPlayedTrackUri: String? = null
-    private var lastPressTime = 0L
+
+//    private var songStartTime: Long = 0
+//    private var songDuration: Long = 0
+
+//    private val _playingPercentage = MutableStateFlow(0.0)
+//    val playingPercentage: StateFlow<Double> = _playingPercentage
 
     fun connect(appContext: Context){
         if (spotifyAppRemote == null) {
@@ -43,111 +42,56 @@ class Player (
 
     fun disconnect(){
         spotifyAppRemote?.let {
-//            it.playerApi.pause()
+            it.playerApi.pause()
             SpotifyAppRemote.disconnect(it)
         }
     }
 
-    private fun play() {
-        val currentIndex = songsViewModel.currentIndex.value
-        val songs = songsViewModel.songs.value
-        if (currentIndex in songs.indices) {
-            playSong(songs[currentIndex])
-            Log.d("CustomLogs", "Playing song at index: $currentIndex, URI: ${songs[currentIndex].id}")
-        } else {
-            Log.d("CustomLogs", "No song to play.")
-        }
-    }
-
     private fun playSong(song: Song) {
-//        viewModel.fetchCurrentTrackDetails(song.id)
-        songsViewModel.setPlayingState(false)
+        Log.d("CustomLogs", "Trying to play track URI: ${song.id}")
         spotifyAppRemote?.let { appRemote ->
             appRemote.playerApi.play(song.id)
             Log.d("CustomLogs", "Playing track URI: ${song.id}")
-            subscribeToPlayerState(appRemote)
+//            subscribeToPlayerState(appRemote)
         }
     }
 
-    fun playNextSong() {
-        val currentIndex = songsViewModel.currentIndex.value
-        val songs = songsViewModel.songs.value
-        if (currentIndex < songs.size - 1) {
-            sendEventToBackend(Event.NEXT)
-            songsViewModel.playNextSong()
-            play()
-        } else {
-            Log.d("CustomLogs", "No next song to play.")
-        }
+    fun playNextSong(song: Song) {
+        playSong(song)
     }
 
-    fun playPreviousSong() {
-        val currentTime = System.currentTimeMillis()
-        val currentIndex = songsViewModel.currentIndex.value
-        if (currentIndex > 0 || (currentTime - lastPressTime < 1500)) {
-            if (currentTime - lastPressTime < 2000) {
-                sendEventToBackend(Event.PREVIOUS)
-                songsViewModel.playPreviousSong()
-                play()
-            } else {
-                sendEventToBackend(Event.REPEAT)
-                play()
-            }
-        } else {
-            Log.d("CustomLogs", "No songs to play.")
-        }
-        lastPressTime = currentTime
+    fun playPreviousSong(song: Song) {
+        playSong(song)
     }
 
-    fun playPause() {
+    fun resume() {
         spotifyAppRemote?.let { appRemote ->
-            appRemote.playerApi.playerState.setResultCallback { playerState ->
-                if (playerState.isPaused) {
-                    appRemote.playerApi.resume()
-                    Log.d("CustomLogs", "Resuming playback.")
-                    songsViewModel.setPlayingState(false)
-                    sendEventToBackend(Event.PLAY)
-                } else {
-                    appRemote.playerApi.pause()
-                    Log.d("CustomLogs", "Pausing playback.")
-                    songsViewModel.setPlayingState(true)
-                    sendEventToBackend(Event.PAUSE)
-                }
-            }
-        }
+            appRemote.playerApi.resume()
+            Log.d("Player", "Resuming playback.")
+        } ?: Log.d("Player", "SpotifyAppRemote is not connected.")
     }
 
-    private fun subscribeToPlayerState(appRemote: SpotifyAppRemote) {
-        appRemote.playerApi.subscribeToPlayerState().setEventCallback { playerState ->
-            val track: Track = playerState.track
-            Log.d("CustomLogs", "Currently playing: ${track.uri} at position ${playerState.playbackPosition.toDouble()*100 / track.duration.toDouble()}")
-
-            if (track.uri != lastPlayedTrackUri) {
-                lastPlayedTrackUri = track.uri
-            }
-
-            val playbackTime = playerState.playbackPosition.toDouble()*100 / track.duration.toDouble()
-            songsViewModel.currentPlaybackPosition = playbackTime
-        }
+    fun pause() {
+        spotifyAppRemote?.let { appRemote ->
+            appRemote.playerApi.pause()
+            Log.d("Player", "Pausing playback.")
+        } ?: Log.d("Player", "SpotifyAppRemote is not connected.")
     }
 
-    private fun sendEventToBackend(event: Event) {
-        val profileId = viewModel.selectedProfile.value?.id
-        val currentIndex = songsViewModel.currentIndex.value
-        val songs = songsViewModel.songs.value
-        val currentSong = songs[currentIndex]
-        val eventDate = System.currentTimeMillis()
-        val playbackTime = songsViewModel.currentPlaybackPosition ?: 0.0
+//    suspend fun updatePlayerState() {
+//        spotifyAppRemote?.let { appRemote ->
+//            val playbackPosition = appRemote.playerApi.playerState.await().data.playbackPosition
+//            Log.d("Player", "UpdatedPlayerState: $playbackPosition}")
+//        }
+//    }
 
-        val playback = Playback(
-            profile_public_id = profileId!!,
-            track_id = currentSong.id.removePrefix("spotify:track:"),
-            event = event,
-            timestamp = eventDate,
-            percent = playbackTime
-        )
-
-        Log.d("Player", "Sending event to backend: $playback")
-        songsViewModel.sendPlayback(playback)
-    }
+//    private fun subscribeToPlayerState(appRemote: SpotifyAppRemote) {
+//        appRemote.playerApi.subscribeToPlayerState().setEventCallback { playerState ->
+//            val track: Track = playerState.track
+//            Log.d("CustomLogs", "Currently playing: ${track.uri} at position ${playerState.playbackPosition.toDouble()*100 / track.duration.toDouble()}")
+//            songDuration = track.duration.toLong()
+//            val playbackTime = playerState.playbackPosition.toDouble()*100 / track.duration.toDouble()
+//            _playingPercentage.value = track.duration - ()
+//        }
+//    }
 }

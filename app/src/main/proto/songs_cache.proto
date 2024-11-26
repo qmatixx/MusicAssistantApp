@@ -8,6 +8,7 @@ message Song {
     string album_cover = 2;
     string title = 3;
     string artists = 4;
+    int32 durationMs = 5;
 }
 
 message SongCache {

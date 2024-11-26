@@ -74,7 +74,6 @@ import com.zpi.musicassistant.viewmodels.SongsViewModel
 fun HomeScreen(
     modifier: Modifier,
     navController: NavHostController,
-    player: Player,
     viewModel: MainViewModel,
     songsViewModel: SongsViewModel
 ){
@@ -158,13 +157,12 @@ fun HomeScreen(
 
     accessToken.value?.let {
         userId.value?.let {
-            player.connect(LocalContext.current)
+            songsViewModel.connect(LocalContext.current)
             Scaffold(
                 topBar = { UpperNavSortBar(navController = navController) },
                 bottomBar = {
                     SmallSongPlayer(
                         navController = navController,
-                        player = player,
                         songsViewModel = songsViewModel,
                         modifier = Modifier
                             .navigationBarsPadding()
@@ -254,7 +252,6 @@ fun UpperNavSortBar(navController: NavHostController) {
 @Composable
 fun SmallSongPlayer(
     navController: NavHostController,
-    player: Player,
     songsViewModel: SongsViewModel,
     modifier: Modifier = Modifier
 ) {
@@ -315,7 +312,7 @@ fun SmallSongPlayer(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.End
             ) {
-                IconButton(onClick = { player.playPreviousSong() }) {
+                IconButton(onClick = { songsViewModel.playPreviousSong() }) {
                     Icon(
                         painter = painterResource(R.drawable.previous),
                         contentDescription = "Previous Song",
@@ -324,8 +321,7 @@ fun SmallSongPlayer(
                 }
 
                 IconButton(onClick = {
-                    songsViewModel.setPlayingState(!isPlaying)
-                    player.playPause()
+                    songsViewModel.playPause()
                 }) {
                     Icon(
                         painter = painterResource(
@@ -336,7 +332,7 @@ fun SmallSongPlayer(
                     )
                 }
 
-                IconButton(onClick = { player.playNextSong() }) {
+                IconButton(onClick = { songsViewModel.playNextSong() }) {
                     Icon(
                         painter = painterResource(R.drawable.next),
                         contentDescription = "Next Song",
