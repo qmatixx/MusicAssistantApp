@@ -82,6 +82,34 @@ data class Restrictions(
     @SerializedName("reason") val reason: String
 )
 
+//
+//data class ArtistGenre(
+//    val external_urls: ExternalUrls,
+//    val followers: Followers,
+//    val genres: List<String>,
+//    val href: String,
+//    val id: String,
+//    val images: List<Image>,
+//    val name: String,
+//    val popularity: Int,
+//    val type: String,
+//    val uri: String
+//)
+//
+//data class ExternalUrlsGenre(
+//    val spotify: String
+//)
+//
+//data class FollowersGenre(
+//    val href: String?,
+//    val total: Int
+//)
+//
+//data class ImageGenre(
+//    val url: String,
+//    val height: Int,
+//    val width: Int
+//)
 //data class AudioFeatures(
 //    val danceability: Double,
 //    val energy: Double,

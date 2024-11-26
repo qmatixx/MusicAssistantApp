@@ -4,7 +4,7 @@ option java_package = "com.zpi.musicassistant";
 option java_multiple_files = true;
 
 message Profile {
-  int32 id = 1;
+  string id = 1;
   string name = 2;
   string color = 3;
   int32 icon = 4;

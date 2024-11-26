@@ -49,7 +49,7 @@ fun ProfileDetailsScreen(
     modifier: Modifier,
     navController: NavHostController,
     viewModel: MainViewModel,
-    profileId: Int
+    profileId: String
 ) {
     val profiles by viewModel.profiles.collectAsState()
     val profile = profiles.find { it.id == profileId } ?: profiles[0]
@@ -108,7 +108,7 @@ fun ProfileDetailsScreen(
                     contentColor = MaterialTheme.colorScheme.onError
                 ),
                 onClick = {
-                    // TODO implement onClick
+                    viewModel.deleteProfile(profileId)
                 }
             ) {
                 Text(text = stringResource(R.string.text_delete_profile))

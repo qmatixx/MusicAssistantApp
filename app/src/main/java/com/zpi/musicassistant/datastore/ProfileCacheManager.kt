@@ -57,6 +57,16 @@ class ProfileCacheManager @Inject constructor(private val context: Context) {
         Log.d("ProfileCacheManager", "Cached data saved: ${context.profileCacheDataStore.data}")
     }
 
+    suspend fun updateCacheWithoutCurrent(profiles: List<ProfileHomeScreen>) {
+        context.profileCacheDataStore.updateData { currentCache ->
+            currentCache.toBuilder()
+                .clearProfiles()
+                .addAllProfiles(profiles.map { it.toProto() })
+                .build()
+        }
+        Log.d("ProfileCacheManager", "Cached data saved: ${context.profileCacheDataStore.data}")
+    }
+
     private fun ProfileHomeScreen.toProto(): com.zpi.musicassistant.Profile {
         return com.zpi.musicassistant.Profile.newBuilder()
             .setId(id)

@@ -8,9 +8,9 @@ import retrofit2.http.Path
 
 interface AccountsAPIService {
 
-    @POST("users")
+    @POST("users/")
     suspend fun createAccount(@Body account: Account): Response<Account>
 
-    @DELETE("users/{spotify_id}")
-    suspend fun deleteAccount(@Path("public_id") public_id: String): Response<Account>
+    @DELETE("users/{public_id}")
+    suspend fun deleteAccount(@Path("public_id") public_id: String): Response<Unit>
 }

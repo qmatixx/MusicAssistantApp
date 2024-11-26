@@ -73,9 +73,9 @@ class Player (
         val currentIndex = songsViewModel.currentIndex.value
         val songs = songsViewModel.songs.value
         if (currentIndex < songs.size - 1) {
+            sendEventToBackend(Event.NEXT)
             songsViewModel.playNextSong()
             play()
-            sendEventToBackend(Event.NEXT)
         } else {
             Log.d("CustomLogs", "No next song to play.")
         }
@@ -86,12 +86,12 @@ class Player (
         val currentIndex = songsViewModel.currentIndex.value
         if (currentIndex > 0 || (currentTime - lastPressTime < 1500)) {
             if (currentTime - lastPressTime < 2000) {
+                sendEventToBackend(Event.PREVIOUS)
                 songsViewModel.playPreviousSong()
                 play()
-                sendEventToBackend(Event.PREVIOUS)
             } else {
-                play()
                 sendEventToBackend(Event.REPEAT)
+                play()
             }
         } else {
             Log.d("CustomLogs", "No songs to play.")
@@ -120,19 +120,19 @@ class Player (
     private fun subscribeToPlayerState(appRemote: SpotifyAppRemote) {
         appRemote.playerApi.subscribeToPlayerState().setEventCallback { playerState ->
             val track: Track = playerState.track
-            Log.d("CustomLogs", "Currently playing: ${track.uri} at position ${playerState.playbackPosition.toDouble() / track.duration.toDouble()}")
+            Log.d("CustomLogs", "Currently playing: ${track.uri} at position ${playerState.playbackPosition.toDouble()*100 / track.duration.toDouble()}")
 
             if (track.uri != lastPlayedTrackUri) {
                 lastPlayedTrackUri = track.uri
             }
 
-            val playbackTime = playerState.playbackPosition.toDouble().div(track.duration.toDouble())
+            val playbackTime = playerState.playbackPosition.toDouble()*100 / track.duration.toDouble()
             songsViewModel.currentPlaybackPosition = playbackTime
         }
     }
 
     private fun sendEventToBackend(event: Event) {
-        val userId = viewModel.userId.value!!
+        val profileId = viewModel.selectedProfile.value?.id
         val currentIndex = songsViewModel.currentIndex.value
         val songs = songsViewModel.songs.value
         val currentSong = songs[currentIndex]
@@ -140,13 +140,14 @@ class Player (
         val playbackTime = songsViewModel.currentPlaybackPosition ?: 0.0
 
         val playback = Playback(
-            userID = userId,
-            songId = currentSong.id,
+            profile_public_id = profileId!!,
+            track_id = currentSong.id.removePrefix("spotify:track:"),
             event = event,
-            eventDate = eventDate,
-            playbackTime = playbackTime
+            timestamp = eventDate,
+            percent = playbackTime
         )
 
+        Log.d("Player", "Sending event to backend: $playback")
         songsViewModel.sendPlayback(playback)
     }
 }

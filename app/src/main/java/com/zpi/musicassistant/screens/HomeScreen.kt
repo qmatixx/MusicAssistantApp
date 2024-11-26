@@ -110,7 +110,7 @@ fun HomeScreen(
 //    LaunchedEffect(accessToken.value) {
 //        accessToken.value?.let {
 //            scope.launch {
-//                val inputCsvPath = "assets://songs.csv"
+//                val inputCsvPath = "assets://artists.csv"
 //                val outputCsvPath = "${context.filesDir}/processed_songs.csv"
 //                viewModel.processSongsCsv(inputCsvPath, outputCsvPath, context)
 //            }

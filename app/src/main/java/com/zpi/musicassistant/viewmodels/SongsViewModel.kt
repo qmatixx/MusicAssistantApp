@@ -41,10 +41,10 @@ class SongsViewModel @Inject constructor(
     val userId: StateFlow<String?> =
         dataStoreManager.userId.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    private val _profileId = MutableStateFlow<Int?>(null)
-    val profileId: StateFlow<Int?> = _profileId
+    private val _profileId = MutableStateFlow<String?>(null)
+    val profileId: StateFlow<String?> = _profileId
 
-    fun setProfileId(profileId: Int) {
+    fun setProfileId(profileId: String) {
         _profileId.value = profileId
     }
 
@@ -195,16 +195,18 @@ class SongsViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 isFetchingRecommendations = true
-                val taskResponse = songsAPI.getTaskId(userId.value!!)
-                if (taskResponse.isSuccessful) {
-                    Log.d("SongsViewModel", "Task ID received: ${taskResponse.body()}")
-                    val taskId = taskResponse.body()?.get("result_id") ?: return@launch
-                    askForRecommendations(taskId)
-                } else {
-                    Log.e(
-                        "SongsViewModel",
-                        "Failed to get task ID: ${taskResponse.errorBody()?.string()}"
-                    )
+                val taskResponse = profileId.value?.let { songsAPI.getTaskId(it) }
+                if (taskResponse != null) {
+                    if (taskResponse.isSuccessful) {
+                        Log.d("SongsViewModel", "Task ID received: ${taskResponse.body()}")
+                        val taskId = taskResponse.body()?.get("task_id") ?: return@launch
+                        askForRecommendations(taskId)
+                    } else {
+                        Log.e(
+                            "SongsViewModel",
+                            "Failed to get task ID: ${taskResponse.errorBody()?.string()}"
+                        )
+                    }
                 }
             } catch (e: Exception) {
                 Log.e("SongsViewModel", "Error requesting recommendations: ${e.message}")
@@ -217,14 +219,14 @@ class SongsViewModel @Inject constructor(
     private suspend fun askForRecommendations(taskId: String) {
         while (true) {
             try {
-                val statusResponse = songsAPI.getTaskStatus(userId.value!!, taskId)
+                val statusResponse = songsAPI.getTaskStatus(taskId)
                 if (statusResponse.isSuccessful) {
                     val recommendationResponse = statusResponse.body()
                     if (recommendationResponse?.task_status == "SUCCESS") {
                         val newSongs = recommendationResponse.task_result?.tracks?.map { track ->
                             Song(
                                 id = "spotify:track:${track.id}",
-                                album_cover = track.album_cover
+                                album_cover = track.album.images[0].url
                             )
                         } ?: emptyList()
                         _songs.value.addAll(newSongs)

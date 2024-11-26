@@ -1,6 +1,5 @@
 package com.zpi.musicassistant
 
-import android.content.Context
 import com.zpi.musicassistant.datastore.DataStoreManager
 import android.util.Log
 import androidx.lifecycle.ViewModel
@@ -9,20 +8,18 @@ import com.zpi.musicassistant.backend.api.Account
 import com.zpi.musicassistant.backend.api.AccountsAPI
 import com.zpi.musicassistant.backend.api.Profile
 import com.zpi.musicassistant.backend.api.ProfileHomeScreen
+import com.zpi.musicassistant.backend.api.ProfileRequest
 import com.zpi.musicassistant.backend.api.ProfilesAPI
 import com.zpi.musicassistant.datastore.PreferencesManager
 import com.zpi.musicassistant.datastore.ProfileCacheManager
 import com.zpi.musicassistant.datastore.toDomain
 import com.zpi.musicassistant.spotify.api.SpotifyAPI
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.File
 import java.security.MessageDigest
 import javax.inject.Inject
 
@@ -109,13 +106,12 @@ class MainViewModel @Inject constructor(
                 Log.d("MainViewModel", "Token: ${accessToken.value}")
                 val response = accountsAPI.createAccount(Account(hashedId))
                 Log.d("MainViewModel", "Response: ${response.body()}")
+                dataStoreManager.saveUserId(hashedId)
                 if (!response.isSuccessful) {
                     Log.e("MainViewModel", "Failed to create account: ${response.errorBody()?.string()}")
                 }
                 else {
-                    val uuid = response.body()?.public_id ?: throw Exception("UUID not received")
-                    dataStoreManager.saveUserId(uuid)
-                    Log.d("MainViewModel", "Fetched and saved UUID: $uuid")
+                    Log.d("MainViewModel", "Cached user ID: $hashedId")
                 }
 
             } catch (e: Exception) {
@@ -134,12 +130,13 @@ class MainViewModel @Inject constructor(
     private fun fetchAllProfiles() {
         viewModelScope.launch {
             try {
-                val response = profilesAPI.getAllProfiles()
+                Log.d("MainViewModel", "Fetching profiles for user with ID: ${userId.value}")
+                val response = profilesAPI.getAllProfiles(userId.value!!)
                 if (response.isSuccessful) {
                     response.body()?.let { profilesResponse  ->
                         val newProfiles = profilesResponse .map { profileResponse ->
                             ProfileHomeScreen(
-                                id = profileResponse.id,
+                                id = profileResponse.public_id!!,
                                 name = profileResponse.name,
                                 color = profileResponse.color,
                                 icon = profileResponse.icon
@@ -173,15 +170,15 @@ class MainViewModel @Inject constructor(
 //        }
 //    }
 
-    fun addProfile(profile: Profile) {
+    fun addProfile(profile: ProfileRequest) {
         viewModelScope.launch {
             try {
-                val response = profilesAPI.addProfile(profile)
+                val response = profilesAPI.addProfile(userId.value!!, profile)
                 if (response.isSuccessful) {
-                    response.body()?.let { addProfileResponse ->
-                        val newProfile = addProfileResponse.profile
+                    response.body()?.let { profile ->
+                        val newProfile = profile
                         val newHomeScreenProfile = ProfileHomeScreen(
-                            id = newProfile.id!!,
+                            id = newProfile.public_id!!,
                             name = newProfile.name,
                             color = newProfile.color,
                             icon = newProfile.icon
@@ -202,7 +199,7 @@ class MainViewModel @Inject constructor(
     fun updateProfile(id: Int, profile: Profile) {
         viewModelScope.launch {
             try {
-                val response = profilesAPI.updateProfile(id, profile)
+                val response = profilesAPI.updateProfile(userId.value!!, id, profile)
                 if (response.isSuccessful) {
                     Log.d("MainViewModel", "Profile updated successfully: ${response.body()}")
 //                    fetchAllProfiles() // Refresh profiles list after updating
@@ -215,10 +212,10 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun deleteProfile(id: Int) {
+    fun deleteProfile(id: String) {
         viewModelScope.launch {
             try {
-                val response = profilesAPI.deleteProfile(id)
+                val response = profilesAPI.deleteProfile(userId.value!!, id)
                 if (response.isSuccessful) {
                     Log.d("MainViewModel", "Profile deleted successfully")
 //                    fetchAllProfiles() // Refresh profiles list after deleting
@@ -231,44 +228,50 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    suspend fun processSongsCsv(inputFileName: String, outputFileName: String, context: Context) {
-        withContext(Dispatchers.IO) {
-            val inputFile: List<String> = if (inputFileName.startsWith("assets://")) {
-                // Handle asset files
-                val fileName = inputFileName.removePrefix("assets://")
-                context.assets.open(fileName).bufferedReader().use { it.readLines() }
-            } else {
-                // Handle files from storage
-                File(inputFileName).readLines()
-            }
-
-            val outputFile = File(outputFileName)
-            val updatedLines = mutableListOf<String>()
-
-            // Add header row
-            updatedLines.add(
-                "song_id,danceability,energy,key,loudness,mode,speechiness,acousticness,instrumentalness,liveness,valence,tempo"
-            )
-
-            // Process each line of the CSV file (except the header)
-            for (line in inputFile.drop(1)) { // Skip the first header line
-                val songId = line.trim()
-                if (songId.isNotEmpty()) {
-                    // Fetch audio features from Spotify API
-//                    val audioFeatures = spotifyAPI.getAudioFeatures(songId, _accessToken.value!!)
-//                    audioFeatures?.let {
-//                        updatedLines.add(
-//                            "$songId,${it.danceability},${it.energy},${it.key},${it.loudness},${it.mode}," +
-//                                    "${it.speechiness},${it.acousticness},${it.instrumentalness},${it.liveness}," +
-//                                    "${it.valence},${it.tempo}"
-//                        )
+//    suspend fun processSongsCsv(inputFileName: String, outputFileName: String, context: Context) {
+//        withContext(Dispatchers.IO) {
+//            val inputFile: List<String> = if (inputFileName.startsWith("assets://")) {
+//                // Handle asset files
+//                val fileName = inputFileName.removePrefix("assets://")
+//                context.assets.open(fileName).bufferedReader().use { it.readLines() }
+//            } else {
+//                // Handle files from storage
+//                File(inputFileName).readLines()
+//            }
+//
+//            val outputFile = File(outputFileName)
+//            val updatedLines = mutableListOf<String>()
+//
+//            // Add header row
+//            updatedLines.add("song,artists,genres")
+//
+//            // Process each line of the CSV file (except the header)
+//            for (line in inputFile.drop(1)) { // Skip the first header line
+//                val parts = line.split(",")
+//                if (parts.size == 2) {
+//                    val song = parts[0].trim()
+//                    val artistIds = parts[1].trim().split(";") // Handle multiple artist IDs
+//
+//                    val genresSet = mutableSetOf<String>()
+//                    for (artistId in artistIds) {
+//                        if (artistId.isNotEmpty()) {
+//                            val artistDetails = spotifyAPI.getArtistDetails(artistId, _accessToken.value!!)
+//                            artistDetails?.genres?.let { genres ->
+//                                genresSet.addAll(genres)
+//                            }
+//                        }
 //                    }
-                }
-            }
+//
+//                    // Combine genres into a single string
+//                    val genresString = genresSet.joinToString(";")
+//                    updatedLines.add("$song,$parts[1],$genresString")
+//                }
+//            }
+//
+//            // Write updated CSV data to output file
+//            outputFile.writeText(updatedLines.joinToString("\n"))
+//        }
+//    }
 
-            // Write updated CSV data to output file
-            outputFile.writeText(updatedLines.joinToString("\n"))
-        }
-    }
 
 }

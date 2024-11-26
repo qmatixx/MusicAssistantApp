@@ -3,13 +3,21 @@ package com.zpi.musicassistant.backend.api
 import com.google.gson.annotations.SerializedName
 
 data class Profile(
-    @SerializedName("id") val id: Int? = null,
-    @SerializedName("user_id") val user_id: String? = null,
+    @SerializedName("public_id") val public_id: String? = null,
+    @SerializedName("user_public_id") val user_public_id: String? = null,
     @SerializedName("trigger_id") val trigger_id: Int? = null,
     @SerializedName("name") val name: String,
     @SerializedName("color") val color: String,
     @SerializedName("icon") val icon: Int,
-    @SerializedName("characteristics_id") val characteristics: Characteristic? = null
+    @SerializedName("characteristics") val characteristics: Characteristic? = null
+)
+
+data class ProfileRequest(
+    @SerializedName("trigger_id") val trigger_id: Int? = null,
+    @SerializedName("name") val name: String,
+    @SerializedName("color") val color: String,
+    @SerializedName("icon") val icon: Int,
+    @SerializedName("characteristics") val characteristics: Characteristic? = null
 )
 
 data class AddProfileResponse(
@@ -18,7 +26,7 @@ data class AddProfileResponse(
 )
 
 data class ProfileHomeScreen(
-    @SerializedName("id") val id: Int,
+    @SerializedName("id") val id: String,
     @SerializedName("name") val name: String,
     @SerializedName("color") val color: String,
     @SerializedName("icon") val icon: Int
@@ -37,17 +45,24 @@ data class Characteristic(
 )
 
 data class RateRequest(
-    @SerializedName("userID") val userID: String,
-    @SerializedName("songID") val songId: String,
+    @SerializedName("profile_public_id") val profile_public_id: String,
+    @SerializedName("track_id") val track_id: String,
     @SerializedName("rating") val rating: Int
 )
 
+data class RateResponse(
+    @SerializedName("profile_public_id") val profile_public_id: String,
+    @SerializedName("track_id") val track_id: String,
+    @SerializedName("rating") val rating: Int,
+    @SerializedName("last_update") val ast_update: String
+)
+
 data class Playback(
-    @SerializedName("userID") val userID: String,
-    @SerializedName("songID") val songId: String,
+    @SerializedName("profile_public_id") val profile_public_id: String,
+    @SerializedName("track_id") val track_id: String,
     @SerializedName("event") val event: Event,
-    @SerializedName("eventDate") val eventDate: Long,
-    @SerializedName("playbackTime") val playbackTime: Double
+    @SerializedName("timestamp") val timestamp: Long,
+    @SerializedName("percent") val percent: Double
 )
 
 enum class Event {
@@ -69,27 +84,23 @@ data class Account(
     @SerializedName("public_id") val public_id: String
 )
 
-data class SongDetails(
-    @SerializedName("id") val id: String,
-    @SerializedName("title") val title: String,
-    @SerializedName("artists") val artists: String,
-    @SerializedName("imageUrl") val imageUrl: String,
-    @SerializedName("previewUrl") val previewUrl: String
-)
+//data class SongDetails(
+//    @SerializedName("id") val id: String,
+//    @SerializedName("title") val title: String,
+//    @SerializedName("artists") val artists: String,
+//    @SerializedName("imageUrl") val imageUrl: String,
+//    @SerializedName("previewUrl") val previewUrl: String
+//)
 
-data class RecommendationTrack(
-    @SerializedName("id") val id: String,
-    @SerializedName("album_cover") val album_cover: String
-)
-
-data class TaskResult(
-    @SerializedName("tracks") val tracks: List<RecommendationTrack>
-)
+//data class RecommendationTrack(
+//    @SerializedName("id") val id: String,
+//    @SerializedName("album_cover") val album_cover: String
+//)
 
 data class RecommendationResponse(
     @SerializedName("task_id") val task_id: String,
     @SerializedName("task_status") val task_status: String,
-    @SerializedName("task_result") val task_result: TaskResult?
+    @SerializedName("task_result") val task_result: Batch?
 )
 
 data class Artist(

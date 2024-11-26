@@ -6,10 +6,13 @@ import androidx.lifecycle.viewModelScope
 import com.zpi.musicassistant.R
 import com.zpi.musicassistant.backend.api.Batch
 import com.zpi.musicassistant.backend.api.Characteristic
-import com.zpi.musicassistant.backend.api.Profile
+import com.zpi.musicassistant.backend.api.ProfileHomeScreen
+import com.zpi.musicassistant.backend.api.ProfileRequest
 import com.zpi.musicassistant.backend.api.ProfilesAPI
 import com.zpi.musicassistant.backend.api.SurveyAPI
 import com.zpi.musicassistant.datastore.DataStoreManager
+import com.zpi.musicassistant.datastore.ProfileCacheManager
+import com.zpi.musicassistant.datastore.toDomain
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -23,13 +26,39 @@ import javax.inject.Inject
 class SurveyViewModel @Inject constructor(
     private val surveyAPI: SurveyAPI,
     private val profilesAPI: ProfilesAPI,
-    private val dataStoreManager: DataStoreManager
+    private val dataStoreManager: DataStoreManager,
+    private val profileCacheManager: ProfileCacheManager
 ) : ViewModel() {
 
     private val _profileData = MutableStateFlow(ProfileData())
     val profileData: StateFlow<ProfileData> = _profileData
 
-    val userId: StateFlow<String?> = dataStoreManager.userId.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    private val userId: StateFlow<String?> = dataStoreManager.userId.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private val _profiles = MutableStateFlow<List<ProfileHomeScreen>>(emptyList())
+    val profiles: StateFlow<List<ProfileHomeScreen>> = _profiles
+
+    init {
+        Log.d("SurveyViewModel", "SurveyViewModel initialized.")
+        viewModelScope.launch {
+            loadCachedData()
+        }
+    }
+
+    private fun loadCachedData() {
+        viewModelScope.launch {
+            Log.d("SurveyViewModel", "Attempting to load cached data...")
+            profileCacheManager.profileCache.collect { cache ->
+                val (cachedProfiles, _) = cache.toDomain()
+                _profiles.value = ArrayList<ProfileHomeScreen>().apply { addAll(cachedProfiles) }
+
+                Log.d(
+                    "SurveyViewModel",
+                    "Cached data loaded: ${_profiles.value}"
+                )
+            }
+        }
+    }
 
     fun updateName(name: String) {
         _profileData.update { it.copy(name = name) }
@@ -101,29 +130,39 @@ class SurveyViewModel @Inject constructor(
         }
     }
 
-    fun createProfile()
-    {
+    fun createProfile() {
         viewModelScope.launch {
             try {
-                val response = profilesAPI.addProfile(
-                    Profile(
-                        user_id = userId.value,
-                        name = _profileData.value.name,
-                        color = _profileData.value.color,
-                        icon = _profileData.value.icon,
-                        trigger_id = _profileData.value.trigger,
-                        characteristics = _profileData.value.characteristics
-                    )
+                val request = ProfileRequest(
+                    name = _profileData.value.name,
+                    color = _profileData.value.color,
+                    icon = _profileData.value.icon,
+                    trigger_id = _profileData.value.trigger,
+                    characteristics = _profileData.value.characteristics
                 )
+                Log.d("SurveyViewModel", "Creating profile with request: $request for user: ${userId.value}")
+                val response = profilesAPI.addProfile(userId.value!!, request)
                 if (response.isSuccessful) {
                     Log.d("SurveyViewModel", "Creating profile successful: ${response.body()}")
+                    _profiles.value += ProfileHomeScreen(
+                        id = response.body()?.public_id!!,
+                        name = response.body()!!.name,
+                        color = response.body()!!.color,
+                        icon = response.body()!!.icon
+                    )
+                    Log.d("SurveyViewModel", "Attempting to save cached data...")
+                    profileCacheManager.updateCacheWithoutCurrent(
+                        _profiles.value
+                    )
+                }
+                else {
+                    Log.d("SurveyViewModel", "Creating profile failed: ${response.code()}")
                 }
             } catch (e: Exception) {
                 Log.e("SurveyViewModel", "Error while creating profile: ${e.message}")
             }
         }
     }
-
 }
 
 data class ProfileData(

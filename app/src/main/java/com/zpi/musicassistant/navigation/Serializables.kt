@@ -11,7 +11,7 @@ object AddProfileScreen
 
 @Serializable
 data class ProfileDetailsScreen(
-    val profileId: Int
+    val profileId: String
 )
 
 @Serializable
