@@ -1,49 +1,78 @@
 package com.zpi.musicassistant
 
+import com.zpi.musicassistant.datastore.DataStoreManager
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zpi.musicassistant.backend.api.Account
 import com.zpi.musicassistant.backend.api.AccountsAPI
 import com.zpi.musicassistant.backend.api.Profile
+import com.zpi.musicassistant.backend.api.ProfileHomeScreen
+import com.zpi.musicassistant.backend.api.ProfileRequest
 import com.zpi.musicassistant.backend.api.ProfilesAPI
-import com.zpi.musicassistant.backend.api.SongDetails
+import com.zpi.musicassistant.datastore.PreferencesManager
+import com.zpi.musicassistant.datastore.ProfileCacheManager
+import com.zpi.musicassistant.datastore.toDomain
 import com.zpi.musicassistant.spotify.api.SpotifyAPI
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.security.MessageDigest
 import javax.inject.Inject
 
 @HiltViewModel
 class MainViewModel @Inject constructor(
     private val spotifyAPI: SpotifyAPI,
     private val accountsAPI: AccountsAPI,
-    private val profilesAPI: ProfilesAPI
+    private val profilesAPI: ProfilesAPI,
+    private val profileCacheManager: ProfileCacheManager,
+    private val dataStoreManager: DataStoreManager,
+    private val preferencesManager: PreferencesManager
 ): ViewModel() {
     private val _accessToken = MutableStateFlow<String?>(null)
     val accessToken: StateFlow<String?> = _accessToken
-    private val _userId = MutableStateFlow<String?>(null)
-    val userId: StateFlow<String?> = _userId
+    val userId: StateFlow<String?> = dataStoreManager.userId.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    // For ProfilesAPI
-    private val _profiles = MutableStateFlow<List<Profile>>(emptyList())
-    val profiles: StateFlow<List<Profile>> = _profiles
-    private val _selectedProfile = MutableStateFlow<Profile?>(null)
-    val selectedProfile: StateFlow<Profile?> = _selectedProfile
+    private val _profiles = MutableStateFlow<List<ProfileHomeScreen>>(emptyList())
+    val profiles: StateFlow<List<ProfileHomeScreen>> = _profiles
+    private val _selectedProfile = MutableStateFlow<ProfileHomeScreen?>(null)
+    val selectedProfile: StateFlow<ProfileHomeScreen?> = _selectedProfile
 
-    // For SongsScreen to fetch image, artist and title of a song
-    private val _currentSongDetails = MutableStateFlow<SongDetails?>(null)
-    val currentSongDetails: StateFlow<SongDetails?> = _currentSongDetails
-
-    fun fetchCurrentTrackDetails(trackId: String) {
+    init {
+        Log.d("MainViewModel", "MainViewModel initialized.")
         viewModelScope.launch {
-            try {
-                _currentSongDetails.value = getTrackDetails(trackId.removePrefix("spotify:track:"))
-                Log.d("MainViewModel", "Fetched track details: ${currentSongDetails.value}")
-            } catch (e: Exception) {
-                Log.e("MainViewModel", "Error fetching track details: ${e.message}")
+            loadCachedData()
+        }
+    }
+
+    private fun loadCachedData() {
+        viewModelScope.launch {
+            Log.d("MainViewModel", "Attempting to load cached data...")
+            profileCacheManager.profileCache.collect { cache ->
+                val (cachedProfiles, cachedIndex) = cache.toDomain()
+                _profiles.value = ArrayList<ProfileHomeScreen>().apply { addAll(cachedProfiles) }
+                if (_profiles.value.isNotEmpty() && cachedIndex in _profiles.value.indices)
+                    _selectedProfile.value = _profiles.value[cachedIndex]
+                else
+                    fetchAllProfiles()
+                Log.d(
+                    "MainViewModel",
+                    "Cached data loaded: ${_profiles.value} with current profile: ${_selectedProfile.value}"
+                )
             }
+        }
+    }
+
+    fun saveCache() {
+        viewModelScope.launch {
+            Log.d("SongsViewModel", "Attempting to save cached data...")
+            profileCacheManager.updateCache(
+                _profiles.value,
+                _profiles.value.indexOf(_selectedProfile.value)
+            )
         }
     }
 
@@ -51,54 +80,70 @@ class MainViewModel @Inject constructor(
         _accessToken.value = token
     }
 
-    suspend fun fetchUserId() {
-        _userId.value = spotifyAPI.getCurrentUserId(_accessToken.value!!)
-        Log.d("MainViewModel", "Fetching user ID ${_userId.value} with access token: ${_accessToken.value}")
-    }
-
-    suspend fun getTrackDetails(trackId: String): SongDetails {
-        Log.d("MainViewModel", "Fetching track details for track ID: $trackId and access token: ${_accessToken.value}")
-        val response = spotifyAPI.getTrackDetails(trackId, _accessToken.value!!)
-        if (response != null) {
-            return SongDetails(
-                id = trackId,
-                title = response.name,
-                artists = response.artists.joinToString { it.name },
-                imageUrl = response.album.images.first().url,
-                previewUrl = response.previewUrl ?: ""
-            )
-
-        }
-        else{
-            throw Exception("Failed to fetch track details")
+    fun fetchAndSaveUserIdIfNeeded() {
+        viewModelScope.launch {
+            if (userId.value == null) {
+                val fetchedUserId = fetchUserId()
+                val salt = preferencesManager.getOrCreateSalt()
+                val hashedId = hashSpotifyId(fetchedUserId, salt)
+                Log.d("MainViewModel", "Fetching user ID $hashedId with access token: ${_accessToken.value}")
+                createAndSaveAccount(hashedId)
+                Log.d("MainViewModel", "UserID: ${userId.value}")
+            }
+            else {
+                Log.d("MainViewModel", "User ID is not null in cached datastore: ${userId.value}")
+            }
         }
     }
 
-    fun createAccount() {
+    private suspend fun fetchUserId(): String {
+        return spotifyAPI.getCurrentUserId(_accessToken.value!!)
+    }
+
+    private fun createAndSaveAccount(hashedId: String) {
         viewModelScope.launch {
             try {
                 Log.d("MainViewModel", "Token: ${accessToken.value}")
-                val response = accountsAPI.createAccount(Account(userId.value!!))
-                Log.d("MainViewModel", "Response: $response")
-                if (response.isSuccessful) {
-                    Log.d("MainViewModel", "Account created successfully for userID: ${response.body()}")
-                } else {
+                val response = accountsAPI.createAccount(Account(hashedId))
+                Log.d("MainViewModel", "Response: ${response.body()}")
+                dataStoreManager.saveUserId(hashedId)
+                if (!response.isSuccessful) {
                     Log.e("MainViewModel", "Failed to create account: ${response.errorBody()?.string()}")
                 }
+                else {
+                    Log.d("MainViewModel", "Cached user ID: $hashedId")
+                }
+
             } catch (e: Exception) {
                 Log.e("MainViewModel", "Error creating account: ${e.message}")
             }
         }
     }
 
-    fun fetchAllProfiles() {
+    private fun hashSpotifyId(spotifyId: String, salt: String): String {
+        val message = spotifyId + salt
+        val digest = MessageDigest.getInstance("SHA-256")
+        val hashBytes = digest.digest(message.toByteArray(Charsets.UTF_8))
+        return hashBytes.joinToString("") { "%02x".format(it) }
+    }
+
+    private fun fetchAllProfiles() {
         viewModelScope.launch {
             try {
-                val response = profilesAPI.getAllProfiles()
+                Log.d("MainViewModel", "Fetching profiles for user with ID: ${userId.value}")
+                val response = profilesAPI.getAllProfiles(userId.value!!)
                 if (response.isSuccessful) {
-                    response.body()?.let {
-                        _profiles.value = it
-                        Log.d("MainViewModel", "Profiles fetched successfully: $it")
+                    response.body()?.let { profilesResponse  ->
+                        val newProfiles = profilesResponse .map { profileResponse ->
+                            ProfileHomeScreen(
+                                id = profileResponse.public_id!!,
+                                name = profileResponse.name,
+                                color = profileResponse.color,
+                                icon = profileResponse.icon
+                            )
+                        }
+                        _profiles.value = newProfiles
+                        Log.d("MainViewModel", "Profiles fetched successfully: $newProfiles")
                     }
                 } else {
                     Log.e("MainViewModel", "Failed to fetch profiles: ${response.errorBody()?.string()}")
@@ -109,29 +154,39 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun fetchProfileById(id: Int) {
-        viewModelScope.launch {
-            try {
-                val response = profilesAPI.getProfile(id)
-                if (response.isSuccessful) {
-                    _selectedProfile.value = response.body()
-                    Log.d("MainViewModel", "Profile with ID $id fetched successfully.")
-                } else {
-                    Log.e("MainViewModel", "Failed to fetch profile: ${response.errorBody()?.string()}")
-                }
-            } catch (e: Exception) {
-                Log.e("MainViewModel", "Error fetching profile: ${e.message}")
-            }
-        }
-    }
+//    fun fetchProfileById(id: Int) {
+//        viewModelScope.launch {
+//            try {
+//                val response = profilesAPI.getProfile(id)
+//                if (response.isSuccessful) {
+//                    _selectedProfile.value = response.body()
+//                    Log.d("MainViewModel", "Profile with ID $id fetched successfully.")
+//                } else {
+//                    Log.e("MainViewModel", "Failed to fetch profile: ${response.errorBody()?.string()}")
+//                }
+//            } catch (e: Exception) {
+//                Log.e("MainViewModel", "Error fetching profile: ${e.message}")
+//            }
+//        }
+//    }
 
-    fun addProfile(profile: Profile) {
+    fun addProfile(profile: ProfileRequest) {
         viewModelScope.launch {
             try {
-                val response = profilesAPI.addProfile(profile)
+                val response = profilesAPI.addProfile(userId.value!!, profile)
                 if (response.isSuccessful) {
-                    Log.d("MainViewModel", "Profile added successfully: ${response.body()}")
-                    fetchAllProfiles() // Refresh profiles list after adding
+                    response.body()?.let { profile ->
+                        val newProfile = profile
+                        val newHomeScreenProfile = ProfileHomeScreen(
+                            id = newProfile.public_id!!,
+                            name = newProfile.name,
+                            color = newProfile.color,
+                            icon = newProfile.icon
+                        )
+                        _profiles.value += newHomeScreenProfile
+                        Log.d("MainViewModel", "Profile added successfully: $newProfile")
+                    }
+//                    fetchAllProfiles() // Refresh profiles list after adding
                 } else {
                     Log.e("MainViewModel", "Failed to add profile: ${response.errorBody()?.string()}")
                 }
@@ -144,10 +199,10 @@ class MainViewModel @Inject constructor(
     fun updateProfile(id: Int, profile: Profile) {
         viewModelScope.launch {
             try {
-                val response = profilesAPI.updateProfile(id, profile)
+                val response = profilesAPI.updateProfile(userId.value!!, id, profile)
                 if (response.isSuccessful) {
                     Log.d("MainViewModel", "Profile updated successfully: ${response.body()}")
-                    fetchAllProfiles() // Refresh profiles list after updating
+//                    fetchAllProfiles() // Refresh profiles list after updating
                 } else {
                     Log.e("MainViewModel", "Failed to update profile: ${response.errorBody()?.string()}")
                 }
@@ -157,13 +212,15 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun deleteProfile(id: Int) {
+    fun deleteProfile(id: String) {
         viewModelScope.launch {
             try {
-                val response = profilesAPI.deleteProfile(id)
+                Log.d("MainViewModel", "Deleting profile with ID: $id")
+                val response = profilesAPI.deleteProfile(userId.value!!, id)
                 if (response.isSuccessful) {
                     Log.d("MainViewModel", "Profile deleted successfully")
-                    fetchAllProfiles() // Refresh profiles list after deleting
+                   _profiles.value = _profiles.value.filter { it.id != id }
+                //                    fetchAllProfiles() // Refresh profiles list after deleting
                 } else {
                     Log.e("MainViewModel", "Failed to delete profile: ${response.errorBody()?.string()}")
                 }
@@ -172,4 +229,51 @@ class MainViewModel @Inject constructor(
             }
         }
     }
+
+//    suspend fun processSongsCsv(inputFileName: String, outputFileName: String, context: Context) {
+//        withContext(Dispatchers.IO) {
+//            val inputFile: List<String> = if (inputFileName.startsWith("assets://")) {
+//                // Handle asset files
+//                val fileName = inputFileName.removePrefix("assets://")
+//                context.assets.open(fileName).bufferedReader().use { it.readLines() }
+//            } else {
+//                // Handle files from storage
+//                File(inputFileName).readLines()
+//            }
+//
+//            val outputFile = File(outputFileName)
+//            val updatedLines = mutableListOf<String>()
+//
+//            // Add header row
+//            updatedLines.add("song,artists,genres")
+//
+//            // Process each line of the CSV file (except the header)
+//            for (line in inputFile.drop(1)) { // Skip the first header line
+//                val parts = line.split(",")
+//                if (parts.size == 2) {
+//                    val song = parts[0].trim()
+//                    val artistIds = parts[1].trim().split(";") // Handle multiple artist IDs
+//
+//                    val genresSet = mutableSetOf<String>()
+//                    for (artistId in artistIds) {
+//                        if (artistId.isNotEmpty()) {
+//                            val artistDetails = spotifyAPI.getArtistDetails(artistId, _accessToken.value!!)
+//                            artistDetails?.genres?.let { genres ->
+//                                genresSet.addAll(genres)
+//                            }
+//                        }
+//                    }
+//
+//                    // Combine genres into a single string
+//                    val genresString = genresSet.joinToString(";")
+//                    updatedLines.add("$song,$parts[1],$genresString")
+//                }
+//            }
+//
+//            // Write updated CSV data to output file
+//            outputFile.writeText(updatedLines.joinToString("\n"))
+//        }
+//    }
+
+
 }

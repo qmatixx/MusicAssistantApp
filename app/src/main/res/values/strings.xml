@@ -6,6 +6,10 @@
     <string name="survey_screen_greeting">Please help us create your very own music profile!</string>
     <string name="survey_screen_message1">We need to get to know you in order to make your experience better.</string>
     <string name="survey_screen_message2">Shall we continue?</string>
+    <string name="survey_screen_images">Which image is the most relevant to you?</string>
+    <string name="survey_screen_images_thanks">Thank you for your help. Tap to see more!</string>
+    <string name="survey_screen_songs">Choose what songs you like!</string>
+    <string name="survey_screen_thanks">Thank you for completing the survey!</string>
     <string name="basic_information_divider_text">Basic information</string>
     <string name="configuration_divider_text">Configuration</string>
     <string name="text_continue">Continue</string>
