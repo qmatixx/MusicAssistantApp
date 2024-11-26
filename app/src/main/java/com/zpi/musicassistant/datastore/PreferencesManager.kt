@@ -5,6 +5,7 @@ package com.zpi.musicassistant.datastore
 import android.content.Context
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKeys
+import com.zpi.musicassistant.utils.EnvConfig
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -20,11 +21,12 @@ class PreferencesManager @Inject constructor(context: Context) {
     )
 
     private val saltKey = "hash_salt"
+    private val salt = EnvConfig.salt
 
     fun getOrCreateSalt(): String {
         return sharedPreferences.getString(saltKey, null) ?: run {
-            storeSalt("d00a90194b5024c0fa2a3380756991ef")
-            "d00a90194b5024c0fa2a3380756991ef"
+            storeSalt(salt)
+            salt
         }
     }
 
