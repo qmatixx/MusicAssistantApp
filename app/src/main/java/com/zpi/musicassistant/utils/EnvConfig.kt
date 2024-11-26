@@ -9,4 +9,5 @@ object EnvConfig {
     }
     val clientId: String by lazy { dotenv["CLIENT_ID"] ?: "" }
     val redirectUri: String by lazy { dotenv["REDIRECT_URI"] ?: "" }
+    val salt: String by lazy { dotenv["SALT"] ?: "" }
 }

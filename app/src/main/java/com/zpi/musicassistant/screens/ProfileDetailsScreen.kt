@@ -1,16 +1,15 @@
 package com.zpi.musicassistant.screens
 
+import android.util.Log
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -25,6 +24,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,7 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.zpi.musicassistant.MainViewModel
 import com.zpi.musicassistant.R
-import com.zpi.musicassistant.backend.api.Profile
+import com.zpi.musicassistant.backend.api.ProfileHomeScreen
 import com.zpi.musicassistant.composables.DividerWithText
 import com.zpi.musicassistant.composables.TopScreenBar
 
@@ -46,18 +48,14 @@ fun ProfileDetailsScreen(
     modifier: Modifier,
     navController: NavHostController,
     viewModel: MainViewModel,
-    profileId: Int
+    profileId: String
 ) {
-    // Mock profile list
-    // TODO remove when backend is ready
-    val mockProfiles = listOf(
-        Profile(1, "Studying", "#FF5733", R.drawable.ic_book, null),
-        Profile(2, "Party", "#1F618D", R.drawable.ic_rocket, null),
-        Profile(3, "Running", "#900C3F", R.drawable.ic_run, null),
-        Profile(4, "Chill", "#33FF57", R.drawable.ic_spa, null),
-    )
-    // TODO fetch profile details from viewModel using profileId
-    val profile = mockProfiles.find { it.id == profileId } ?: mockProfiles[0]
+    val profiles by viewModel.profiles.collectAsState()
+    val profile = profiles.find { it.id == profileId } ?: profiles[0]
+
+    LaunchedEffect(profile) {
+        Log.d("ProfileDetailsScreen", "ProfileId: $profileId")
+    }
 
     Scaffold(
         topBar = {
@@ -113,7 +111,8 @@ fun ProfileDetailsScreen(
                     contentColor = MaterialTheme.colorScheme.onError
                 ),
                 onClick = {
-                    // TODO implement onClick
+                    viewModel.deleteProfile(profileId)
+                    navController.popBackStack()
                 }
             ) {
                 Text(text = stringResource(R.string.text_delete_profile))
@@ -123,7 +122,7 @@ fun ProfileDetailsScreen(
 }
 
 @Composable
-fun ProfileBasicInfo(modifier: Modifier, profile: Profile) {
+fun ProfileBasicInfo(modifier: Modifier, profile: ProfileHomeScreen) {
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(30.dp)

@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+option java_package = "com.zpi.musicassistant";
+option java_multiple_files = true;
+
+message Profile {
+  string id = 1;
+  string name = 2;
+  string color = 3;
+  int32 icon = 4;
+}
+
+message ProfileCache {
+  repeated Profile profiles = 1;
+  int32 current_profile = 2;
+}

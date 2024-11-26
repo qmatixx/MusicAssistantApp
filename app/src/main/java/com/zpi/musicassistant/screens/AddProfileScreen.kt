@@ -27,8 +27,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -44,33 +44,25 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.zpi.musicassistant.MainViewModel
 import com.zpi.musicassistant.R
+import com.zpi.musicassistant.backend.api.Profile
 import com.zpi.musicassistant.composables.ColorPickerModal
 import com.zpi.musicassistant.composables.DividerWithText
 import com.zpi.musicassistant.composables.IconPickerModal
 import com.zpi.musicassistant.composables.TopScreenBar
-import com.zpi.musicassistant.composables.toHex
 import com.zpi.musicassistant.navigation.HomeScreen
 import com.zpi.musicassistant.navigation.SurveyScreen
+import com.zpi.musicassistant.viewmodels.SurveyViewModel
 
 
 @Composable
 fun AddProfileScreen(
     modifier: Modifier,
     navController: NavHostController,
-    viewModel: MainViewModel
+    mainViewModel: MainViewModel,
+    surveyViewModel: SurveyViewModel
 ) {
-    // Profile data
-    var name by remember { mutableStateOf("") }
 
-    val colorPrimary = MaterialTheme.colorScheme.primary.toHex()
-    var color by remember { mutableStateOf(colorPrimary) }
-
-    var icon by remember { mutableIntStateOf(R.drawable.ic_music) }
-
-    var surveySwitch by remember { mutableStateOf(true) }
-
-    var trigger by remember { mutableStateOf("") }
-    var triggerSwitch by remember { mutableStateOf(false) }
+    val profileData by surveyViewModel.profileData.collectAsState()
 
     //TODO take max profile name length from backend
     val maxNameLength = 30
@@ -105,15 +97,18 @@ fun AddProfileScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 10.dp),
-                name = name,
+                name = profileData.name,
                 onNameChange = {
-                    name = if (it.length <= maxNameLength) it else (it.substring(0, maxNameLength))
+                    if (it.length <= maxNameLength)
+                        surveyViewModel.updateName(it)
+                    else
+                        surveyViewModel.updateName(it.substring(0, maxNameLength))
                 },
-                color = color,
-                onColorChange = { color = it },
+                color = profileData.color,
+                onColorChange = { surveyViewModel.updateColor(it) },
                 icons = icons,
-                icon = icon,
-                onIconChange = { icon = it }
+                icon = profileData.icon,
+                onIconChange = { surveyViewModel.updateIcon(it) }
             )
             DividerWithText(
                 text = stringResource(R.string.configuration_divider_text),
@@ -123,10 +118,10 @@ fun AddProfileScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 10.dp),
-                initialSurveySwitch = surveySwitch,
-                onSurveySwitchChange = { surveySwitch = it },
-                initialTriggerSwitch = triggerSwitch,
-                onTriggerSwitchChange = { triggerSwitch = it }
+                initialSurveySwitch = profileData.isSurveyEnabled,
+                onSurveySwitchChange = { surveyViewModel.updateSurveyEnabled(it) },
+                initialTriggerSwitch = profileData.isTriggerEnabled,
+                onTriggerSwitchChange = { surveyViewModel.updateTriggerEnabled(it) }
             )
             Spacer(modifier = Modifier.weight(1f))
             Button(
@@ -135,21 +130,20 @@ fun AddProfileScreen(
                     .align(Alignment.CenterHorizontally)
                     .padding(bottom = 50.dp),
                 onClick = {
-                    // TODO use viewModel to save a profile
-                    // TODO and receive characteristics from survey
-                    // TODO check user input
-                    if (surveySwitch) {
+                    if (profileData.isSurveyEnabled) {
                         navController.navigate(SurveyScreen)
                     } else {
+                        surveyViewModel.createProfile()
                         navController.navigate(HomeScreen) {
                             popUpTo(HomeScreen) { inclusive = true }
                             launchSingleTop = true
                         }
                     }
+
                 }
             ) {
                 Text(
-                    text = if (surveySwitch)
+                    text = if (profileData.isSurveyEnabled)
                         stringResource(R.string.text_take_a_survey)
                     else stringResource(R.string.text_finish)
                 )

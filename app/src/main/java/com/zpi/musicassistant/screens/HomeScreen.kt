@@ -18,13 +18,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -65,19 +63,19 @@ import com.spotify.sdk.android.auth.AuthorizationClient
 import com.spotify.sdk.android.auth.AuthorizationRequest
 import com.spotify.sdk.android.auth.AuthorizationResponse
 import com.zpi.musicassistant.R
-import com.zpi.musicassistant.backend.api.Profile
+import com.zpi.musicassistant.backend.api.ProfileHomeScreen
 import com.zpi.musicassistant.navigation.AddProfileScreen
 import com.zpi.musicassistant.navigation.ProfileDetailsScreen
 import com.zpi.musicassistant.navigation.SettingsScreen
 import com.zpi.musicassistant.navigation.SongsScreen
-import com.zpi.musicassistant.navigation.SurveyScreen
+import com.zpi.musicassistant.viewmodels.SongsViewModel
 
 @Composable
 fun HomeScreen(
     modifier: Modifier,
     navController: NavHostController,
-    player: Player,
-    viewModel: MainViewModel
+    viewModel: MainViewModel,
+    songsViewModel: SongsViewModel
 ){
     val userId = viewModel.userId.collectAsState()
     val accessToken = viewModel.accessToken.collectAsState()
@@ -98,15 +96,31 @@ fun HomeScreen(
 //    val screenHeight = configuration.screenHeightDp.dp
 //    val screenWidth = configuration.screenWidthDp.dp
 
+//    // Mock profile list
+//    // TODO remove when backend is ready
+//    val mockProfiles = listOf(
+//        Profile(1, "Studying", "#FF5733", R.drawable.ic_book, null),
+//        Profile(2, "Party", "#1F618D", R.drawable.ic_rocket, null),
+//        Profile(3, "Running", "#900C3F", R.drawable.ic_run, null),
+//        Profile(4, "Chill", "#33FF57", R.drawable.ic_spa, null),
+//    )
+//    val scope = rememberCoroutineScope()
+//    val context = LocalContext.current
+//    LaunchedEffect(accessToken.value) {
+//        accessToken.value?.let {
+//            scope.launch {
+//                val inputCsvPath = "assets://artists.csv"
+//                val outputCsvPath = "${context.filesDir}/processed_songs.csv"
+//                viewModel.processSongsCsv(inputCsvPath, outputCsvPath, context)
+//            }
+//        }
+//    }
 
-    // Mock profile list
-    // TODO remove when backend is ready
-    val mockProfiles = listOf(
-        Profile(1, "Studying", "#FF5733", R.drawable.ic_book, null),
-        Profile(2, "Party", "#1F618D", R.drawable.ic_rocket, null),
-        Profile(3, "Running", "#900C3F", R.drawable.ic_run, null),
-        Profile(4, "Chill", "#33FF57", R.drawable.ic_spa, null),
-    )
+    LaunchedEffect(selectedProfile) {
+        selectedProfile?.let { profile ->
+            songsViewModel.setProfileId(profile.id)
+        }
+    }
 
     val loginLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult(),
@@ -143,14 +157,13 @@ fun HomeScreen(
 
     accessToken.value?.let {
         userId.value?.let {
-            player.connect(LocalContext.current)
+            songsViewModel.connect(LocalContext.current)
             Scaffold(
                 topBar = { UpperNavSortBar(navController = navController) },
                 bottomBar = {
                     SmallSongPlayer(
                         navController = navController,
-                        player = player,
-                        mainViewModel = viewModel,
+                        songsViewModel = songsViewModel,
                         modifier = Modifier
                             .navigationBarsPadding()
                     )
@@ -159,7 +172,7 @@ fun HomeScreen(
                     // LazyColumn with Profile Cards
                     // TODO change mockProfiles to profiles when backend is ready
                     ProfileList(
-                        profiles = mockProfiles,
+                        profiles = profiles,
                         navController = navController,
                         modifier = Modifier
                             .padding(innerPadding)
@@ -169,7 +182,7 @@ fun HomeScreen(
         } ?: run {
             val scope = rememberCoroutineScope()
             LaunchedEffect(scope) {
-                viewModel.fetchUserId()
+                viewModel.fetchAndSaveUserIdIfNeeded()
             }
             ShowProgressIndicator(
                 modifier = Modifier.fillMaxSize(),
@@ -239,12 +252,13 @@ fun UpperNavSortBar(navController: NavHostController) {
 @Composable
 fun SmallSongPlayer(
     navController: NavHostController,
-    player: Player,
-    mainViewModel: MainViewModel,
+    songsViewModel: SongsViewModel,
     modifier: Modifier = Modifier
 ) {
-    val currentSongDetails by mainViewModel.currentSongDetails.collectAsState()
-    var isPlaying by remember { mutableStateOf(false) }
+//    val currentSongDetails by mainViewModel.currentSongDetails.collectAsState()
+    val isPlaying by songsViewModel.isPlaying.collectAsState()
+    val songs by songsViewModel.songs.collectAsState()
+    val currentIndex by songsViewModel.currentIndex.collectAsState()
 
     Box(
         modifier = modifier
@@ -260,28 +274,37 @@ fun SmallSongPlayer(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            AsyncImage(
-                model = currentSongDetails?.imageUrl,
-                contentDescription = "Current Track Image",
-                modifier = Modifier
-                    .size(50.dp)
-                    .padding(end = 8.dp),
-                contentScale = ContentScale.Crop
-            )
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = currentSongDetails?.title ?: stringResource(R.string.null_for_track_title),
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1
+            if (songs.isNotEmpty() && currentIndex in songs.indices) {
+                AsyncImage(
+                    model = songs[currentIndex].album_cover,
+                    contentDescription = "Current Track Image",
+                    modifier = Modifier
+                        .size(50.dp)
+                        .padding(end = 8.dp),
+                    contentScale = ContentScale.Crop
                 )
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = songs[currentIndex].title ?: "Title",
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = songs[currentIndex].artists ?: "Artist",
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1
+                    )
+                }
+            }
+            else{
                 Text(
-                    text = currentSongDetails?.artists ?: stringResource(R.string.null_for_track_artist),
-                    style = MaterialTheme.typography.labelSmall,
-                    maxLines = 1
+                    text = "No songs available",
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(8.dp)
                 )
             }
 
@@ -289,7 +312,7 @@ fun SmallSongPlayer(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.End
             ) {
-                IconButton(onClick = { player.playPreviousSong() }) {
+                IconButton(onClick = { songsViewModel.playPreviousSong() }) {
                     Icon(
                         painter = painterResource(R.drawable.previous),
                         contentDescription = "Previous Song",
@@ -298,8 +321,7 @@ fun SmallSongPlayer(
                 }
 
                 IconButton(onClick = {
-                    isPlaying = !isPlaying
-                    player.playPause()
+                    songsViewModel.playPause()
                 }) {
                     Icon(
                         painter = painterResource(
@@ -310,7 +332,7 @@ fun SmallSongPlayer(
                     )
                 }
 
-                IconButton(onClick = { player.playNextSong() }) {
+                IconButton(onClick = { songsViewModel.playNextSong() }) {
                     Icon(
                         painter = painterResource(R.drawable.next),
                         contentDescription = "Next Song",
@@ -325,7 +347,7 @@ fun SmallSongPlayer(
 
 @Composable
 fun ProfileList(
-    profiles: List<Profile>,
+    profiles: List<ProfileHomeScreen>,
     navController: NavHostController,
     modifier: Modifier
 ) {
@@ -342,7 +364,7 @@ fun ProfileList(
 }
 
 @Composable
-fun ProfileCard(profile: Profile, navController: NavHostController) {
+fun ProfileCard(profile: ProfileHomeScreen, navController: NavHostController) {
     Box(
         modifier = Modifier
             .clickable {
