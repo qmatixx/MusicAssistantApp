@@ -4,7 +4,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.android.gms.wearable.MessageClient
-import com.zpi.musicassistant.backend.api.SongDetails
+import com.zpi.musicassistant.backend.api.Song
 import com.zpi.musicassistant.data.ConnectionRepository
 import com.zpi.musicassistant.data.MessageRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -65,14 +65,10 @@ class MessageViewModel @Inject constructor(
         _receivedMessage.value = null
     }
 
-    fun sendPlay(songDetails: SongDetails?) {
-        val payload = songDetails?.let { prepareSongPayload(songDetails) }
-        sendMessage("/song/play", payload)
-    }
-
-    fun sendPause(songDetails: SongDetails?) {
-        val payload = songDetails?.let { prepareSongPayload(songDetails) }
-        sendMessage("/song/pause", payload)
+    fun sendPlayPause(song: Song?, isPlaying: Boolean) {
+        val path = if (isPlaying) "/song/play" else "/song/pause"
+        val payload = song?.let { prepareSongPayload(song) }
+        sendMessage(path, payload)
     }
 
     private fun sendMessage(path: String, payload: ByteArray?) {
@@ -94,13 +90,13 @@ class MessageViewModel @Inject constructor(
         }
     }
 
-    private fun prepareSongPayload(songDetails: SongDetails): ByteArray {
-        val song = """
+    private fun prepareSongPayload(song: Song): ByteArray {
+        val songDetails = """
             {
-                "title": "${songDetails.title}",
-                "artists": "${songDetails.artists}"
+                "title": "${song.title}",
+                "artists": "${song.artists}"
             }
         """.trimIndent()
-        return song.toByteArray(Charsets.UTF_8)
+        return songDetails.toByteArray(Charsets.UTF_8)
     }
 }

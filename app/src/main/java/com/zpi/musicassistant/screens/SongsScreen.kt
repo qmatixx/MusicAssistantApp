@@ -55,38 +55,31 @@ fun SongsScreen(
     LaunchedEffect(Unit) {
         songsViewModel.getNextSongs()
     }
-//    // TODO REMOVE THIS IMMEDIATELY WHEN REFACTORING CODE
-//    // TODO THIS KIND OF LOGIC SHOULDN'T BE HERE, MOVE IT TO SOME VIEWMODEL
-//    fun handleReceivedMessage(message: String) {
-//        when (message) {
-//            "play" -> {
-//                isPlaying = true
-//                player.playPause()
-//                messageViewModel.sendPlay(currentSongDetails)
-//            }
-//            "pause" -> {
-//                isPlaying = false
-//                player.playPause()
-//                messageViewModel.sendPause(currentSongDetails)
-//            }
-//            "previous" -> {
-//                player.playPreviousSong()
-//                isPlaying = true
-//                messageViewModel.sendPlay(currentSongDetails)
-//            }
-//            "next" -> {
-//                player.playNextSong()
-//                isPlaying = true
-//                messageViewModel.sendPlay(currentSongDetails)
-//            }
-//        }
-//    }
-//    LaunchedEffect(receivedWearMessage.value) {
-//        receivedWearMessage.value?.let { message ->
-//            handleReceivedMessage(message)
-//            messageViewModel.clearReceivedMessage()
-//        }
-//    }
+    // TODO REMOVE THIS IMMEDIATELY WHEN REFACTORING CODE
+    // TODO THIS KIND OF LOGIC SHOULDN'T BE HERE, MOVE IT TO SOME VIEWMODEL
+    // TODO maybe merge songsViewModel and messageViewModel into one
+    fun handleReceivedMessage(message: String) {
+        when (message) {
+            "play", "pause" -> {
+                songsViewModel.playPause()
+                messageViewModel.sendPlayPause(songs[currentIndex], isPlaying)
+            }
+            "previous" -> {
+                songsViewModel.playPreviousSong()
+                messageViewModel.sendPlayPause(songs[currentIndex], isPlaying)
+            }
+            "next" -> {
+                songsViewModel.playNextSong()
+                messageViewModel.sendPlayPause(songs[currentIndex], isPlaying)
+            }
+        }
+    }
+    LaunchedEffect(receivedWearMessage.value) {
+        receivedWearMessage.value?.let { message ->
+            handleReceivedMessage(message)
+            messageViewModel.clearReceivedMessage()
+        }
+    }
 
     Scaffold(
         topBar = { SongsTopBar(navController = navController) }
@@ -135,12 +128,10 @@ fun SongsScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 IconButton(
-//                    onClick = {
-//                        player.playPreviousSong()
-//                        isPlaying = true
-//                        messageViewModel.sendPlay(currentSongDetails)
-//                    }
-                    onClick = { songsViewModel.playPreviousSong() }
+                    onClick = {
+                        songsViewModel.playPreviousSong()
+                        messageViewModel.sendPlayPause(songs[currentIndex], isPlaying)
+                    }
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.previous),
@@ -150,13 +141,8 @@ fun SongsScreen(
 
                 IconButton(
                     onClick = {
-//                        isPlaying = !isPlaying
-//                        player.playPause()
-//                        if (isPlaying)
-//                            messageViewModel.sendPlay(currentSongDetails)
-//                        else
-//                            messageViewModel.sendPause(currentSongDetails)
                         songsViewModel.playPause()
+                        messageViewModel.sendPlayPause(songs[currentIndex], isPlaying)
                     },
                     modifier = Modifier.size(60.dp)
                 ) {
@@ -170,12 +156,10 @@ fun SongsScreen(
                 }
 
                 IconButton(
-//                    onClick = {
-//                        player.playNextSong()
-//                        isPlaying = true
-//                        messageViewModel.sendPlay(currentSongDetails)
-//                    }
-                    onClick = { songsViewModel.playNextSong() }
+                    onClick = {
+                        songsViewModel.playNextSong()
+                        messageViewModel.sendPlayPause(songs[currentIndex], isPlaying)
+                    }
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.next),
