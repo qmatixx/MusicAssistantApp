@@ -44,7 +44,6 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.zpi.musicassistant.MainViewModel
 import com.zpi.musicassistant.R
-import com.zpi.musicassistant.backend.api.Profile
 import com.zpi.musicassistant.composables.ColorPickerModal
 import com.zpi.musicassistant.composables.DividerWithText
 import com.zpi.musicassistant.composables.IconPickerModal

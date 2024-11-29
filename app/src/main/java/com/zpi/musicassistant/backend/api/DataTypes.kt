@@ -20,10 +20,10 @@ data class ProfileRequest(
     @SerializedName("characteristics") val characteristics: Characteristic? = null
 )
 
-data class AddProfileResponse(
-    @SerializedName("success") val success: Boolean,
-    @SerializedName("profile") val profile: Profile
-)
+//data class AddProfileResponse(
+//    @SerializedName("success") val success: Boolean,
+//    @SerializedName("profile") val profile: Profile
+//)
 
 data class ProfileHomeScreen(
     @SerializedName("id") val id: String,
@@ -101,6 +101,10 @@ data class RecommendationResponse(
     @SerializedName("task_result") val task_result: Batch?
 )
 
+data class SurveyImages(
+    @SerializedName("image_ids") val image_ids: List<Int>
+)
+
 data class Artist(
     @SerializedName("id") val id: String,
     @SerializedName("url") val url: String,
@@ -130,7 +134,7 @@ data class Track(
     @SerializedName("duration_ms") val durationMs: Int,
     @SerializedName("explicit") val explicit: Boolean,
     @SerializedName("popularity") val popularity: Int,
-    @SerializedName("preview_url") val previewUrl: String?,
+    @SerializedName("preview_url") val previewUrl: String,
     @SerializedName("album") val album: Album,
     @SerializedName("artists") val artists: List<Artist>
 )

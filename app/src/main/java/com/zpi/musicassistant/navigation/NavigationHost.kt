@@ -112,7 +112,8 @@ fun NavigationHost(
         }
         composable<TrackDetailsScreen> {
             TrackDetailsScreen(
-                navController = navController
+                navController = navController,
+                songsViewModel = songsViewModel
             )
         }
     }

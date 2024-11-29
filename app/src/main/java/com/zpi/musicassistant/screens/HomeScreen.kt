@@ -58,7 +58,6 @@ import coil3.compose.AsyncImage
 import com.zpi.musicassistant.MainViewModel
 import com.zpi.musicassistant.composables.ShowProgressIndicator
 import com.zpi.musicassistant.utils.EnvConfig
-import com.zpi.musicassistant.utils.Player
 import com.spotify.sdk.android.auth.AuthorizationClient
 import com.spotify.sdk.android.auth.AuthorizationRequest
 import com.spotify.sdk.android.auth.AuthorizationResponse
@@ -257,7 +256,7 @@ fun SmallSongPlayer(
 ) {
 //    val currentSongDetails by mainViewModel.currentSongDetails.collectAsState()
     val isPlaying by songsViewModel.isPlaying.collectAsState()
-    val songs by songsViewModel.songs.collectAsState()
+    val tracks by songsViewModel.tracks.collectAsState()
     val currentIndex by songsViewModel.currentIndex.collectAsState()
 
     Box(
@@ -274,9 +273,9 @@ fun SmallSongPlayer(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            if (songs.isNotEmpty() && currentIndex in songs.indices) {
+            if (tracks.isNotEmpty() && currentIndex in tracks.indices) {
                 AsyncImage(
-                    model = songs[currentIndex].album_cover,
+                    model = tracks[currentIndex].album.images[0].url,
                     contentDescription = "Current Track Image",
                     modifier = Modifier
                         .size(50.dp)
@@ -289,12 +288,12 @@ fun SmallSongPlayer(
                     verticalArrangement = Arrangement.Center
                 ) {
                     Text(
-                        text = songs[currentIndex].title ?: "Title",
+                        text = tracks[currentIndex].name,
                         style = MaterialTheme.typography.labelLarge,
                         maxLines = 1
                     )
                     Text(
-                        text = songs[currentIndex].artists ?: "Artist",
+                        text = tracks[currentIndex].artists.joinToString(", ") { it.name },
                         style = MaterialTheme.typography.labelSmall,
                         maxLines = 1
                     )

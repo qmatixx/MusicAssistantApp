@@ -3,6 +3,7 @@ package com.zpi.musicassistant.viewmodels
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.google.gson.Gson
 import com.zpi.musicassistant.R
 import com.zpi.musicassistant.backend.api.Batch
 import com.zpi.musicassistant.backend.api.Characteristic
@@ -10,6 +11,7 @@ import com.zpi.musicassistant.backend.api.ProfileHomeScreen
 import com.zpi.musicassistant.backend.api.ProfileRequest
 import com.zpi.musicassistant.backend.api.ProfilesAPI
 import com.zpi.musicassistant.backend.api.SurveyAPI
+import com.zpi.musicassistant.backend.api.SurveyImages
 import com.zpi.musicassistant.datastore.DataStoreManager
 import com.zpi.musicassistant.datastore.ProfileCacheManager
 import com.zpi.musicassistant.datastore.toDomain
@@ -102,13 +104,15 @@ class SurveyViewModel @Inject constructor(
     fun sendImageIds() {
         viewModelScope.launch {
             try {
-                val response = surveyAPI.sendImageIds(profileData.value.clickedImages)
+                val request = Gson().toJson(SurveyImages(profileData.value.clickedImages))
+                Log.d("SurveyViewModel", "Sending image ids: $request")
+                val response = surveyAPI.sendImageIds(SurveyImages(profileData.value.clickedImages))
                 Log.d("SurveyViewModel", "Response: $response")
                 if (response.isSuccessful) {
                     updateBatch(response.body()!!)
                     Log.d("SurveyViewModel", "Batch:${_profileData.value.batch}")
                 } else {
-                    Log.e("SurveyViewModel", "Error sending image ids:${response.code()}")
+                    Log.e("SurveyViewModel", "Error sending image ids: ${profileData.value.clickedImages} with ${response.code()}")
                 }
             } catch (e: Exception) {
                 Log.e("SurveyViewModel", "Error ${e.message}")

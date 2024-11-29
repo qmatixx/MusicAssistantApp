@@ -39,11 +39,11 @@ fun SongsScreen(
 
     val userId = songsViewModel.userId.collectAsState().value
 
-    val songs by songsViewModel.songs.collectAsState()
+    val tracks by songsViewModel.tracks.collectAsState()
     val currentIndex by songsViewModel.currentIndex.collectAsState()
 
     // Reset rating when a new song starts playing
-    LaunchedEffect(key1 = songs, key2 =  currentIndex) {
+    LaunchedEffect(key1 = tracks, key2 =  currentIndex) {
         selectedRating = 0
         isRated = false
     }
@@ -62,9 +62,9 @@ fun SongsScreen(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            if (songs.isNotEmpty() && currentIndex in songs.indices) {
+            if (tracks.isNotEmpty() && currentIndex in tracks.indices) {
                 AsyncImage(
-                    model = songs[currentIndex].album_cover,
+                    model = tracks[currentIndex].album.images[0].url,
                     contentDescription = "Song Image",
                     modifier = Modifier
                         .fillMaxWidth(0.7f)
@@ -75,11 +75,11 @@ fun SongsScreen(
                 Spacer(modifier = Modifier.height(screenHeight * 0.02f))
 
                 Text(
-                    text = songs[currentIndex].title ?: "Title",
+                    text = tracks[currentIndex].name,
                     style = MaterialTheme.typography.bodyMedium.copy(fontSize = 16.sp)
                 )
                 Text(
-                    text = songs[currentIndex].artists ?: "Artist",
+                    text = tracks[currentIndex].artists.joinToString(", ") { it.name },
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp)
                 )
             }

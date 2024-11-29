@@ -51,7 +51,7 @@ fun ProfileDetailsScreen(
     profileId: String
 ) {
     val profiles by viewModel.profiles.collectAsState()
-    val profile = profiles.find { it.id == profileId } ?: profiles[0]
+    val profile = profiles.find { it.id == profileId }
 
     LaunchedEffect(profile) {
         Log.d("ProfileDetailsScreen", "ProfileId: $profileId")
@@ -59,10 +59,12 @@ fun ProfileDetailsScreen(
 
     Scaffold(
         topBar = {
-            TopScreenBar(
-                title = profile.name,
-                navController = navController
-            )
+            if (profile != null) {
+                TopScreenBar(
+                    title = profile.name,
+                    navController = navController
+                )
+            }
         }
     ) { innerPadding ->
         Column(
@@ -74,7 +76,9 @@ fun ProfileDetailsScreen(
                 text = stringResource(R.string.basic_information_divider_text),
                 paddingVertical = 10.dp
             )
-            ProfileBasicInfo(modifier = Modifier.padding(horizontal = 10.dp), profile = profile)
+            if (profile != null) {
+                ProfileBasicInfo(modifier = Modifier.padding(horizontal = 10.dp), profile = profile)
+            }
             DividerWithText(
                 text = stringResource(R.string.profile_adjustment_divider_text),
                 paddingVertical = 10.dp
@@ -111,8 +115,8 @@ fun ProfileDetailsScreen(
                     contentColor = MaterialTheme.colorScheme.onError
                 ),
                 onClick = {
-                    viewModel.deleteProfile(profileId)
                     navController.popBackStack()
+                    viewModel.deleteProfile(profileId)
                 }
             ) {
                 Text(text = stringResource(R.string.text_delete_profile))

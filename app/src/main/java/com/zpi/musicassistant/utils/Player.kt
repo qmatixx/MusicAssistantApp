@@ -5,8 +5,6 @@ import android.util.Log
 import com.spotify.android.appremote.api.ConnectionParams
 import com.spotify.android.appremote.api.Connector
 import com.spotify.android.appremote.api.SpotifyAppRemote
-import com.spotify.protocol.types.Track
-import com.zpi.musicassistant.backend.api.Song
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -17,6 +15,9 @@ class Player {
 
 //    private var songStartTime: Long = 0
 //    private var songDuration: Long = 0
+
+    private val _songStartTime = MutableStateFlow<Long>(0)
+    val songStartTime: StateFlow<Long> = _songStartTime
 
 //    private val _playingPercentage = MutableStateFlow(0.0)
 //    val playingPercentage: StateFlow<Double> = _playingPercentage
@@ -47,21 +48,22 @@ class Player {
         }
     }
 
-    private fun playSong(song: Song) {
-        Log.d("CustomLogs", "Trying to play track URI: ${song.id}")
+    private fun playSong(songId: String) {
+        Log.d("CustomLogs", "Trying to play track URI: $songId")
         spotifyAppRemote?.let { appRemote ->
-            appRemote.playerApi.play(song.id)
-            Log.d("CustomLogs", "Playing track URI: ${song.id}")
+            _songStartTime.value = System.currentTimeMillis()
+            appRemote.playerApi.play(songId)
+            Log.d("CustomLogs", "Playing track URI: $songId")
 //            subscribeToPlayerState(appRemote)
         }
     }
 
-    fun playNextSong(song: Song) {
-        playSong(song)
+    fun playNextSong(songId: String) {
+        playSong(songId)
     }
 
-    fun playPreviousSong(song: Song) {
-        playSong(song)
+    fun playPreviousSong(songId: String) {
+        playSong(songId)
     }
 
     fun resume() {
