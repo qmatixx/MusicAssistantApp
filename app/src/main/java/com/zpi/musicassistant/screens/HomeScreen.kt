@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
@@ -84,7 +86,15 @@ fun HomeScreen(
     // ProfileAPI
     val profiles by viewModel.profiles.collectAsState()
     val selectedProfile by viewModel.selectedProfile.collectAsState()
-    var newProfileName by remember { mutableStateOf("") }
+
+    val selectedSortingOption by viewModel.selectedSortingOption.collectAsState()
+    val sortedProfiles = when (selectedSortingOption) {
+        "ABC" -> profiles.sortedBy { it.name }
+        "ZYX" -> profiles.sortedByDescending { it.name }
+        "Oldest" -> profiles.sortedBy { it.created_at }
+        "Recents" -> profiles.sortedByDescending { it.created_at }
+        else -> profiles
+    }
 
 //    // Dialog state to show all profiles
 //    var showProfilesDialog by remember { mutableStateOf(false) }
@@ -158,7 +168,13 @@ fun HomeScreen(
         userId.value?.let {
             songsViewModel.connect(LocalContext.current)
             Scaffold(
-                topBar = { UpperNavSortBar(navController = navController) },
+                topBar = {
+                    UpperNavSortBar(
+                        navController = navController,
+                        sortingOption = selectedSortingOption,
+                        onSortingOptionSelected = { option -> viewModel.setSelectedSortingOption(option) }
+                    )
+                },
                 bottomBar = {
                     SmallSongPlayer(
                         navController = navController,
@@ -168,10 +184,8 @@ fun HomeScreen(
                     )
                 },
                 content = { innerPadding ->
-                    // LazyColumn with Profile Cards
-                    // TODO change mockProfiles to profiles when backend is ready
                     ProfileList(
-                        profiles = profiles,
+                        profiles = sortedProfiles,
                         navController = navController,
                         modifier = Modifier
                             .padding(innerPadding)
@@ -199,54 +213,85 @@ fun HomeScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun UpperNavSortBar(navController: NavHostController) {
+fun UpperNavSortBar(
+    navController: NavHostController,
+    sortingOption: String,
+    onSortingOptionSelected: (String) -> Unit
+) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
+    var showSortingMenu by remember { mutableStateOf(false) }
+    val sortingOptions = listOf("ABC", "ZYX", "Oldest", "Recents")
+
     TopAppBar(
         title = {},
         actions = {
-            Box(modifier = Modifier
-                .clickable {  /* TODO implement sorting*/ }
-                .clip(RoundedCornerShape(12.dp))
-                .height(48.dp), // required height for the IconButton
-                contentAlignment = Alignment.Center
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                // Sort Icon with Label
+                Row(
+                    modifier = Modifier
+                        .clickable { showSortingMenu = true }
+                        .padding(horizontal = 8.dp)
+                        .clip(RoundedCornerShape(12.dp)),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_sort),
-                        modifier = Modifier.size(35.dp),
+                        modifier = Modifier.size(24.dp),
                         contentDescription = "Sort Profiles"
                     )
-                    // Spacer(modifier = Modifier.width(2.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        // TODO change text to variable holding chosen sort option
-                        text = "Sort",
+                        text = sortingOption,
                         style = MaterialTheme.typography.bodyLarge.copy(
-                            fontWeight = FontWeight.ExtraBold
+                            fontWeight = FontWeight.Bold
                         ),
                     )
                 }
-            }
-            Spacer(modifier = Modifier.weight(1f))
-            // Add profile button
-            IconButton(onClick = { navController.navigate(AddProfileScreen) }) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    modifier = Modifier.fillMaxSize(),
-                    contentDescription = "Add Profile"
-                )
-            }
-            // Settings button
-            IconButton(onClick = { navController.navigate(SettingsScreen) }) {
-                Icon(
-                    imageVector = Icons.Default.Settings,
-                    modifier = Modifier.size(35.dp),
-                    contentDescription = "Settings"
-                )
+
+                // Sorting Dropdown Menu
+                androidx.compose.material3.DropdownMenu(
+                    expanded = showSortingMenu,
+                    onDismissRequest = { showSortingMenu = false }
+                ) {
+                    sortingOptions.forEach { option ->
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { Text(option) },
+                            onClick = {
+                                onSortingOptionSelected(option)
+                                showSortingMenu = false
+                            }
+                        )
+                    }
+                }
+
+                // Icons on the right
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { navController.navigate(AddProfileScreen) }) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = "Add Profile"
+                        )
+                    }
+                    IconButton(onClick = { navController.navigate(SettingsScreen) }) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = "Settings"
+                        )
+                    }
+                }
             }
         },
         scrollBehavior = scrollBehavior
     )
 }
+
+
 
 @Composable
 fun SmallSongPlayer(
@@ -364,6 +409,13 @@ fun ProfileList(
 
 @Composable
 fun ProfileCard(profile: ProfileHomeScreen, navController: NavHostController) {
+    val gradientBrush = Brush.verticalGradient(
+        colors = listOf(
+            Color(android.graphics.Color.parseColor(profile.color)).copy(alpha = 0.1f),
+            Color(android.graphics.Color.parseColor(profile.color)).copy(alpha = 10f)
+        )
+    )
+
     Box(
         modifier = Modifier
             .clickable {
@@ -372,8 +424,7 @@ fun ProfileCard(profile: ProfileHomeScreen, navController: NavHostController) {
             .fillMaxWidth()
             .aspectRatio(1.8f)
             .background(
-                // TODO change to gradient color
-                color = Color(android.graphics.Color.parseColor(profile.color)),
+                brush = gradientBrush,
                 shape = RoundedCornerShape(20.dp)
             )
             .padding(15.dp)

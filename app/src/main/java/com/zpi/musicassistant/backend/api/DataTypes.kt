@@ -29,7 +29,8 @@ data class ProfileHomeScreen(
     @SerializedName("id") val id: String,
     @SerializedName("name") val name: String,
     @SerializedName("color") val color: String,
-    @SerializedName("icon") val icon: Int
+    @SerializedName("icon") val icon: Int,
+    @SerializedName("created_at") val created_at: Long? = null,
 )
 
 data class Characteristic(
