@@ -22,3 +22,4 @@ dependencyResolutionManagement {
 rootProject.name = "MusicAssistant"
 include(":app")
 include(":wear")
+include(":shared")

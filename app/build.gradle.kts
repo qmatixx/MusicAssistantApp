@@ -76,6 +76,8 @@ android {
 
 dependencies {
 
+    implementation(project(":shared"))
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)
@@ -105,6 +107,7 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
     implementation(libs.compose.colorpicker)
+    implementation(libs.play.services.wearable)
     implementation(libs.androidx.datastore.preferences.v100)
     implementation(libs.androidx.datastore)
     implementation(libs.protobuf.javalite)

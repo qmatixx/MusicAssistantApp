@@ -19,6 +19,7 @@ import com.zpi.musicassistant.screens.SurveyScreen
 import com.zpi.musicassistant.screens.TrackDetailsScreen
 import com.zpi.musicassistant.settings.SettingsViewModel
 import com.zpi.musicassistant.viewmodels.SongsViewModel
+import com.zpi.musicassistant.viewmodels.MessageViewModel
 import com.zpi.musicassistant.viewmodels.SurveyViewModel
 
 // NavHost definition for navigation between screens
@@ -28,7 +29,8 @@ fun NavigationHost(
     navController: NavHostController,
     mainViewModel: MainViewModel,
     songsViewModel: SongsViewModel,
-    settingsViewModel: SettingsViewModel
+    settingsViewModel: SettingsViewModel,
+    messageViewModel: MessageViewModel
 ) {
     NavHost(
         navController = navController,
@@ -46,6 +48,7 @@ fun NavigationHost(
             SongsScreen(
                 modifier = modifier,
                 navController = navController,
+                messageViewModel = messageViewModel,
                 songsViewModel = songsViewModel
             )
         }

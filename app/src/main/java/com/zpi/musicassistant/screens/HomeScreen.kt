@@ -325,13 +325,12 @@ fun SmallSongPlayer(
                 }) {
                     Icon(
                         painter = painterResource(
-                            if (isPlaying) R.drawable.play_circle else R.drawable.pause_circle
+                            if (!isPlaying) R.drawable.play_circle else R.drawable.pause_circle
                         ),
                         contentDescription = if (isPlaying) "Pause" else "Play",
                         modifier = Modifier.size(32.dp)
                     )
                 }
-
                 IconButton(onClick = { songsViewModel.playNextSong() }) {
                     Icon(
                         painter = painterResource(R.drawable.next),
