@@ -13,7 +13,9 @@ data class PlayerState (
 enum class TriggerDataType(val key: String, val dataType: DataType<*, *>) {
     HEART_RATE_BPM("HEART_RATE_BPM", DataType.HEART_RATE_BPM),
     RUNNING("RUNNING", DataType.RUNNING_STEPS),
-    WALKING("WALKING", DataType.STEPS);
+    WALKING("WALKING", DataType.STEPS),
+    SPEED("SPEED", DataType.SPEED);
+
 
     companion object {
         fun mapToDataType(key: String): DataType<*, *>? {
@@ -64,7 +66,8 @@ data class Trigger (
 data class TriggerEvent(
     val trigger: Trigger,
     val eventValue: Double,
-    val timestamp: Long
+    val timestamp: Long,
+    val display: Boolean
 ): Comparable<TriggerEvent> {
     // Compare firstly by trigger, if they are equal, compare by timestamp
     // TriggerEvent which occurred earlier (with lower timestamp) is higher
@@ -76,5 +79,17 @@ data class TriggerEvent(
             timestamp < other.timestamp -> 1
             else -> 0
         }
+    }
+
+    override fun toString(): String {
+        val comparisonString = when(trigger.comparisonType) {
+            ComparisonType.GREATER_THAN_OR_EQUAL -> ">="
+            ComparisonType.GREATER_THAN -> ">"
+            ComparisonType.LESS_THAN -> "<"
+            ComparisonType.LESS_THAN_OR_EQUAL -> "<="
+            else -> ""
+        }
+        return "TriggerEvent(${trigger.dataType} of value $eventValue $comparisonString " +
+                "${trigger.threshold}, timestamp=$timestamp)"
     }
 }

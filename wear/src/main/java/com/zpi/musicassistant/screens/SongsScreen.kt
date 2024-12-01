@@ -50,6 +50,9 @@ fun SongsScreen(
     basicPermissionsState: MultiplePermissionsState,
     permissionBackState: PermissionState?
 ) {
+    // TODO implement launched effect to display dialog with trigger
+    val triggerEventToDisplay by triggersViewModel.triggerEventToDisplay.collectAsState()
+
     // Log revoked permissions
     LaunchedEffect(Unit) {
         if (!basicPermissionsState.allPermissionsGranted) {
@@ -74,7 +77,7 @@ fun SongsScreen(
         ) {
 //            val context = LocalContext.current
             val playerState = songsViewModel.playerState.collectAsState()
-            val detectedTriggerEvents = triggersViewModel.detectedTriggerEvents.collectAsState()
+//            val detectedTriggerEvents = triggersViewModel.detectedTriggerEvents.collectAsState()
 
             Text(
                 text = playerState.value.title ?: "Unknown",
@@ -175,9 +178,9 @@ fun SongsScreen(
 //            }
 
             // TODO temp change to trigger detected dialog
-            if (detectedTriggerEvents.value.isNotEmpty()) {
-                val tr = detectedTriggerEvents.value[0].trigger
-                val v = detectedTriggerEvents.value[0].eventValue
+            triggerEventToDisplay?.let {
+                val tr = triggerEventToDisplay!!.trigger
+                val v = triggerEventToDisplay!!.eventValue
                 val compare = when (tr.comparisonType) {
                     ComparisonType.LESS_THAN -> "<"
                     ComparisonType.LESS_THAN_OR_EQUAL -> "<="
