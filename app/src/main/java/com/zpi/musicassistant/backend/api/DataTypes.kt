@@ -70,7 +70,8 @@ data class Playback(
 
 enum class Event {
     NEXT,
-    PREVIOUS
+    PREVIOUS,
+    REPEAT
 }
 
 data class Song(

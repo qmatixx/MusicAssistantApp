@@ -254,7 +254,7 @@ class SongsViewModel @Inject constructor(
 
     fun playPreviousSong() {
         if (_currentPlaybackPosition.value > 1.0) {
-            sendPlayback(Event.PREVIOUS)
+            sendPlayback(Event.REPEAT)
             player.playPreviousSong(_tracks.value[_currentIndex.value].id)
         } else if (_currentIndex.value > 0) {
             sendPlayback(Event.PREVIOUS)
