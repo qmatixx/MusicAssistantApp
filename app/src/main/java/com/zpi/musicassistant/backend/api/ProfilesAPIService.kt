@@ -14,7 +14,7 @@ interface ProfilesAPIService {
     suspend fun addProfile(@Header("Authorization") authToken: String, @Body profile: ProfileRequest): Response<Profile>
 
     @PUT("profiles/{id}")
-    suspend fun updateProfile(@Header("Authorization") authToken: String, @Path("id") id: Int, @Body profile: Profile): Response<Profile>
+    suspend fun updateProfile(@Header("Authorization") authToken: String, @Path("id") id: String, @Body profile: Profile): Response<Profile>
 
     @GET("profiles/")
     suspend fun getAllProfiles(@Header("Authorization") authToken: String): Response<List<Profile>>

@@ -12,7 +12,7 @@ class ProfilesAPI @Inject constructor(
         return profilesAPIService.addProfile("Bearer $authToken", profile)
     }
 
-    suspend fun updateProfile(authToken: String, id: Int, profile: Profile): Response<Profile> {
+    suspend fun updateProfile(authToken: String, id: String, profile: Profile): Response<Profile> {
         return profilesAPIService.updateProfile("Bearer $authToken", id, profile)
     }
 

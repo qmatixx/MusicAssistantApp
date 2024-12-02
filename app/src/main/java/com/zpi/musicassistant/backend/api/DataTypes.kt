@@ -9,7 +9,8 @@ data class Profile(
     @SerializedName("name") val name: String,
     @SerializedName("color") val color: String,
     @SerializedName("icon") val icon: Int,
-    @SerializedName("characteristics") val characteristics: Characteristic? = null
+    @SerializedName("characteristics") val characteristics: Characteristic? = null,
+    @SerializedName("created_at") val created_at: Long? = null
 )
 
 data class ProfileRequest(
@@ -17,7 +18,8 @@ data class ProfileRequest(
     @SerializedName("name") val name: String,
     @SerializedName("color") val color: String,
     @SerializedName("icon") val icon: Int,
-    @SerializedName("characteristics") val characteristics: Characteristic? = null
+    @SerializedName("characteristics") val characteristics: Characteristic? = null,
+    @SerializedName("created_at") val created_at: Long? = null
 )
 
 //data class AddProfileResponse(

@@ -210,12 +210,29 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun updateProfile(id: Int, profile: Profile) {
+    fun updateProfile(id: String, profile: Profile) {
         viewModelScope.launch {
             try {
                 val response = profilesAPI.updateProfile(userId.value!!, id, profile)
                 if (response.isSuccessful) {
                     Log.d("MainViewModel", "Profile updated successfully: ${response.body()}")
+                    val profileHomeScreen = response.body()?.let {
+                        ProfileHomeScreen(
+                            id = id,
+                            name = it.name,
+                            color = it.color,
+                            icon = it.icon,
+                            created_at = it.created_at
+                        )
+                    }
+                    // Update the updated profile in _profiles
+                    _profiles.value = _profiles.value.map {
+                        if (it.id == id) {
+                            profileHomeScreen!!
+                        } else {
+                            it
+                        }
+                    }
 //                    fetchAllProfiles() // Refresh profiles list after updating
                 } else {
                     Log.e("MainViewModel", "Failed to update profile: ${response.errorBody()?.string()}")
@@ -233,7 +250,14 @@ class MainViewModel @Inject constructor(
                 val response = profilesAPI.deleteProfile(userId.value!!, id)
                 if (response.isSuccessful) {
                     Log.d("MainViewModel", "Profile deleted successfully")
-                   _profiles.value = _profiles.value.filter { it.id != id }
+                    val profileHomeScreen = response.body()?.let {
+                        ProfileHomeScreen(
+                            id = id,
+                            name = it.name,
+                            color = it.color,
+                            icon = it.icon
+                        )
+                    }
                 //                    fetchAllProfiles() // Refresh profiles list after deleting
                 } else {
                     Log.e("MainViewModel", "Failed to delete profile: ${response.errorBody()?.string()}")
