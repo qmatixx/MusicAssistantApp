@@ -28,8 +28,9 @@ data class Trigger (
     val dataType: String,
     val threshold: Double,
     val comparisonType: ComparisonType,
-    val priorityLevel: Int // Lower values are higher priority
-): Comparable<Trigger> {
+    val priorityLevel: Int, // Lower values are higher priority
+    val assignedProfileId: Int
+) {
     fun getDataType(): DataType<*,*>? {
         return TriggerDataType.mapToDataType(dataType)
     }
@@ -52,35 +53,14 @@ data class Trigger (
             else -> null
         }
     }
-
-    // Trigger with lower importance number is higher
-    override fun compareTo(other: Trigger): Int {
-        return when {
-            priorityLevel > other.priorityLevel -> -1
-            priorityLevel < other.priorityLevel -> 1
-            else -> 0
-        }
-    }
 }
 
 data class TriggerEvent(
     val trigger: Trigger,
     val eventValue: Double,
-    val timestamp: Long,
-    val display: Boolean
-): Comparable<TriggerEvent> {
-    // Compare firstly by trigger, if they are equal, compare by timestamp
-    // TriggerEvent which occurred earlier (with lower timestamp) is higher
-    override fun compareTo(other: TriggerEvent): Int {
-        val compareTrigger = trigger.compareTo(other.trigger)
-        if (compareTrigger != 0) return compareTrigger
-        return when {
-            timestamp > other.timestamp -> -1
-            timestamp < other.timestamp -> 1
-            else -> 0
-        }
-    }
-
+    var timestamp: Long,
+    var display: Boolean
+) {
     override fun toString(): String {
         val comparisonString = when(trigger.comparisonType) {
             ComparisonType.GREATER_THAN_OR_EQUAL -> ">="
@@ -90,6 +70,6 @@ data class TriggerEvent(
             else -> ""
         }
         return "TriggerEvent(${trigger.dataType} of value $eventValue $comparisonString " +
-                "${trigger.threshold}, timestamp=$timestamp)"
+                "${trigger.threshold}, timestamp=$timestamp, display=$display)"
     }
 }

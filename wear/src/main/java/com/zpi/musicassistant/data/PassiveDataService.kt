@@ -79,7 +79,7 @@ class PassiveDataService : PassiveListenerService() {
                             val timestamp = System.currentTimeMillis()
                             detectedEvents.add(TriggerEvent(trigger, value, timestamp, true))
                             // TODO temp logging, remove
-                            Log.i(TAG_HS, "Detected trigger before filtering: $trigger, value: $value")
+//                            Log.i(TAG_HS, "Detected trigger before filtering: $trigger, value: $value")
                         }
                     }
                 }
