@@ -70,6 +70,10 @@ class SongsViewModel @Inject constructor(
         player.connect(context)
     }
 
+    fun disconnect(){
+        player.disconnect()
+    }
+
     fun setProfileId(profileId: String) {
         _profileId.value = profileId
     }

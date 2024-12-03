@@ -72,6 +72,7 @@ class AppLifecycleObserver(
 
     @OnLifecycleEvent(Lifecycle.Event.ON_STOP)
     fun onAppBackgrounded() {
+        songsViewModel.disconnect()
         songsViewModel.saveCache()
         mainViewModel.saveCache()
     }
