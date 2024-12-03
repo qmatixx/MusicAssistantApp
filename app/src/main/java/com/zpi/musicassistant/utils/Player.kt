@@ -49,11 +49,11 @@ class Player {
     }
 
     private fun playSong(songId: String) {
-        Log.d("CustomLogs", "Trying to play track URI: $songId")
+        Log.d("Player", "Trying to play track URI: $songId")
         spotifyAppRemote?.let { appRemote ->
             _songStartTime.value = System.currentTimeMillis()
             appRemote.playerApi.play(songId)
-            Log.d("CustomLogs", "Playing track URI: $songId")
+            Log.d("Player", "Playing track URI: $songId")
 //            subscribeToPlayerState(appRemote)
         }
     }

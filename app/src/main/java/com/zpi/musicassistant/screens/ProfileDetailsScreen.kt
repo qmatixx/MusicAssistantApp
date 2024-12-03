@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -31,6 +32,7 @@ import com.zpi.musicassistant.R
 import com.zpi.musicassistant.composables.DividerWithText
 import com.zpi.musicassistant.composables.TopScreenBar
 import com.zpi.musicassistant.viewmodels.SurveyViewModel
+import com.zpi.musicassistant.navigation.SurveyScreen
 
 @Composable
 fun ProfileDetailsScreen(
@@ -110,11 +112,18 @@ fun ProfileDetailsScreen(
                     )
                 )
                 Spacer(modifier = Modifier.weight(1f))
-                Icon(
-                    imageVector = Icons.Default.KeyboardArrowRight,
-                    contentDescription = "Arrow right",
+                IconButton(
+                    onClick = {
+                        surveyViewModel.updateFromAddProfileScreen(false)
+                        navController.navigate(SurveyScreen)
+                    },
                     modifier = Modifier.size(30.dp)
-                )
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.KeyboardArrowRight,
+                        contentDescription = "Arrow right"
+                    )
+                }
             }
             Spacer(modifier = Modifier.weight(1f))
             // Delete button

@@ -43,6 +43,9 @@ class SurveyViewModel @Inject constructor(
     private val _isProfileCreated = MutableStateFlow(false)
     val isProfileCreated: StateFlow<Boolean> = _isProfileCreated
 
+    private val _isFromAddProfileScreen = MutableStateFlow(true)
+    val isFromAddProfileScreen: StateFlow<Boolean> = _isFromAddProfileScreen
+
     init {
         Log.d("SurveyViewModel", "SurveyViewModel initialized.")
         viewModelScope.launch {
@@ -75,6 +78,10 @@ class SurveyViewModel @Inject constructor(
             isTriggerEnabled = false,
             created_at = profile.created_at
         )
+    }
+
+    fun updateFromAddProfileScreen(fromAddProfileScreen: Boolean) {
+        _isFromAddProfileScreen.value = fromAddProfileScreen
     }
 
     fun updateName(name: String) {
