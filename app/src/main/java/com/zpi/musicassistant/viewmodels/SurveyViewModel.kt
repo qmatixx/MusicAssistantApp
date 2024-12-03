@@ -46,6 +46,8 @@ class SurveyViewModel @Inject constructor(
     private val _isFromAddProfileScreen = MutableStateFlow(true)
     val isFromAddProfileScreen: StateFlow<Boolean> = _isFromAddProfileScreen
 
+    private var tracksIds = mutableListOf<String>()
+
     init {
         Log.d("SurveyViewModel", "SurveyViewModel initialized.")
         viewModelScope.launch {
@@ -140,6 +142,7 @@ class SurveyViewModel @Inject constructor(
     }
 
     fun sendTrackIds(trackids: List<String>) {
+        tracksIds.addAll(trackids)
         viewModelScope.launch {
             try {
                 val response = surveyAPI.sendTrackIds(trackids)
@@ -166,6 +169,7 @@ class SurveyViewModel @Inject constructor(
                     trigger_id = _profileData.value.trigger,
                     characteristics = _profileData.value.characteristics,
                     created_at = System.currentTimeMillis(),
+                    base_tack_ids = tracksIds
                 )
                 Log.d("SurveyViewModel", "Creating profile with request: $request for user: ${userId.value}")
                 val response = profilesAPI.addProfile(userId.value!!, request)
@@ -204,7 +208,8 @@ class SurveyViewModel @Inject constructor(
                     icon = _profileData.value.icon,
                     trigger_id = _profileData.value.trigger,
                     characteristics = _profileData.value.characteristics,
-                    created_at = _profileData.value.created_at
+                    created_at = _profileData.value.created_at,
+                    base_tack_ids = tracksIds
                 )
                 Log.d("SurveyViewModel", "Updating profile with request: $request for user: ${userId.value}")
                 val response = profilesAPI.updateProfile(userId.value!!, _profileData.value.id!! ,request)
