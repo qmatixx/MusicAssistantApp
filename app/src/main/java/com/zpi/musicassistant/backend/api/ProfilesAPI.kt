@@ -1,7 +1,6 @@
 package com.zpi.musicassistant.backend.api
 
 import retrofit2.Response
-import retrofit2.http.Header
 import javax.inject.Inject
 
 class ProfilesAPI @Inject constructor(
@@ -12,7 +11,7 @@ class ProfilesAPI @Inject constructor(
         return profilesAPIService.addProfile("Bearer $authToken", profile)
     }
 
-    suspend fun updateProfile(authToken: String, id: String, profile: Profile): Response<Profile> {
+    suspend fun updateProfile(authToken: String, id: String, profile: ProfileRequest): Response<Profile> {
         return profilesAPIService.updateProfile("Bearer $authToken", id, profile)
     }
 

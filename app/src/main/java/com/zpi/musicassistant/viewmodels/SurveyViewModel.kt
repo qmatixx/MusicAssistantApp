@@ -65,6 +65,18 @@ class SurveyViewModel @Inject constructor(
         }
     }
 
+    fun initializeProfile(profile: ProfileHomeScreen) {
+        _profileData.value = ProfileData(
+            id = profile.id,
+            name = profile.name,
+            color = profile.color,
+            icon = profile.icon,
+            isSurveyEnabled = false,
+            isTriggerEnabled = false,
+            created_at = profile.created_at
+        )
+    }
+
     fun updateName(name: String) {
         _profileData.update { it.copy(name = name) }
     }
@@ -175,9 +187,51 @@ class SurveyViewModel @Inject constructor(
             }
         }
     }
+
+    fun updateProfile() {
+        viewModelScope.launch {
+            try {
+                val request = ProfileRequest(
+                    name = _profileData.value.name,
+                    color = _profileData.value.color,
+                    icon = _profileData.value.icon,
+                    trigger_id = _profileData.value.trigger,
+                    characteristics = _profileData.value.characteristics,
+                    created_at = _profileData.value.created_at
+                )
+                Log.d("SurveyViewModel", "Updating profile with request: $request for user: ${userId.value}")
+                val response = profilesAPI.updateProfile(userId.value!!, _profileData.value.id!! ,request)
+                if (response.isSuccessful) {
+                    Log.d("SurveyViewModel", "Updating profile successful: ${response.body()}")
+                    val profileHomeScreen = response.body()?.let {
+                        ProfileHomeScreen(
+                            id = it.public_id!!,
+                            name = it.name,
+                            color = it.color,
+                            icon = it.icon,
+                            created_at = it.created_at
+                        )
+                    }
+                    _profiles.value = _profiles.value.map {
+                        if (it.id == profileHomeScreen?.id) {
+                            profileHomeScreen!!
+                        } else {
+                            it
+                        }
+                    }
+                } else {
+                    Log.e("MainViewModel", "Failed to update profile: ${response.errorBody()?.string()}")
+                }
+            } catch (e: Exception) {
+                Log.e("MainViewModel", "Error updating profile: ${e.message}")
+            }
+
+        }
+    }
 }
 
 data class ProfileData(
+    val id: String? = null,
     val name: String = "",
     val color: String = "#FFFFFF",
     val icon: Int = R.drawable.ic_music,
@@ -186,5 +240,6 @@ data class ProfileData(
     val isTriggerEnabled: Boolean = false,
     val clickedImages: List<Int> = emptyList(),
     val batch: Batch? = null,
-    val characteristics: Characteristic? = null
+    val characteristics: Characteristic? = null,
+    val created_at: Long? = null
 )

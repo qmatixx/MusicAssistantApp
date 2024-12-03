@@ -18,14 +18,21 @@ import androidx.navigation.NavHostController
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TopScreenBar(title: String, navController: NavHostController) {
+fun TopScreenBar(
+    title: String,
+    navController: NavHostController,
+    action: () -> Unit = {}
+) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
     TopAppBar(
         title = { Text(title) },
         navigationIcon = {
             // Back button
             IconButton(
-                onClick = { navController.popBackStack() },
+                onClick = {
+                    navController.popBackStack()
+                    action()
+                          },
                 modifier = Modifier.size(50.dp)
             ) {
                 Icon(

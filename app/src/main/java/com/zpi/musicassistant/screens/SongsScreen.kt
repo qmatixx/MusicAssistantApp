@@ -36,6 +36,7 @@ fun SongsScreen(
 
     val isPlaying by songsViewModel.isPlaying.collectAsState()
     var isRated by remember { mutableStateOf(false) }
+    val isLoading by remember { mutableStateOf(false) }
 
     val userId = songsViewModel.userId.collectAsState().value
 
@@ -111,15 +112,21 @@ fun SongsScreen(
                     onClick = {
                         songsViewModel.playPause()
                     },
-                    modifier = Modifier.size(60.dp)
+                    modifier = Modifier.size(60.dp),
+                    enabled = !isLoading
                 ) {
-                    Icon(
-                        painter = painterResource(
-                            if (isPlaying) R.drawable.play_circle else R.drawable.pause_circle
-                        ),
-                        contentDescription = if (isPlaying) "Pause" else "Play",
-                        modifier = Modifier.size(60.dp)
-                    )
+                    if (isLoading) {
+                        CircularProgressIndicator()
+                    }
+                    else {
+                        Icon(
+                            painter = painterResource(
+                                if (isPlaying) R.drawable.play_circle else R.drawable.pause_circle
+                            ),
+                            contentDescription = if (isPlaying) "Pause" else "Play",
+                            modifier = Modifier.size(60.dp)
+                        )
+                    }
                 }
 
                 IconButton(

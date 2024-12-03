@@ -44,7 +44,9 @@ data class Characteristic(
     @SerializedName("loudness") val loudness: Double,
     @SerializedName("speechiness") val speechiness: Double,
     @SerializedName("tempo") val tempo: Double,
-    @SerializedName("valence") val valence: Double
+    @SerializedName("valence") val valence: Double,
+    @SerializedName("tempo_normalized") val tempo_normalized: Double,
+    @SerializedName("loudness_normalized") val loudness_normalized: Double,
 )
 
 data class RateRequest(

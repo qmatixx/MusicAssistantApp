@@ -1,20 +1,13 @@
 package com.zpi.musicassistant.screens
 
 import android.util.Log
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material3.Button
@@ -27,36 +20,44 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.zpi.musicassistant.MainViewModel
 import com.zpi.musicassistant.R
-import com.zpi.musicassistant.backend.api.ProfileHomeScreen
 import com.zpi.musicassistant.composables.DividerWithText
 import com.zpi.musicassistant.composables.TopScreenBar
+import com.zpi.musicassistant.viewmodels.SurveyViewModel
 
 @Composable
 fun ProfileDetailsScreen(
     modifier: Modifier,
     navController: NavHostController,
     viewModel: MainViewModel,
-    profileId: String
+    profileId: String,
+    surveyViewModel: SurveyViewModel
 ) {
     val profiles by viewModel.profiles.collectAsState()
     val profile = profiles.find { it.id == profileId }
+    val profileData by surveyViewModel.profileData.collectAsState()
+
+    val icons = listOf(
+        R.drawable.ic_bar, R.drawable.ic_bedtime, R.drawable.ic_bike, R.drawable.ic_book,
+        R.drawable.ic_car, R.drawable.ic_coffee, R.drawable.ic_esport, R.drawable.ic_favorite,
+        R.drawable.ic_fire, R.drawable.ic_flag, R.drawable.ic_flower, R.drawable.ic_headset,
+        R.drawable.ic_lightbulb, R.drawable.ic_music, R.drawable.ic_rocket, R.drawable.ic_run,
+        R.drawable.ic_spa, R.drawable.ic_star, R.drawable.ic_tennis, R.drawable.ic_umbrella,
+        R.drawable.ic_volleyball, R.drawable.ic_yoga
+    )
 
     LaunchedEffect(profile) {
         Log.d("ProfileDetailsScreen", "ProfileId: $profileId")
+        profile?.let {
+            surveyViewModel.initializeProfile(it)
+        }
     }
 
     Scaffold(
@@ -64,7 +65,8 @@ fun ProfileDetailsScreen(
             if (profile != null) {
                 TopScreenBar(
                     title = profile.name,
-                    navController = navController
+                    navController = navController,
+                    action = { surveyViewModel.updateProfile() }
                 )
             }
         }
@@ -79,7 +81,16 @@ fun ProfileDetailsScreen(
                 paddingVertical = 10.dp
             )
             if (profile != null) {
-                ProfileBasicInfo(modifier = Modifier.padding(horizontal = 10.dp), profile = profile)
+                BasicInfoForm(
+                    modifier = Modifier.padding(horizontal = 10.dp),
+                    name = profileData.name,
+                    onNameChange = { surveyViewModel.updateName(it) },
+                    color = profileData.color,
+                    onColorChange = { surveyViewModel.updateColor(it) },
+                    icons = icons,
+                    icon = profileData.icon,
+                    onIconChange = { surveyViewModel.updateIcon(it) }
+                )
             }
             DividerWithText(
                 text = stringResource(R.string.profile_adjustment_divider_text),
@@ -127,103 +138,103 @@ fun ProfileDetailsScreen(
     }
 }
 
-@Composable
-fun ProfileBasicInfo(modifier: Modifier, profile: ProfileHomeScreen) {
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(30.dp)
-    ) {
-        // Name
-        Row(
-            modifier = Modifier
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "Name",
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    fontWeight = FontWeight.Bold
-                )
-            )
-            Spacer(modifier = Modifier.weight(1f))
-            Text(text = profile.name)
-        }
-        // Icon
-        Row(
-            modifier = Modifier
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "Icon",
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    fontWeight = FontWeight.Bold
-                )
-            )
-            Spacer(modifier = Modifier.weight(1f))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(0.2f)
-                    .aspectRatio(1f)
-                    .clip(RoundedCornerShape(10.dp))
-                    .border(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.primary,
-                        shape = RoundedCornerShape(10.dp)
-                    ),
-                //.clickable { showIconPickerDialog = true },
-                contentAlignment = Alignment.Center
-            ) {
-                Image(
-                    painter = painterResource(id = profile.icon),
-                    contentDescription = "Profile icon",
-                    modifier = Modifier.fillMaxSize(0.8f),
-                    colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary)
-                )
-            }
-        }
-
-        // Profile color
-        Row(
-            modifier = Modifier
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = stringResource(R.string.text_color),
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    fontWeight = FontWeight.Bold
-                )
-            )
-            Spacer(modifier = Modifier.weight(1f))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(0.2f)
-                    .aspectRatio(2f)
-                    .clip(RoundedCornerShape(10.dp))
-                    .border(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.primary,
-                        shape = RoundedCornerShape(10.dp)
-                    )
-                    .background(Color(android.graphics.Color.parseColor(profile.color)))
-                    // .clickable { showColorPickerDialog = true }
-            )
-        }
-
-        // Profile trigger
-        Row(
-            modifier = Modifier
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = stringResource(R.string.text_trigger),
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    fontWeight = FontWeight.Bold
-                )
-            )
-            // TODO implement trigger display
-        }
-    }
-}
+//@Composable
+//fun ProfileBasicInfo(modifier: Modifier, profile: ProfileHomeScreen) {
+//    Column(
+//        modifier = modifier,
+//        verticalArrangement = Arrangement.spacedBy(30.dp)
+//    ) {
+//        // Name
+//        Row(
+//            modifier = Modifier
+//                .fillMaxWidth(),
+//            verticalAlignment = Alignment.CenterVertically,
+//        ) {
+//            Text(
+//                text = "Name",
+//                style = MaterialTheme.typography.bodyLarge.copy(
+//                    fontWeight = FontWeight.Bold
+//                )
+//            )
+//            Spacer(modifier = Modifier.weight(1f))
+//            Text(text = profile.name)
+//        }
+//        // Icon
+//        Row(
+//            modifier = Modifier
+//                .fillMaxWidth(),
+//            verticalAlignment = Alignment.CenterVertically,
+//        ) {
+//            Text(
+//                text = "Icon",
+//                style = MaterialTheme.typography.bodyLarge.copy(
+//                    fontWeight = FontWeight.Bold
+//                )
+//            )
+//            Spacer(modifier = Modifier.weight(1f))
+//            Box(
+//                modifier = Modifier
+//                    .fillMaxWidth(0.2f)
+//                    .aspectRatio(1f)
+//                    .clip(RoundedCornerShape(10.dp))
+//                    .border(
+//                        width = 1.dp,
+//                        color = MaterialTheme.colorScheme.primary,
+//                        shape = RoundedCornerShape(10.dp)
+//                    ),
+//                //.clickable { showIconPickerDialog = true },
+//                contentAlignment = Alignment.Center
+//            ) {
+//                Image(
+//                    painter = painterResource(id = profile.icon),
+//                    contentDescription = "Profile icon",
+//                    modifier = Modifier.fillMaxSize(0.8f),
+//                    colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary)
+//                )
+//            }
+//        }
+//
+//        // Profile color
+//        Row(
+//            modifier = Modifier
+//                .fillMaxWidth(),
+//            verticalAlignment = Alignment.CenterVertically
+//        ) {
+//            Text(
+//                text = stringResource(R.string.text_color),
+//                style = MaterialTheme.typography.bodyLarge.copy(
+//                    fontWeight = FontWeight.Bold
+//                )
+//            )
+//            Spacer(modifier = Modifier.weight(1f))
+//            Box(
+//                modifier = Modifier
+//                    .fillMaxWidth(0.2f)
+//                    .aspectRatio(2f)
+//                    .clip(RoundedCornerShape(10.dp))
+//                    .border(
+//                        width = 1.dp,
+//                        color = MaterialTheme.colorScheme.primary,
+//                        shape = RoundedCornerShape(10.dp)
+//                    )
+//                    .background(Color(android.graphics.Color.parseColor(profile.color)))
+//                    // .clickable { showColorPickerDialog = true }
+//            )
+//        }
+//
+//        // Profile trigger
+//        Row(
+//            modifier = Modifier
+//                .fillMaxWidth(),
+//            verticalAlignment = Alignment.CenterVertically
+//        ) {
+//            Text(
+//                text = stringResource(R.string.text_trigger),
+//                style = MaterialTheme.typography.bodyLarge.copy(
+//                    fontWeight = FontWeight.Bold
+//                )
+//            )
+//            // TODO implement trigger display
+//        }
+//    }
+//}

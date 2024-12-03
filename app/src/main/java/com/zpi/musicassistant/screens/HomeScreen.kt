@@ -188,7 +188,8 @@ fun HomeScreen(
                         profiles = sortedProfiles,
                         navController = navController,
                         modifier = Modifier
-                            .padding(innerPadding)
+                            .padding(innerPadding),
+                        songsViewModel = songsViewModel
                     )
                 }
             )
@@ -393,7 +394,8 @@ fun SmallSongPlayer(
 fun ProfileList(
     profiles: List<ProfileHomeScreen>,
     navController: NavHostController,
-    modifier: Modifier
+    modifier: Modifier,
+    songsViewModel: SongsViewModel
 ) {
     LazyColumn(
         modifier = modifier
@@ -401,14 +403,18 @@ fun ProfileList(
             .padding(start = 10.dp, end = 10.dp)
     ) {
         items(profiles) { profile ->
-            ProfileCard(profile, navController)
+            ProfileCard(profile, navController, songsViewModel)
             Spacer(modifier = Modifier.height(20.dp))
         }
     }
 }
 
 @Composable
-fun ProfileCard(profile: ProfileHomeScreen, navController: NavHostController) {
+fun ProfileCard(
+    profile: ProfileHomeScreen,
+    navController: NavHostController,
+    songsViewModel: SongsViewModel
+) {
     val gradientBrush = Brush.verticalGradient(
         colors = listOf(
             Color(android.graphics.Color.parseColor(profile.color)).copy(alpha = 0.1f),
@@ -460,7 +466,9 @@ fun ProfileCard(profile: ProfileHomeScreen, navController: NavHostController) {
                 // Profile play button
                 // TODO change onClick to get profile tracks IDs and play them
                 IconButton(
-                    onClick = { navController.navigate(SongsScreen) },
+                    onClick = {
+                        songsViewModel.setProfileId(profile.id)
+                              },
                     modifier = Modifier.size(50.dp)
                 ) {
                     Icon(

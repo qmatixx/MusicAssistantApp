@@ -45,6 +45,9 @@ class SongsViewModel @Inject constructor(
     val isPlaying: StateFlow<Boolean> = _isPlaying
 
     private var isFetchingRecommendations = false
+    private val _recommendationTaskId = MutableStateFlow<String?>(null)
+    private val _isLoading = MutableStateFlow(false)
+    val isLoading: StateFlow<Boolean> = _isLoading
 
     val userId: StateFlow<String?> = dataStoreManager.userId.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
@@ -54,7 +57,7 @@ class SongsViewModel @Inject constructor(
     private val _songStartTime = MutableStateFlow<Long>(0)
 
     init {
-        // Observe the player's song star time
+        // Observe the player's song star timeyy
         viewModelScope.launch {
             player.songStartTime.collect { songStartTime ->
                 _songStartTime.value = songStartTime
@@ -249,6 +252,8 @@ class SongsViewModel @Inject constructor(
             player.playNextSong(_tracks.value[_currentIndex.value].id)
         } else {
             Log.d("SongsViewModel", "No next song to play.")
+            _isLoading.value = true
+            pollRecommendationsUntilReady()
         }
     }
 
@@ -277,14 +282,19 @@ class SongsViewModel @Inject constructor(
     }
 
     private fun checkAndFetchRecommendations() {
-        if (_tracks.value.size - _currentIndex.value <= 2) {
+        if (_tracks.value.size - _currentIndex.value <= 5 && !isFetchingRecommendations) {
             fetchRecommendations()
+        }
+        viewModelScope.launch {
+            if (isFetchingRecommendations) {
+                askForRecommendations()
+            }
         }
     }
 
     private fun fetchRecommendations() {
         if (isFetchingRecommendations) return
-        Log.d("SongsViewModel", "Fetching recommendations for user: ${profileId.value}")
+        Log.d("SongsViewModel", "Fetching recommendations for profile: ${profileId.value}")
         viewModelScope.launch {
             try {
                 isFetchingRecommendations = true
@@ -293,11 +303,10 @@ class SongsViewModel @Inject constructor(
                     if (taskResponse.isSuccessful) {
                         Log.d("SongsViewModel", "Task ID received: ${taskResponse.body()}")
                         val taskId = taskResponse.body()?.get("task_id") ?: return@launch
-                        askForRecommendations(taskId)
+                        _recommendationTaskId.value = taskId
                     } else {
                         Log.e(
-                            "SongsViewModel",
-                            "Failed to get task ID: ${taskResponse.errorBody()?.string()}"
+                            "SongsViewModel", "Failed to get task ID: ${taskResponse.errorBody()?.string()}"
                         )
                     }
                 }
@@ -309,35 +318,44 @@ class SongsViewModel @Inject constructor(
         }
     }
 
-    private suspend fun askForRecommendations(taskId: String) {
-        while (true) {
-            try {
-                val statusResponse = songsAPI.getTaskStatus(taskId)
-                if (statusResponse.isSuccessful) {
-                    val recommendationResponse = statusResponse.body()
-                    if (recommendationResponse?.task_status == "SUCCESS") {
-                        val newTracks = recommendationResponse.task_result?.tracks?: emptyList()
-                        _tracks.value.addAll(newTracks)
-                        Log.d(
-                            "SongsViewModel",
-                            "Recommendations ready. Added ${newTracks.size} new songs."
-                        )
-                        break
-                    } else {
-                        Log.d("SongsViewModel", "Recommendations not ready. Retrying...")
-                    }
+    private suspend fun askForRecommendations() {
+        val taskId = _recommendationTaskId.value ?: return
+        try {
+            val statusResponse = songsAPI.getTaskStatus(taskId)
+            if (statusResponse.isSuccessful) {
+                val recommendationResponse = statusResponse.body()
+                if (recommendationResponse?.task_status == "SUCCESS") {
+                    val newTracks = recommendationResponse.task_result?.tracks?: emptyList()
+                    _tracks.value.addAll(newTracks)
+                    Log.d("SongsViewModel", "Recommendations ready. Added ${newTracks.size} new songs.")
+                    isFetchingRecommendations = false
                 } else {
-                    Log.e(
-                        "SongsViewModel",
-                        "Failed to get task status: ${statusResponse.errorBody()?.string()}"
-                    )
-                    break
+                    Log.d("SongsViewModel", "Recommendations not ready yet")
                 }
+            } else {
+                Log.e(
+                    "SongsViewModel", "Failed to get task status: ${statusResponse.errorBody()?.string()}"
+                )
+            }
+        } catch (e: Exception) {
+            Log.e("SongsViewModel", "Error polling task status: ${e.message}")
+        }
+    }
+
+    private fun pollRecommendationsUntilReady() {
+        viewModelScope.launch {
+            while (isFetchingRecommendations) {
                 delay(2000)
-            } catch (e: Exception) {
-                Log.e("SongsViewModel", "Error polling task status: ${e.message}")
-                break
+                askForRecommendations()
+            }
+            if (_tracks.value.size > _currentIndex.value) {
+                _isLoading.value = false
+                _isPlaying.value = true
+                player.playNextSong(_tracks.value[_currentIndex.value].id)
+            } else {
+                Log.e("SongsViewModel", "Recommendations not available yet.")
             }
         }
     }
+
 }
