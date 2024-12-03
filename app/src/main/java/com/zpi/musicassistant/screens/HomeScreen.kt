@@ -75,19 +75,19 @@ import com.zpi.musicassistant.viewmodels.SongsViewModel
 fun HomeScreen(
     modifier: Modifier,
     navController: NavHostController,
-    viewModel: MainViewModel,
+    mainViewModel: MainViewModel,
     songsViewModel: SongsViewModel
 ){
-    val userId = viewModel.userId.collectAsState()
-    val accessToken = viewModel.accessToken.collectAsState()
+    val userId = mainViewModel.userId.collectAsState()
+    val accessToken = mainViewModel.accessToken.collectAsState()
     var authError by remember { mutableStateOf<String?>(null) }
     val localCtxActivity = LocalContext.current as? Activity
 
     // ProfileAPI
-    val profiles by viewModel.profiles.collectAsState()
-    val selectedProfile by viewModel.selectedProfile.collectAsState()
+    val profiles by mainViewModel.profiles.collectAsState()
+    val currentIndex by mainViewModel.currentIndex.collectAsState()
 
-    val selectedSortingOption by viewModel.selectedSortingOption.collectAsState()
+    val selectedSortingOption by mainViewModel.selectedSortingOption.collectAsState()
     val sortedProfiles = when (selectedSortingOption) {
         "ABC" -> profiles.sortedBy { it.name }
         "ZYX" -> profiles.sortedByDescending { it.name }
@@ -125,10 +125,9 @@ fun HomeScreen(
 //        }
 //    }
 
-    LaunchedEffect(selectedProfile) {
-        selectedProfile?.let { profile ->
-            songsViewModel.setProfileId(profile.id)
-        }
+    LaunchedEffect(profiles) {
+        if (profiles.isNotEmpty() && currentIndex in profiles.indices)
+            songsViewModel.setProfile(profiles[currentIndex])
     }
 
     val loginLauncher = rememberLauncherForActivityResult(
@@ -138,7 +137,7 @@ fun HomeScreen(
 
             when (response.type) {
                 AuthorizationResponse.Type.TOKEN -> {
-                    viewModel.updateAuthToken(response.accessToken)
+                    mainViewModel.updateAuthToken(response.accessToken)
                 }
                 AuthorizationResponse.Type.ERROR -> {
                     authError = response.error
@@ -172,7 +171,7 @@ fun HomeScreen(
                     UpperNavSortBar(
                         navController = navController,
                         sortingOption = selectedSortingOption,
-                        onSortingOptionSelected = { option -> viewModel.setSelectedSortingOption(option) }
+                        onSortingOptionSelected = { option -> mainViewModel.setSelectedSortingOption(option) }
                     )
                 },
                 bottomBar = {
@@ -189,14 +188,15 @@ fun HomeScreen(
                         navController = navController,
                         modifier = Modifier
                             .padding(innerPadding),
-                        songsViewModel = songsViewModel
+                        songsViewModel = songsViewModel,
+                        mainViewModel = mainViewModel
                     )
                 }
             )
         } ?: run {
             val scope = rememberCoroutineScope()
             LaunchedEffect(scope) {
-                viewModel.fetchAndSaveUserIdIfNeeded()
+                mainViewModel.fetchAndSaveUserIdIfNeeded()
             }
             ShowProgressIndicator(
                 modifier = Modifier.fillMaxSize(),
@@ -395,7 +395,8 @@ fun ProfileList(
     profiles: List<ProfileHomeScreen>,
     navController: NavHostController,
     modifier: Modifier,
-    songsViewModel: SongsViewModel
+    songsViewModel: SongsViewModel,
+    mainViewModel: MainViewModel
 ) {
     LazyColumn(
         modifier = modifier
@@ -403,7 +404,7 @@ fun ProfileList(
             .padding(start = 10.dp, end = 10.dp)
     ) {
         items(profiles) { profile ->
-            ProfileCard(profile, navController, songsViewModel)
+            ProfileCard(profile, navController, songsViewModel, mainViewModel)
             Spacer(modifier = Modifier.height(20.dp))
         }
     }
@@ -413,7 +414,8 @@ fun ProfileList(
 fun ProfileCard(
     profile: ProfileHomeScreen,
     navController: NavHostController,
-    songsViewModel: SongsViewModel
+    songsViewModel: SongsViewModel,
+    mainViewModel: MainViewModel
 ) {
     val gradientBrush = Brush.verticalGradient(
         colors = listOf(
@@ -467,7 +469,8 @@ fun ProfileCard(
                 // TODO change onClick to get profile tracks IDs and play them
                 IconButton(
                     onClick = {
-                        songsViewModel.setProfileId(profile.id)
+                        songsViewModel.setProfile(profile)
+                        mainViewModel.setCurrentIndex(profile.id)
                               },
                     modifier = Modifier.size(50.dp)
                 ) {

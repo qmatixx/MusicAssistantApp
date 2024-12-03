@@ -6,7 +6,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zpi.musicassistant.backend.api.Account
 import com.zpi.musicassistant.backend.api.AccountsAPI
-import com.zpi.musicassistant.backend.api.Profile
 import com.zpi.musicassistant.backend.api.ProfileHomeScreen
 import com.zpi.musicassistant.backend.api.ProfilesAPI
 import com.zpi.musicassistant.datastore.PreferencesManager
@@ -37,8 +36,9 @@ class MainViewModel @Inject constructor(
 
     private val _profiles = MutableStateFlow<List<ProfileHomeScreen>>(emptyList())
     val profiles: StateFlow<List<ProfileHomeScreen>> = _profiles
-    private val _selectedProfile = MutableStateFlow<ProfileHomeScreen?>(null)
-    val selectedProfile: StateFlow<ProfileHomeScreen?> = _selectedProfile
+
+    private val _currentIndex = MutableStateFlow(0)
+    val currentIndex: StateFlow<Int> = _currentIndex
 
     private val _selectedSortingOption = MutableStateFlow("ABC")
     val selectedSortingOption: StateFlow<String> = _selectedSortingOption
@@ -97,13 +97,13 @@ class MainViewModel @Inject constructor(
                 _profiles.value = ArrayList<ProfileHomeScreen>().apply { addAll(cachedProfiles) }
                 sortProfiles(cache.sort)
                 if (_profiles.value.isNotEmpty() && cachedIndex in _profiles.value.indices)
-                    _selectedProfile.value = _profiles.value[cachedIndex]
+                    _currentIndex.value = cachedIndex
                 else
                     fetchAllProfiles()
                 _selectedSortingOption.value = cache.sort
                 Log.d(
                     "MainViewModel",
-                    "Cached data loaded: ${_profiles.value} sorted by: ${_selectedSortingOption.value} with current profile: ${_selectedProfile.value}"
+                    "Cached data loaded: ${_profiles.value} sorted by: ${_selectedSortingOption.value} with current profile: ${_profiles.value[_currentIndex.value]}"
                 )
             }
         }
@@ -120,15 +120,19 @@ class MainViewModel @Inject constructor(
         }
     }
 
+    fun setCurrentIndex(id: String){
+        _currentIndex.value = _profiles.value.indexOfFirst { it.id == id }
+    }
+
     fun saveCache() {
         viewModelScope.launch {
             Log.d("MainViewModel", "Attempting to save cached data...")
             profileCacheManager.updateCache(
                 _profiles.value,
-                _profiles.value.indexOf(_selectedProfile.value),
+                _currentIndex.value,
                 _selectedSortingOption.value
             )
-            Log.d("MainViewModel", "Saved data: ${_profiles.value} sorted by: ${_selectedSortingOption.value} with current profile: ${_selectedProfile.value}")
+            Log.d("MainViewModel", "Saved data: ${_profiles.value} sorted by: ${_selectedSortingOption.value} with current profile: ${_profiles.value[_currentIndex.value]}")
         }
     }
 

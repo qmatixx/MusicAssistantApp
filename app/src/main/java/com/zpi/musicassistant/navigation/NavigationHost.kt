@@ -28,7 +28,7 @@ fun NavigationHost(
     navController: NavHostController,
     mainViewModel: MainViewModel,
     songsViewModel: SongsViewModel,
-    settingsViewModel: SettingsViewModel
+    settingsViewModel: SettingsViewModel,
 ) {
     NavHost(
         navController = navController,
@@ -38,7 +38,7 @@ fun NavigationHost(
             HomeScreen(
                 modifier = modifier,
                 navController = navController,
-                viewModel = mainViewModel,
+                mainViewModel = mainViewModel,
                 songsViewModel = songsViewModel
             )
         }
@@ -143,7 +143,7 @@ fun NavigationHost(
             SettingsScreen(
                 modifier = modifier,
                 navController = navController,
-                viewModel = settingsViewModel,
+                settingsViewModel = settingsViewModel,
                 userId = mainViewModel.userId.value!!
             )
         }

@@ -13,6 +13,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
@@ -43,6 +44,8 @@ fun SongsScreen(
     val tracks by songsViewModel.tracks.collectAsState()
     val currentIndex by songsViewModel.currentIndex.collectAsState()
 
+    val profile by songsViewModel.currentProfile.collectAsState()
+
     // Reset rating when a new song starts playing
     LaunchedEffect(key1 = tracks, key2 =  currentIndex) {
         selectedRating = 0
@@ -54,7 +57,7 @@ fun SongsScreen(
     }
 
     Scaffold(
-        topBar = { SongsTopBar(navController = navController) }
+        topBar = { profile?.let { SongsTopBar(navController = navController, it.name) } }
     ) { paddingValues ->
         Column(
             modifier = modifier
@@ -211,7 +214,10 @@ fun SongsScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SongsTopBar(navController: NavHostController) {
+fun SongsTopBar(
+    navController: NavHostController,
+    title: String
+) {
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
 
     TopAppBar(
@@ -231,7 +237,14 @@ fun SongsTopBar(navController: NavHostController) {
                 )
             }
         },
-        title = { },
+        title = {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center
+            )
+        },
         modifier = Modifier.padding(end = screenWidth * 0.02f)
     )
 }

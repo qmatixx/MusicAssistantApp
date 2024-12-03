@@ -8,6 +8,7 @@ import com.zpi.musicassistant.backend.api.Artist
 import com.zpi.musicassistant.backend.api.Event
 import com.zpi.musicassistant.backend.api.Image
 import com.zpi.musicassistant.backend.api.Playback
+import com.zpi.musicassistant.backend.api.ProfileHomeScreen
 import com.zpi.musicassistant.backend.api.RateRequest
 import com.zpi.musicassistant.backend.api.SongsAPI
 import com.zpi.musicassistant.backend.api.Track
@@ -51,8 +52,8 @@ class SongsViewModel @Inject constructor(
 
     val userId: StateFlow<String?> = dataStoreManager.userId.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    private val _profileId = MutableStateFlow<String?>(null)
-    val profileId: StateFlow<String?> = _profileId
+    private val _currentProfile = MutableStateFlow<ProfileHomeScreen?>(null)
+    val currentProfile: StateFlow<ProfileHomeScreen?> = _currentProfile
 
     private val _songStartTime = MutableStateFlow<Long>(0)
 
@@ -74,8 +75,8 @@ class SongsViewModel @Inject constructor(
         player.disconnect()
     }
 
-    fun setProfileId(profileId: String) {
-        _profileId.value = profileId
+    fun setProfile(profile: ProfileHomeScreen) {
+        _currentProfile.value = profile
     }
 
     init {
@@ -223,13 +224,13 @@ class SongsViewModel @Inject constructor(
         }
     }
 
-    fun sendPlayback(event: Event) {
+    private fun sendPlayback(event: Event) {
         viewModelScope.launch {
             try {
 //                player.updatePlayerState()
                 Log.d("SongsViewModel", "Trying sending playback: ${(System.currentTimeMillis().toDouble() - _songStartTime.value) / _tracks.value[_currentIndex.value].durationMs.toDouble() * 100}")
                 val playback = Playback(
-                    profile_public_id = profileId.value!!,
+                    profile_public_id = _currentProfile.value?.id!!,
                     track_id = _tracks.value[_currentIndex.value].id.removePrefix("spotify:track:"),
                     event = event,
                     timestamp = System.currentTimeMillis(),
@@ -297,26 +298,23 @@ class SongsViewModel @Inject constructor(
     }
 
     private fun fetchRecommendations() {
-        if (isFetchingRecommendations) return
-        Log.d("SongsViewModel", "Fetching recommendations for profile: ${profileId.value}")
+        if (isFetchingRecommendations || _currentProfile.value == null) return
+        Log.d("SongsViewModel", "Fetching recommendations for profile: ${_currentProfile.value?.id!!}")
         viewModelScope.launch {
             try {
                 isFetchingRecommendations = true
-                val taskResponse = profileId.value?.let { songsAPI.getTaskId(it) }
-                if (taskResponse != null) {
-                    if (taskResponse.isSuccessful) {
-                        Log.d("SongsViewModel", "Task ID received: ${taskResponse.body()}")
-                        val taskId = taskResponse.body()?.get("task_id") ?: return@launch
-                        _recommendationTaskId.value = taskId
-                    } else {
-                        Log.e(
-                            "SongsViewModel", "Failed to get task ID: ${taskResponse.errorBody()?.string()}"
-                        )
-                    }
+                val taskResponse = _currentProfile.value?.id!!.let { songsAPI.getTaskId(it) }
+                if (taskResponse.isSuccessful) {
+                    Log.d("SongsViewModel", "Task ID received: ${taskResponse.body()}")
+                    val taskId = taskResponse.body()?.get("task_id") ?: return@launch
+                    _recommendationTaskId.value = taskId
+                } else {
+                    Log.e(
+                        "SongsViewModel", "Failed to get task ID: ${taskResponse.errorBody()?.string()}"
+                    )
                 }
-            } catch (e: Exception) {
-                Log.e("SongsViewModel", "Error requesting recommendations: ${e.message}")
-            } finally {
+            }
+            finally {
                 isFetchingRecommendations = false
             }
         }
