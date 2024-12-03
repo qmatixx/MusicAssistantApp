@@ -13,6 +13,7 @@ import com.zpi.musicassistant.datastore.DataStoreManager
 import com.zpi.musicassistant.datastore.PreferencesManager
 import com.zpi.musicassistant.datastore.ProfileCacheManager
 import com.zpi.musicassistant.datastore.SongCacheManager
+import com.zpi.musicassistant.datastore.TriggerCacheManager
 import com.zpi.musicassistant.spotify.api.SpotifyAPI
 import com.zpi.musicassistant.spotify.api.SpotifyAPIService
 import com.zpi.musicassistant.utils.Player
@@ -145,6 +146,12 @@ object NetworkModule {
     @Singleton
     fun provideProfileCacheManager(@ApplicationContext context: Context): ProfileCacheManager {
         return ProfileCacheManager(context)
+    }
+
+    @Provides
+    @Singleton
+    fun provideTriggerCacheManager(@ApplicationContext context: Context): TriggerCacheManager {
+        return TriggerCacheManager(context)
     }
 
     @Provides

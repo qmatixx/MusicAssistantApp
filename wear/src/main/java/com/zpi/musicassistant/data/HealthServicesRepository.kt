@@ -23,6 +23,7 @@ class HealthServicesRepository @Inject constructor(
 
     suspend fun getCapabilities(triggers: List<Trigger>): Set<DataType<*,*>> {
         val deviceCapabilities = getDeviceCapabilities()
+        Log.d(TAG_HS, "Device capabilities: $deviceCapabilities")
         val appSupportedDataTypeNames = triggers.mapNotNull { it.getDataType()?.name }.toSet()
 
         return deviceCapabilities.filter { dataType ->
@@ -32,6 +33,8 @@ class HealthServicesRepository @Inject constructor(
 
     suspend fun registerForData(triggers: List<Trigger>) {
         val dataTypes = getCapabilities(triggers)
+        Log.d(TAG_HS, "Supported data types: $dataTypes")
+
         val passiveListenerConfig = PassiveListenerConfig.builder()
             .setDataTypes(dataTypes)
             .setShouldUserActivityInfoBeRequested(false)
