@@ -8,9 +8,11 @@ message Profile {
   string name = 2;
   string color = 3;
   int32 icon = 4;
+  optional uint64 created_at = 5;
 }
 
 message ProfileCache {
   repeated Profile profiles = 1;
   int32 current_profile = 2;
+  string sort = 3;
 }

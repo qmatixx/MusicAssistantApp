@@ -3,6 +3,7 @@ package com.zpi.musicassistant.viewmodels
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.google.gson.Gson
 import com.zpi.musicassistant.R
 import com.zpi.musicassistant.backend.api.Batch
 import com.zpi.musicassistant.backend.api.Characteristic
@@ -10,6 +11,7 @@ import com.zpi.musicassistant.backend.api.ProfileHomeScreen
 import com.zpi.musicassistant.backend.api.ProfileRequest
 import com.zpi.musicassistant.backend.api.ProfilesAPI
 import com.zpi.musicassistant.backend.api.SurveyAPI
+import com.zpi.musicassistant.backend.api.SurveyImages
 import com.zpi.musicassistant.datastore.DataStoreManager
 import com.zpi.musicassistant.datastore.ProfileCacheManager
 import com.zpi.musicassistant.datastore.toDomain
@@ -41,11 +43,14 @@ class SurveyViewModel @Inject constructor(
     private val _isProfileCreated = MutableStateFlow(false)
     val isProfileCreated: StateFlow<Boolean> = _isProfileCreated
 
+    private val _isFromAddProfileScreen = MutableStateFlow(true)
+    val isFromAddProfileScreen: StateFlow<Boolean> = _isFromAddProfileScreen
+
+    private var tracksIds = mutableListOf<String>()
+
     init {
         Log.d("SurveyViewModel", "SurveyViewModel initialized.")
-        viewModelScope.launch {
-            loadCachedData()
-        }
+        loadCachedData()
     }
 
     private fun loadCachedData() {
@@ -54,13 +59,28 @@ class SurveyViewModel @Inject constructor(
             profileCacheManager.profileCache.collect { cache ->
                 val (cachedProfiles, _) = cache.toDomain()
                 _profiles.value = ArrayList<ProfileHomeScreen>().apply { addAll(cachedProfiles) }
-
                 Log.d(
                     "SurveyViewModel",
                     "Cached data loaded: ${_profiles.value}"
                 )
             }
         }
+    }
+
+    fun initializeProfile(profile: ProfileHomeScreen) {
+        _profileData.value = ProfileData(
+            id = profile.id,
+            name = profile.name,
+            color = profile.color,
+            icon = profile.icon,
+            isSurveyEnabled = false,
+            isTriggerEnabled = false,
+            created_at = profile.created_at
+        )
+    }
+
+    fun updateFromAddProfileScreen(fromAddProfileScreen: Boolean) {
+        _isFromAddProfileScreen.value = fromAddProfileScreen
     }
 
     fun updateName(name: String) {
@@ -102,13 +122,15 @@ class SurveyViewModel @Inject constructor(
     fun sendImageIds() {
         viewModelScope.launch {
             try {
-                val response = surveyAPI.sendImageIds(profileData.value.clickedImages)
+                val request = Gson().toJson(SurveyImages(profileData.value.clickedImages))
+                Log.d("SurveyViewModel", "Sending image ids: $request")
+                val response = surveyAPI.sendImageIds(SurveyImages(profileData.value.clickedImages))
                 Log.d("SurveyViewModel", "Response: $response")
                 if (response.isSuccessful) {
                     updateBatch(response.body()!!)
                     Log.d("SurveyViewModel", "Batch:${_profileData.value.batch}")
                 } else {
-                    Log.e("SurveyViewModel", "Error sending image ids:${response.code()}")
+                    Log.e("SurveyViewModel", "Error sending image ids: ${profileData.value.clickedImages} with ${response.code()}")
                 }
             } catch (e: Exception) {
                 Log.e("SurveyViewModel", "Error ${e.message}")
@@ -117,6 +139,7 @@ class SurveyViewModel @Inject constructor(
     }
 
     fun sendTrackIds(trackids: List<String>) {
+        tracksIds.addAll(trackids)
         viewModelScope.launch {
             try {
                 val response = surveyAPI.sendTrackIds(trackids)
@@ -141,7 +164,9 @@ class SurveyViewModel @Inject constructor(
                     color = _profileData.value.color,
                     icon = _profileData.value.icon,
                     trigger_id = _profileData.value.trigger,
-                    characteristics = _profileData.value.characteristics
+                    characteristics = _profileData.value.characteristics,
+                    created_at = System.currentTimeMillis(),
+                    base_tack_ids = tracksIds
                 )
                 Log.d("SurveyViewModel", "Creating profile with request: $request for user: ${userId.value}")
                 val response = profilesAPI.addProfile(userId.value!!, request)
@@ -151,7 +176,8 @@ class SurveyViewModel @Inject constructor(
                         id = response.body()?.public_id!!,
                         name = response.body()!!.name,
                         color = response.body()!!.color,
-                        icon = response.body()!!.icon
+                        icon = response.body()!!.icon,
+                        created_at = response.body()?.created_at
                     )
                     Log.d("SurveyViewModel", "Attempting to save cached data...")
                     profileCacheManager.updateCacheWithoutCurrent(
@@ -169,9 +195,52 @@ class SurveyViewModel @Inject constructor(
             }
         }
     }
+
+    fun updateProfile() {
+        viewModelScope.launch {
+            try {
+                val request = ProfileRequest(
+                    name = _profileData.value.name,
+                    color = _profileData.value.color,
+                    icon = _profileData.value.icon,
+                    trigger_id = _profileData.value.trigger,
+                    characteristics = _profileData.value.characteristics,
+                    created_at = _profileData.value.created_at,
+                    base_tack_ids = tracksIds
+                )
+                Log.d("SurveyViewModel", "Updating profile with request: $request for user: ${userId.value}")
+                val response = profilesAPI.updateProfile(userId.value!!, _profileData.value.id!! ,request)
+                if (response.isSuccessful) {
+                    Log.d("SurveyViewModel", "Updating profile successful: ${response.body()}")
+                    val profileHomeScreen = response.body()?.let {
+                        ProfileHomeScreen(
+                            id = it.public_id!!,
+                            name = it.name,
+                            color = it.color,
+                            icon = it.icon,
+                            created_at = it.created_at
+                        )
+                    }
+                    _profiles.value = _profiles.value.map {
+                        if (it.id == profileHomeScreen?.id) {
+                            profileHomeScreen
+                        } else {
+                            it
+                        }
+                    }
+                } else {
+                    Log.e("MainViewModel", "Failed to update profile: ${response.errorBody()?.string()}")
+                }
+            } catch (e: Exception) {
+                Log.e("MainViewModel", "Error updating profile: ${e.message}")
+            }
+
+        }
+    }
 }
 
 data class ProfileData(
+    val id: String? = null,
     val name: String = "",
     val color: String = "#FFFFFF",
     val icon: Int = R.drawable.ic_music,
@@ -180,5 +249,6 @@ data class ProfileData(
     val isTriggerEnabled: Boolean = false,
     val clickedImages: List<Int> = emptyList(),
     val batch: Batch? = null,
-    val characteristics: Characteristic? = null
+    val characteristics: Characteristic? = null,
+    val created_at: Long? = null
 )

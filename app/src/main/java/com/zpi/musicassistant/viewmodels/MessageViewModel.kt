@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.android.gms.wearable.MessageClient
 import com.zpi.musicassistant.backend.api.Song
+import com.zpi.musicassistant.backend.api.Track
 import com.zpi.musicassistant.data.ConnectionRepository
 import com.zpi.musicassistant.data.MessageRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -65,9 +66,9 @@ class MessageViewModel @Inject constructor(
         _receivedMessage.value = null
     }
 
-    fun sendPlayPause(song: Song?, isPlaying: Boolean) {
+    fun sendPlayPause(track: Track?, isPlaying: Boolean) {
         val path = if (isPlaying) "/song/play" else "/song/pause"
-        val payload = song?.let { prepareSongPayload(song) }
+        val payload = track?.let { prepareSongPayload(track) }
         sendMessage(path, payload)
     }
 
@@ -90,11 +91,11 @@ class MessageViewModel @Inject constructor(
         }
     }
 
-    private fun prepareSongPayload(song: Song): ByteArray {
+    private fun prepareSongPayload(track: Track): ByteArray {
         val songDetails = """
             {
-                "title": "${song.title}",
-                "artists": "${song.artists}"
+                "title": "${track.name}",
+                "artists": "${track.artists.joinToString(", ") { it.name }}"
             }
         """.trimIndent()
         return songDetails.toByteArray(Charsets.UTF_8)

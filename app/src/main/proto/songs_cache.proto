@@ -3,16 +3,42 @@ syntax = "proto3";
 option java_package = "com.zpi.musicassistant";
 option java_multiple_files = true;
 
-message Song {
+message Artist {
     string id = 1;
-    string album_cover = 2;
-    string title = 3;
-    string artists = 4;
-    int32 durationMs = 5;
+    string url = 2;
+    string name = 3;
 }
 
-message SongCache {
-    repeated Song songs = 1;
+message Image {
+    string url = 1;
+    int32 width = 2;
+    int32 height = 3;
+}
+
+message Album {
+    string id = 1;
+    string url = 2;
+    string name = 3;
+    string release_date = 4;
+    int32 total_tracks = 5;
+    repeated Artist artists = 6;
+    repeated Image images = 7;
+}
+
+message Track {
+    string id = 1;
+    string url = 2;
+    string name = 3;
+    int32 duration_ms = 4;
+    bool explicit = 5;
+    int32 popularity = 6;
+    string preview_url = 7;
+    Album album = 8;
+    repeated Artist artists = 9;
+}
+
+message TrackCache {
+    repeated Track tracks = 1;
     int32 current_index = 2;
     double playback_position = 3;
 }

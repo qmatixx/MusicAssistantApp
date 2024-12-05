@@ -344,7 +344,10 @@ fun FourthScreen(
 
         LaunchedEffect(pagerState.currentPage) {
             if (pagerState.currentPage == 3) {
-                surveyViewModel.createProfile()
+                if (surveyViewModel.isFromAddProfileScreen.value)
+                    surveyViewModel.createProfile()
+                else
+                    surveyViewModel.updateProfile()
                 delay(3000)
                 navController.navigate(HomeScreen) {
                     popUpTo("profileFlow") { inclusive = true }
