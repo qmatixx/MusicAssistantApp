@@ -51,9 +51,9 @@ class MainViewModel @Inject constructor(
     init {
         Log.d("MainViewModel", "MainViewModel initialized.")
         viewModelScope.launch {
-            loadCachedData()
+//            loadCachedData()
         }
-//        _profiles.value = mockProfiles()
+        _profiles.value = mockProfiles()
     }
 
     private fun mockProfiles(): List<ProfileHomeScreen> {
