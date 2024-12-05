@@ -211,6 +211,10 @@ class SongsViewModel @Inject constructor(
                         "SongsViewModel",
                         "Song for $userId rated successfully with $rating stars."
                     )
+                    Log.d(
+                        "SongsViewModel",
+                        "Song for $userId rated successfully with $rating stars."
+                    )
                     Log.d("SongsViewModel", "Response body: ${response.body()}")
                 } else {
                     Log.e(

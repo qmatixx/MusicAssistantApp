@@ -21,11 +21,13 @@ import com.zpi.musicassistant.R
 import com.zpi.musicassistant.viewmodels.SongsViewModel
 import kotlinx.coroutines.launch
 import com.zpi.musicassistant.navigation.TrackDetailsScreen
+import com.zpi.musicassistant.viewmodels.MessageViewModel
 
 @Composable
 fun SongsScreen(
     modifier: Modifier = Modifier,
     navController: NavHostController,
+    messageViewModel: MessageViewModel,
     songsViewModel: SongsViewModel
 ) {
     val configuration = LocalConfiguration.current
@@ -41,6 +43,8 @@ fun SongsScreen(
 
     val userId = songsViewModel.userId.collectAsState().value
 
+    val receivedWearMessage = messageViewModel.receivedMessage.collectAsState()
+
     val tracks by songsViewModel.tracks.collectAsState()
     val currentIndex by songsViewModel.currentIndex.collectAsState()
 
@@ -54,6 +58,29 @@ fun SongsScreen(
 
     LaunchedEffect(Unit) {
         songsViewModel.getNextSongs()
+    }
+
+    fun handleReceivedMessage(message: String) {
+        when (message) {
+            "play", "pause" -> {
+                songsViewModel.playPause()
+                messageViewModel.sendPlayPause(songs[currentIndex], isPlaying)
+            }
+            "previous" -> {
+                songsViewModel.playPreviousSong()
+                messageViewModel.sendPlayPause(songs[currentIndex], isPlaying)
+            }
+            "next" -> {
+                songsViewModel.playNextSong()
+                messageViewModel.sendPlayPause(songs[currentIndex], isPlaying)
+            }
+        }
+    }
+    LaunchedEffect(receivedWearMessage.value) {
+        receivedWearMessage.value?.let { message ->
+            handleReceivedMessage(message)
+            messageViewModel.clearReceivedMessage()
+        }
     }
 
     Scaffold(
