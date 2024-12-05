@@ -50,9 +50,7 @@ class SurveyViewModel @Inject constructor(
 
     init {
         Log.d("SurveyViewModel", "SurveyViewModel initialized.")
-        viewModelScope.launch {
-            loadCachedData()
-        }
+        loadCachedData()
     }
 
     private fun loadCachedData() {
@@ -61,7 +59,6 @@ class SurveyViewModel @Inject constructor(
             profileCacheManager.profileCache.collect { cache ->
                 val (cachedProfiles, _) = cache.toDomain()
                 _profiles.value = ArrayList<ProfileHomeScreen>().apply { addAll(cachedProfiles) }
-
                 Log.d(
                     "SurveyViewModel",
                     "Cached data loaded: ${_profiles.value}"
@@ -226,7 +223,7 @@ class SurveyViewModel @Inject constructor(
                     }
                     _profiles.value = _profiles.value.map {
                         if (it.id == profileHomeScreen?.id) {
-                            profileHomeScreen!!
+                            profileHomeScreen
                         } else {
                             it
                         }
