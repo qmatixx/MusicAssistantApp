@@ -130,7 +130,10 @@ fun SongsScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 IconButton(
-                    onClick = { songsViewModel.playPreviousSong() }
+                    onClick = { 
+                        songsViewModel.playPreviousSong()
+                        messageViewModel.sendPlayPause(tracks[currentIndex], isPlaying)
+                    }
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.previous),
@@ -141,6 +144,7 @@ fun SongsScreen(
                 IconButton(
                     onClick = {
                         songsViewModel.playPause()
+                        messageViewModel.sendPlayPause(tracks[currentIndex], isPlaying)
                     },
                     modifier = Modifier.size(60.dp),
                     enabled = !isLoading
@@ -160,7 +164,10 @@ fun SongsScreen(
                 }
 
                 IconButton(
-                    onClick = { songsViewModel.playNextSong() }
+                    onClick = { 
+                        songsViewModel.playNextSong() 
+                        messageViewModel.sendPlayPause(tracks[currentIndex], isPlaying)
+                    }
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.next),
