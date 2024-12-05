@@ -64,15 +64,15 @@ fun SongsScreen(
         when (message) {
             "play", "pause" -> {
                 songsViewModel.playPause()
-                messageViewModel.sendPlayPause(songs[currentIndex], isPlaying)
+                messageViewModel.sendPlayPause(tracks[currentIndex], isPlaying)
             }
             "previous" -> {
                 songsViewModel.playPreviousSong()
-                messageViewModel.sendPlayPause(songs[currentIndex], isPlaying)
+                messageViewModel.sendPlayPause(tracks[currentIndex], isPlaying)
             }
             "next" -> {
                 songsViewModel.playNextSong()
-                messageViewModel.sendPlayPause(songs[currentIndex], isPlaying)
+                messageViewModel.sendPlayPause(tracks[currentIndex], isPlaying)
             }
         }
     }
