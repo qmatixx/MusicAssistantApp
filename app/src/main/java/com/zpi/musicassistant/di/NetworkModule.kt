@@ -63,9 +63,7 @@ object NetworkModule {
     fun provideBackendRetrofit(): Retrofit {
         // TODO change for real backend baseUrl once backend is ready
         return Retrofit.Builder()
-            .baseUrl("https://8d7e-156-17-147-27.ngrok-free.app/")
-            // .baseUrl("https://spotiprofile.duckdns.org/api/")
-            // .baseUrl("http://10.0.2.2:5000/api/")
+            .baseUrl("https://a2aa-156-17-147-13.ngrok-free.app/")
             .addConverterFactory(GsonConverterFactory.create())
             .build()
     }

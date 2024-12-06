@@ -82,7 +82,7 @@ class SongsViewModel @Inject constructor(
     init {
         Log.d("SongsViewModel", "SongsViewModel initialized.")
         viewModelScope.launch {
-//            loadCachedData()
+            loadCachedData()
             userId.collect { loadedUserId ->
                 if (!loadedUserId.isNullOrEmpty()) {
                     Log.d("SongsViewModel", "User ID loaded: $loadedUserId")
@@ -94,55 +94,55 @@ class SongsViewModel @Inject constructor(
         }
     }
 
-    init {
-        viewModelScope.launch {
-            val image = Image(
-                "https://i.scdn.co/image/ab67616d0000b2731288d33d98dc7ee7eff8077d",
-                2,
-                2
-            )
-            val images = listOf(image, image)
-            val artist = Artist(
-                "spotify:artist:0leaVjBZ7xvvdoTDnMC7RQ",
-                "https://open.spotify.com/artist/4PpmBoqphQusNFsxuVKb6j",
-                "Test artist"
-            )
-            val artists = listOf(artist, artist)
-            val album = Album(
-                "spotify:album:0leaVjBZ7xvvdoTDnMC7RQ",
-                "https://open.spotify.com/album/5ErMAHjqmxLoQ5fJTcbVBk/",
-                "Test album",
-                "fdsfs",
-                10,
-                artists,
-                images
-            )
-            val track1 = Track(
-                "spotify:track:0leaVjBZ7xvvdoTDnMC7RQ",
-                "https://open.spotify.com/track/0leaVjBZ7xvvdoTDnMC7RQ",
-                "Test track",
-                543,
-                true,
-                432,
-                "fsdfsd",
-                album,
-                artists
-            )
-            val track2 = Track(
-                "spotify:track:4bczJ3GBiORXUoeJ1rdXV4",
-                "https://open.spotify.com/track/0leaVjBZ7xvvdoTDnMC7RQ",
-                "Test track",
-                543,
-                true,
-                432,
-                "fsdfsd",
-                album,
-                artists
-            )
-            _tracks.value.add(track1)
-            _tracks.value.add(track2)
-        }
-    }
+//    init {
+//        viewModelScope.launch {
+//            val image = Image(
+//                "https://i.scdn.co/image/ab67616d0000b2731288d33d98dc7ee7eff8077d",
+//                2,
+//                2
+//            )
+//            val images = listOf(image, image)
+//            val artist = Artist(
+//                "spotify:artist:0leaVjBZ7xvvdoTDnMC7RQ",
+//                "https://open.spotify.com/artist/4PpmBoqphQusNFsxuVKb6j",
+//                "Test artist"
+//            )
+//            val artists = listOf(artist, artist)
+//            val album = Album(
+//                "spotify:album:0leaVjBZ7xvvdoTDnMC7RQ",
+//                "https://open.spotify.com/album/5ErMAHjqmxLoQ5fJTcbVBk/",
+//                "Test album",
+//                "fdsfs",
+//                10,
+//                artists,
+//                images
+//            )
+//            val track1 = Track(
+//                "spotify:track:0leaVjBZ7xvvdoTDnMC7RQ",
+//                "https://open.spotify.com/track/0leaVjBZ7xvvdoTDnMC7RQ",
+//                "Test track",
+//                543,
+//                true,
+//                432,
+//                "fsdfsd",
+//                album,
+//                artists
+//            )
+//            val track2 = Track(
+//                "spotify:track:4bczJ3GBiORXUoeJ1rdXV4",
+//                "https://open.spotify.com/track/0leaVjBZ7xvvdoTDnMC7RQ",
+//                "Test track",
+//                543,
+//                true,
+//                432,
+//                "fsdfsd",
+//                album,
+//                artists
+//            )
+//            _tracks.value.add(track1)
+//            _tracks.value.add(track2)
+//        }
+//    }
 
     private fun loadCachedData() {
         viewModelScope.launch {

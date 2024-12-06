@@ -36,6 +36,10 @@ data class ProfileHomeScreen(
     @SerializedName("created_at") val created_at: Long? = null,
 )
 
+data class Profiles(
+    @SerializedName("profiles") val profiles: List<Profile>
+)
+
 data class Characteristic(
     @SerializedName("acousticness") val acousticness: Double,
     @SerializedName("danceability") val danceability: Double,
@@ -109,7 +113,7 @@ data class RecommendationResponse(
 )
 
 data class SurveyImages(
-    @SerializedName("image_ids") val image_ids: List<Int>
+    @SerializedName("image_ids") val image_ids: List<String>
 )
 
 data class Artist(
@@ -141,7 +145,7 @@ data class Track(
     @SerializedName("duration_ms") val durationMs: Int,
     @SerializedName("explicit") val explicit: Boolean,
     @SerializedName("popularity") val popularity: Int,
-    @SerializedName("preview_url") val previewUrl: String,
+    @SerializedName("preview_url") val previewUrl: String?,
     @SerializedName("album") val album: Album,
     @SerializedName("artists") val artists: List<Artist>
 )

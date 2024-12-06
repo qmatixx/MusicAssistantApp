@@ -129,14 +129,14 @@ fun SecondScreen(
     var isScreen2Finished by remember { mutableStateOf(false) }
     var currentImageSet by remember { mutableIntStateOf(1) }
 
-    fun handleImageClick(imageRes: Int) {
+    fun handleImageClick(imageRes: Pair<Int, String>) {
         if (currentImageSet < 3) {
             currentImageSet += 1
-            surveyViewModel.updateClickedImages(imageRes)
+            surveyViewModel.updateClickedImages(imageRes.second)
         } else {
             currentImageSet = 1
             isScreen2Finished = true
-            surveyViewModel.updateClickedImages(imageRes)
+            surveyViewModel.updateClickedImages(imageRes.second)
             surveyViewModel.sendImageIds()
         }
     }
@@ -144,7 +144,7 @@ fun SecondScreen(
     // Randomly chose the images
     val categories = listOf("guitar", "piano", "hh", "techno", "metal", "vacaciones")
     val numbers = listOf(1, 2, 3, 4, 5, 6, 7, 8)
-    fun getRandomImage(usedImages: MutableSet<String>): Int {
+    fun getRandomImage(usedImages: MutableSet<String>): Pair<Int, String> {
         while (true) {
             val randomCategory = categories.random()
             val randomNumber = numbers.random()
@@ -153,9 +153,9 @@ fun SecondScreen(
             if (usedImages.add(resourceName)) {
                 return try {
                     val resId = R.drawable::class.java.getField(resourceName).getInt(null)
-                    resId
+                    (resId to resourceName)
                 } catch (e: Exception) {
-                    R.drawable.piano1
+                    (R.drawable.piano1 to "piano1")
                 }
             }
         }
@@ -202,7 +202,7 @@ fun SecondScreen(
             ) {
                 items(images[currentImageSet - 1]) { imageRes ->
                     Image(
-                        painter = painterResource(id = imageRes),
+                        painter = painterResource(id = imageRes.first),
                         contentDescription = "Selectable image",
                         modifier = Modifier
                             .fillMaxWidth(0.45f)
@@ -246,7 +246,8 @@ fun ThirdScreen(
     }
 
     val profileData by surveyViewModel.profileData.collectAsState()
-    var selectedIds: Map<String, Boolean> = profileData.batch?.tracks?.associate { it.id to false } ?: emptyMap()
+    var selectedIds by remember { mutableStateOf<Map<String, Boolean>>(profileData.batch?.tracks?.associate { it.id to false } ?: emptyMap()) }
+
 
 //    LaunchedEffect(Unit) {
 //        songs = songIds.map { viewModel.getTrackDetails(it) }
@@ -389,7 +390,7 @@ fun SongPanel(
             contentAlignment = Alignment.Center
         ) {
             AsyncImage(
-                model = track.album.images[0],
+                model = track.album.images[0].url,
                 contentDescription = "Song Image",
                 modifier = Modifier
                     .size(60.dp)

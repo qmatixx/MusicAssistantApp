@@ -107,7 +107,7 @@ class SurveyViewModel @Inject constructor(
         _profileData.update { it.copy(isTriggerEnabled = isEnabled) }
     }
 
-    fun updateClickedImages(clickedImage: Int) {
+    fun updateClickedImages(clickedImage: String) {
         _profileData.update { it.copy(clickedImages = it.clickedImages + clickedImage) }
     }
 
@@ -126,6 +126,7 @@ class SurveyViewModel @Inject constructor(
                 Log.d("SurveyViewModel", "Sending image ids: $request")
                 val response = surveyAPI.sendImageIds(SurveyImages(profileData.value.clickedImages))
                 Log.d("SurveyViewModel", "Response: $response")
+                Log.d("SurveyViewModel", "Response body: ${response.body()}")
                 if (response.isSuccessful) {
                     updateBatch(response.body()!!)
                     Log.d("SurveyViewModel", "Batch:${_profileData.value.batch}")
@@ -180,9 +181,7 @@ class SurveyViewModel @Inject constructor(
                         created_at = response.body()?.created_at
                     )
                     Log.d("SurveyViewModel", "Attempting to save cached data...")
-                    profileCacheManager.updateCacheWithoutCurrent(
-                        _profiles.value
-                    )
+                    profileCacheManager.updateCacheWithoutCurrent(_profiles.value)
                     _isProfileCreated.value = true
                 }
                 else {
@@ -209,7 +208,7 @@ class SurveyViewModel @Inject constructor(
                     base_tack_ids = tracksIds
                 )
                 Log.d("SurveyViewModel", "Updating profile with request: $request for user: ${userId.value}")
-                val response = profilesAPI.updateProfile(userId.value!!, _profileData.value.id!! ,request)
+                val response = profilesAPI.updateProfile(userId.value!!, _profileData.value.id!!, request)
                 if (response.isSuccessful) {
                     Log.d("SurveyViewModel", "Updating profile successful: ${response.body()}")
                     val profileHomeScreen = response.body()?.let {
@@ -228,8 +227,9 @@ class SurveyViewModel @Inject constructor(
                             it
                         }
                     }
+                    profileCacheManager.updateCacheWithoutCurrent(_profiles.value)
                 } else {
-                    Log.e("MainViewModel", "Failed to update profile: ${response.errorBody()?.string()}")
+                    Log.e("SurveyViewModel", "Failed to update profile: ${response.errorBody()?.string()}")
                 }
             } catch (e: Exception) {
                 Log.e("MainViewModel", "Error updating profile: ${e.message}")
@@ -247,7 +247,7 @@ data class ProfileData(
     val trigger: Int? = null,
     val isSurveyEnabled: Boolean = true,
     val isTriggerEnabled: Boolean = false,
-    val clickedImages: List<Int> = emptyList(),
+    val clickedImages: List<String> = emptyList(),
     val batch: Batch? = null,
     val characteristics: Characteristic? = null,
     val created_at: Long? = null

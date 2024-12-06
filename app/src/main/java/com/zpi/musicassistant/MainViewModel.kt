@@ -1,6 +1,5 @@
 package com.zpi.musicassistant
 
-import com.zpi.musicassistant.datastore.DataStoreManager
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -8,6 +7,7 @@ import com.zpi.musicassistant.backend.api.Account
 import com.zpi.musicassistant.backend.api.AccountsAPI
 import com.zpi.musicassistant.backend.api.ProfileHomeScreen
 import com.zpi.musicassistant.backend.api.ProfilesAPI
+import com.zpi.musicassistant.datastore.DataStoreManager
 import com.zpi.musicassistant.datastore.PreferencesManager
 import com.zpi.musicassistant.datastore.ProfileCacheManager
 import com.zpi.musicassistant.datastore.toDomain
@@ -50,10 +50,9 @@ class MainViewModel @Inject constructor(
 
     init {
         Log.d("MainViewModel", "MainViewModel initialized.")
-        viewModelScope.launch {
-//            loadCachedData()
-        }
-        _profiles.value = mockProfiles()
+        loadCachedData()
+        if(_profiles.value == emptyList<ProfileHomeScreen>())
+            fetchAllProfiles()
     }
 
     private fun mockProfiles(): List<ProfileHomeScreen> {
@@ -96,18 +95,24 @@ class MainViewModel @Inject constructor(
                 val (cachedProfiles, cachedIndex) = cache.toDomain()
                 _profiles.value = ArrayList<ProfileHomeScreen>().apply { addAll(cachedProfiles) }
                 sortProfiles(cache.sort)
-                if (_profiles.value.isNotEmpty() && cachedIndex in _profiles.value.indices)
-                    _currentIndex.value = cachedIndex
-                else
+                if (_profiles.value.isNotEmpty()) {
+                    if (cachedIndex in _profiles.value.indices) {
+                        _currentIndex.value = cachedIndex
+                    } else {
+                        _currentIndex.value = 0 // Default to the first profile
+                    }
+                    _selectedSortingOption.value = cache.sort
+                    Log.d(
+                        "MainViewModel",
+                        "Cached data loaded: ${_profiles.value} sorted by: ${_selectedSortingOption.value} with current profile: ${_profiles.value[_currentIndex.value]}"
+                    )
+                } else {
                     fetchAllProfiles()
-                _selectedSortingOption.value = cache.sort
-                Log.d(
-                    "MainViewModel",
-                    "Cached data loaded: ${_profiles.value} sorted by: ${_selectedSortingOption.value} with current profile: ${_profiles.value[_currentIndex.value]}"
-                )
+                }
             }
         }
     }
+
 
     private fun sortProfiles(sortOption: String) {
         Log.d("MainViewModel", "Sorting for: $sortOption")
@@ -187,14 +192,14 @@ class MainViewModel @Inject constructor(
         return hashBytes.joinToString("") { "%02x".format(it) }
     }
 
-    private fun fetchAllProfiles() {
+    fun fetchAllProfiles() {
         viewModelScope.launch {
             try {
                 Log.d("MainViewModel", "Fetching profiles for user with ID: ${userId.value}")
                 val response = profilesAPI.getAllProfiles(userId.value!!)
                 if (response.isSuccessful) {
                     response.body()?.let { profilesResponse  ->
-                        val newProfiles = profilesResponse .map { profileResponse ->
+                        val newProfiles = profilesResponse.profiles.map { profileResponse ->
                             ProfileHomeScreen(
                                 id = profileResponse.public_id!!,
                                 name = profileResponse.name,
@@ -254,15 +259,8 @@ class MainViewModel @Inject constructor(
                 val response = profilesAPI.deleteProfile(userId.value!!, id)
                 if (response.isSuccessful) {
                     Log.d("MainViewModel", "Profile deleted successfully")
-                    val profileHomeScreen = response.body()?.let {
-                        ProfileHomeScreen(
-                            id = id,
-                            name = it.name,
-                            color = it.color,
-                            icon = it.icon
-                        )
-                    }
-                //                    fetchAllProfiles() // Refresh profiles list after deleting
+                    _profiles.value = _profiles.value.filter { it.id != id }
+                    profileCacheManager.updateCacheWithoutCurrent(_profiles.value)
                 } else {
                     Log.e("MainViewModel", "Failed to delete profile: ${response.errorBody()?.string()}")
                 }
