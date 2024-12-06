@@ -45,7 +45,7 @@ class TriggerCacheManager @Inject constructor(private val context: Context) {
             }
         }
 
-    suspend fun updateCache(triggers: List<TriggerSettings>) {
+    suspend fun updateTriggerCache(triggers: List<TriggerSettings>) {
         context.triggerCacheDataStore.updateData { currentCache ->
             currentCache.toBuilder()
                 .clearTriggers()
@@ -54,29 +54,29 @@ class TriggerCacheManager @Inject constructor(private val context: Context) {
         }
     }
 
-    suspend fun addTrigger(trigger: TriggerSettings) {
-        context.triggerCacheDataStore.updateData { currentCache ->
-            currentCache.toBuilder()
-                .addTriggers(trigger.toProto())
-                .build()
-        }
-    }
-
-    suspend fun updateTrigger(index: Int, trigger: TriggerSettings) {
-        context.triggerCacheDataStore.updateData { currentCache ->
-            currentCache.toBuilder()
-                .setTriggers(index, trigger.toProto())
-                .build()
-        }
-    }
-
-    suspend fun removeTrigger(index: Int) {
-        context.triggerCacheDataStore.updateData { currentCache ->
-            currentCache.toBuilder()
-                .removeTriggers(index)
-                .build()
-        }
-    }
+//    suspend fun addTrigger(trigger: TriggerSettings) {
+//        context.triggerCacheDataStore.updateData { currentCache ->
+//            currentCache.toBuilder()
+//                .addTriggers(trigger.toProto())
+//                .build()
+//        }
+//    }
+//
+//    suspend fun updateTrigger(index: Int, trigger: TriggerSettings) {
+//        context.triggerCacheDataStore.updateData { currentCache ->
+//            currentCache.toBuilder()
+//                .setTriggers(index, trigger.toProto())
+//                .build()
+//        }
+//    }
+//
+//    suspend fun removeTrigger(index: Int) {
+//        context.triggerCacheDataStore.updateData { currentCache ->
+//            currentCache.toBuilder()
+//                .removeTriggers(index)
+//                .build()
+//        }
+//    }
 
     private fun TriggerSettings.toProto(): Trigger {
         val builder = Trigger.newBuilder()
@@ -111,3 +111,20 @@ fun TriggerCache.toDomain(): List<TriggerSettings> {
         )
     }
 }
+
+//fun Trigger.toDomain(): TriggerSettings {
+//    return TriggerSettings(
+//        id = id,
+//        dataType = dataType,
+//        threshold = threshold,
+//        comparisonType = comparisonType,
+//        priorityLevel = priorityLevel,
+//        assignedProfile =
+//        if (hasAssignedProfileId() && hasAssignedProfileName()) {
+//            WearProfile(
+//                id = assignedProfileId,
+//                name = assignedProfileName
+//            )
+//        } else null
+//    )
+//}

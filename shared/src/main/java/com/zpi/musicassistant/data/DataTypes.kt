@@ -6,7 +6,7 @@ data class WearProfile (
 )
 
 data class TriggerSettings (
-    val id: String,
+    val id: Int,
     val dataType: String,
     val threshold: Double,
     val comparisonType: String,
