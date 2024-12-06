@@ -5,6 +5,9 @@ import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 
+// Trigger cooldown in milliseconds
+const val TRIGGER_COOLDOWN = 120000L // 2 minutes
+
 // TriggersRepository acts as single source of truth for active triggers defined by user
 // and trigger events detected by Health Services
 @Singleton

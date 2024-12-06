@@ -36,82 +36,72 @@ class PassiveDataService : PassiveListenerService() {
         // Gather detected triggers with timestamps
         val detectedTriggers = mutableListOf<TriggerEvent>()
 
-        fun <T> processDataPoints(
-            dataPoints: List<T>,
-            getValue: (T) -> Double?,
-            getDataType: (T) -> DataType<*,*>
-        ) {
-            dataPoints.forEach { dataPoint ->
-                triggers.forEach { trigger ->
-                    val triggerDataType = trigger.getDataType()
-                    triggerDataType?.let {
-                        if (triggerDataType.name == getDataType(dataPoint).name) {
-                            val value = getValue(dataPoint)
-                            if (value != null && trigger.isTriggered(value)) {
-                                val timestamp = System.currentTimeMillis()
-                                detectedTriggers.add(TriggerEvent(trigger, value, timestamp))
+        detectedTriggers.addAll(
+            processDataPoints(
+                dataPoints = dataPointContainer.sampleDataPoints,
+                triggers = triggers,
+                getValue = { anyToDouble(it.value) },
+                getDataType = { it.dataType }
+            )
+        )
+        detectedTriggers.addAll(
+            processDataPoints(
+                dataPoints = dataPointContainer.intervalDataPoints,
+                triggers = triggers,
+                getValue = { anyToDouble(it.value) },
+                getDataType = { it.dataType }
+            )
+        )
 
-                                Log.i(TAG_HS, "Trigger detected: ${trigger.dataType} " +
-                                        ", value = $value, at $timestamp")
-                            }
+        // Remove same trigger type duplicates
+        detectedTriggers.filterTriggersByDataType()
+
+        // Notify repository of detected triggers in current data batch
+        Log.i(TAG_HS, "Detected triggers: $detectedTriggers")
+        triggerRepository.reportTriggerEvents(events = detectedTriggers)
+    }
+
+    private fun <T> processDataPoints(
+        dataPoints: List<T>,
+        triggers: List<Trigger>,
+        getValue: (T) -> Double?,
+        getDataType: (T) -> DataType<*,*>
+    ): List<TriggerEvent> {
+        val detectedEvents = mutableListOf<TriggerEvent>()
+
+        dataPoints.forEach { dataPoint ->
+            triggers.forEach { trigger ->
+                val triggerDataType = trigger.getDataType()
+                triggerDataType?.let {
+                    if (triggerDataType.name == getDataType(dataPoint).name) {
+                        val value = getValue(dataPoint)
+                        if (value != null && trigger.isTriggered(value)) {
+                            val timestamp = System.currentTimeMillis()
+                            detectedEvents.add(TriggerEvent(trigger, value, timestamp, true))
+                            // TODO temp logging, remove
+//                            Log.i(TAG_HS, "Detected trigger before filtering: $trigger, value: $value")
                         }
                     }
                 }
             }
         }
+        return detectedEvents
+    }
 
-        processDataPoints(
-            dataPoints = dataPointContainer.sampleDataPoints,
-            getValue = { anyToDouble(it.value) },
-            getDataType = { it.dataType }
-        )
-
-        processDataPoints(
-            dataPoints = dataPointContainer.intervalDataPoints,
-            getValue = { anyToDouble(it.value) },
-            getDataType = { it.dataType }
-        )
-
-//        dataPointContainer.sampleDataPoints.forEach { sampleDataPoint ->
-//            triggers.forEach { trigger ->
-//                val triggerDataType = trigger.getDataType()
-//                triggerDataType?.let {
-//                    if (triggerDataType.name == sampleDataPoint.dataType.name) {
-//                        if (trigger.isTriggered(sampleDataPoint.value)) {
-//
-//                            val value = anyToDouble(sampleDataPoint.value)!!
-//                            val timestamp = System.currentTimeMillis()
-//                            detectedTriggers.add(TriggerEvent(trigger, value, timestamp))
-//
-//                            Log.i(TAG_HS, "Trigger detected: ${trigger.dataType} " +
-//                                    ", value = ${sampleDataPoint.value}, at $timestamp")
-//                        }
-//                    }
-//                }
-//            }
-//        }
-//
-//        dataPointContainer.intervalDataPoints.forEach { intervalDataPoint ->
-//            triggers.forEach { trigger ->
-//                val triggerDataType = trigger.getDataType()
-//                triggerDataType?.let {
-//                    if (triggerDataType.name == intervalDataPoint.dataType.name) {
-//                        if (trigger.isTriggered(intervalDataPoint.value)) {
-//
-//                            val value = anyToDouble(intervalDataPoint.value)!!
-//                            val timestamp = System.currentTimeMillis()
-//                            detectedTriggers.add(TriggerEvent(trigger, value, timestamp))
-//
-//                            Log.i(TAG_HS, "Trigger detected: ${trigger.dataType} " +
-//                                    ", value = ${intervalDataPoint.value}, at $timestamp")
-//                        }
-//                    }
-//                }
-//
-//            }
-//        }
-        // Notify repository of detected triggers in current data batch
-        triggerRepository.reportTriggerEvents(events = detectedTriggers)
+    // Remove duplicate events (triggers of the same DataType) and leave the ones with highest
+    // value difference from threshold
+    private fun MutableList<TriggerEvent>.filterTriggersByDataType() {
+        val filteredEvents = this
+            .groupBy { it.trigger.dataType } // Group TriggerEvents by their dataType
+            .map { (_, eventsGroup) ->
+                // For each group, find the event with the max difference from the threshold
+                eventsGroup.maxByOrNull {
+                    kotlin.math.abs(it.eventValue - it.trigger.threshold)
+                }!!
+            }
+        // Clear and add the filtered results back into the mutable list
+        this.clear()
+        this.addAll(filteredEvents)
     }
 
     private fun anyToDouble(value: Any): Double? {
