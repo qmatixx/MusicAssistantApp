@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
@@ -58,7 +60,6 @@ import coil3.compose.AsyncImage
 import com.zpi.musicassistant.MainViewModel
 import com.zpi.musicassistant.composables.ShowProgressIndicator
 import com.zpi.musicassistant.utils.EnvConfig
-import com.zpi.musicassistant.utils.Player
 import com.spotify.sdk.android.auth.AuthorizationClient
 import com.spotify.sdk.android.auth.AuthorizationRequest
 import com.spotify.sdk.android.auth.AuthorizationResponse
@@ -74,18 +75,26 @@ import com.zpi.musicassistant.viewmodels.SongsViewModel
 fun HomeScreen(
     modifier: Modifier,
     navController: NavHostController,
-    viewModel: MainViewModel,
+    mainViewModel: MainViewModel,
     songsViewModel: SongsViewModel
 ){
-    val userId = viewModel.userId.collectAsState()
-    val accessToken = viewModel.accessToken.collectAsState()
+    val userId = mainViewModel.userId.collectAsState()
+    val accessToken = mainViewModel.accessToken.collectAsState()
     var authError by remember { mutableStateOf<String?>(null) }
     val localCtxActivity = LocalContext.current as? Activity
 
     // ProfileAPI
-    val profiles by viewModel.profiles.collectAsState()
-    val selectedProfile by viewModel.selectedProfile.collectAsState()
-    var newProfileName by remember { mutableStateOf("") }
+    val profiles by mainViewModel.profiles.collectAsState()
+    val currentIndex by mainViewModel.currentIndex.collectAsState()
+
+    val selectedSortingOption by mainViewModel.selectedSortingOption.collectAsState()
+    val sortedProfiles = when (selectedSortingOption) {
+        "ABC" -> profiles.sortedBy { it.name }
+        "ZYX" -> profiles.sortedByDescending { it.name }
+        "Oldest" -> profiles.sortedBy { it.created_at }
+        "Recents" -> profiles.sortedByDescending { it.created_at }
+        else -> profiles
+    }
 
 //    // Dialog state to show all profiles
 //    var showProfilesDialog by remember { mutableStateOf(false) }
@@ -116,10 +125,9 @@ fun HomeScreen(
 //        }
 //    }
 
-    LaunchedEffect(selectedProfile) {
-        selectedProfile?.let { profile ->
-            songsViewModel.setProfileId(profile.id)
-        }
+    LaunchedEffect(profiles) {
+        if (profiles.isNotEmpty() && currentIndex in profiles.indices)
+            songsViewModel.setProfile(profiles[currentIndex])
     }
 
     val loginLauncher = rememberLauncherForActivityResult(
@@ -129,7 +137,7 @@ fun HomeScreen(
 
             when (response.type) {
                 AuthorizationResponse.Type.TOKEN -> {
-                    viewModel.updateAuthToken(response.accessToken)
+                    mainViewModel.updateAuthToken(response.accessToken)
                 }
                 AuthorizationResponse.Type.ERROR -> {
                     authError = response.error
@@ -159,7 +167,13 @@ fun HomeScreen(
         userId.value?.let {
             songsViewModel.connect(LocalContext.current)
             Scaffold(
-                topBar = { UpperNavSortBar(navController = navController) },
+                topBar = {
+                    UpperNavSortBar(
+                        navController = navController,
+                        sortingOption = selectedSortingOption,
+                        onSortingOptionSelected = { option -> mainViewModel.setSelectedSortingOption(option) }
+                    )
+                },
                 bottomBar = {
                     SmallSongPlayer(
                         navController = navController,
@@ -169,20 +183,20 @@ fun HomeScreen(
                     )
                 },
                 content = { innerPadding ->
-                    // LazyColumn with Profile Cards
-                    // TODO change mockProfiles to profiles when backend is ready
                     ProfileList(
-                        profiles = profiles,
+                        profiles = sortedProfiles,
                         navController = navController,
                         modifier = Modifier
-                            .padding(innerPadding)
+                            .padding(innerPadding),
+                        songsViewModel = songsViewModel,
+                        mainViewModel = mainViewModel
                     )
                 }
             )
         } ?: run {
             val scope = rememberCoroutineScope()
             LaunchedEffect(scope) {
-                viewModel.fetchAndSaveUserIdIfNeeded()
+                mainViewModel.fetchAndSaveUserIdIfNeeded()
             }
             ShowProgressIndicator(
                 modifier = Modifier.fillMaxSize(),
@@ -200,54 +214,85 @@ fun HomeScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun UpperNavSortBar(navController: NavHostController) {
+fun UpperNavSortBar(
+    navController: NavHostController,
+    sortingOption: String,
+    onSortingOptionSelected: (String) -> Unit
+) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
+    var showSortingMenu by remember { mutableStateOf(false) }
+    val sortingOptions = listOf("ABC", "ZYX", "Oldest", "Recents")
+
     TopAppBar(
         title = {},
         actions = {
-            Box(modifier = Modifier
-                .clickable {  /* TODO implement sorting*/ }
-                .clip(RoundedCornerShape(12.dp))
-                .height(48.dp), // required height for the IconButton
-                contentAlignment = Alignment.Center
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                // Sort Icon with Label
+                Row(
+                    modifier = Modifier
+                        .clickable { showSortingMenu = true }
+                        .padding(horizontal = 8.dp)
+                        .clip(RoundedCornerShape(12.dp)),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_sort),
-                        modifier = Modifier.size(35.dp),
+                        modifier = Modifier.size(24.dp),
                         contentDescription = "Sort Profiles"
                     )
-                    // Spacer(modifier = Modifier.width(2.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        // TODO change text to variable holding chosen sort option
-                        text = "Sort",
+                        text = sortingOption,
                         style = MaterialTheme.typography.bodyLarge.copy(
-                            fontWeight = FontWeight.ExtraBold
+                            fontWeight = FontWeight.Bold
                         ),
                     )
                 }
-            }
-            Spacer(modifier = Modifier.weight(1f))
-            // Add profile button
-            IconButton(onClick = { navController.navigate(AddProfileScreen) }) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    modifier = Modifier.fillMaxSize(),
-                    contentDescription = "Add Profile"
-                )
-            }
-            // Settings button
-            IconButton(onClick = { navController.navigate(SettingsScreen) }) {
-                Icon(
-                    imageVector = Icons.Default.Settings,
-                    modifier = Modifier.size(35.dp),
-                    contentDescription = "Settings"
-                )
+
+                // Sorting Dropdown Menu
+                androidx.compose.material3.DropdownMenu(
+                    expanded = showSortingMenu,
+                    onDismissRequest = { showSortingMenu = false }
+                ) {
+                    sortingOptions.forEach { option ->
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { Text(option) },
+                            onClick = {
+                                onSortingOptionSelected(option)
+                                showSortingMenu = false
+                            }
+                        )
+                    }
+                }
+
+                // Icons on the right
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { navController.navigate(AddProfileScreen) }) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = "Add Profile"
+                        )
+                    }
+                    IconButton(onClick = { navController.navigate(SettingsScreen) }) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = "Settings"
+                        )
+                    }
+                }
             }
         },
         scrollBehavior = scrollBehavior
     )
 }
+
+
 
 @Composable
 fun SmallSongPlayer(
@@ -257,7 +302,7 @@ fun SmallSongPlayer(
 ) {
 //    val currentSongDetails by mainViewModel.currentSongDetails.collectAsState()
     val isPlaying by songsViewModel.isPlaying.collectAsState()
-    val songs by songsViewModel.songs.collectAsState()
+    val tracks by songsViewModel.tracks.collectAsState()
     val currentIndex by songsViewModel.currentIndex.collectAsState()
 
     Box(
@@ -274,9 +319,9 @@ fun SmallSongPlayer(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            if (songs.isNotEmpty() && currentIndex in songs.indices) {
+            if (tracks.isNotEmpty() && currentIndex in tracks.indices) {
                 AsyncImage(
-                    model = songs[currentIndex].album_cover,
+                    model = tracks[currentIndex].album.images[0].url,
                     contentDescription = "Current Track Image",
                     modifier = Modifier
                         .size(50.dp)
@@ -289,12 +334,12 @@ fun SmallSongPlayer(
                     verticalArrangement = Arrangement.Center
                 ) {
                     Text(
-                        text = songs[currentIndex].title ?: "Title",
+                        text = tracks[currentIndex].name,
                         style = MaterialTheme.typography.labelLarge,
                         maxLines = 1
                     )
                     Text(
-                        text = songs[currentIndex].artists ?: "Artist",
+                        text = tracks[currentIndex].artists.joinToString(", ") { it.name },
                         style = MaterialTheme.typography.labelSmall,
                         maxLines = 1
                     )
@@ -348,7 +393,9 @@ fun SmallSongPlayer(
 fun ProfileList(
     profiles: List<ProfileHomeScreen>,
     navController: NavHostController,
-    modifier: Modifier
+    modifier: Modifier,
+    songsViewModel: SongsViewModel,
+    mainViewModel: MainViewModel
 ) {
     LazyColumn(
         modifier = modifier
@@ -356,14 +403,26 @@ fun ProfileList(
             .padding(start = 10.dp, end = 10.dp)
     ) {
         items(profiles) { profile ->
-            ProfileCard(profile, navController)
+            ProfileCard(profile, navController, songsViewModel, mainViewModel)
             Spacer(modifier = Modifier.height(20.dp))
         }
     }
 }
 
 @Composable
-fun ProfileCard(profile: ProfileHomeScreen, navController: NavHostController) {
+fun ProfileCard(
+    profile: ProfileHomeScreen,
+    navController: NavHostController,
+    songsViewModel: SongsViewModel,
+    mainViewModel: MainViewModel
+) {
+    val gradientBrush = Brush.verticalGradient(
+        colors = listOf(
+            Color(android.graphics.Color.parseColor(profile.color)).copy(alpha = 0.1f),
+            Color(android.graphics.Color.parseColor(profile.color)).copy(alpha = 10f)
+        )
+    )
+
     Box(
         modifier = Modifier
             .clickable {
@@ -372,8 +431,7 @@ fun ProfileCard(profile: ProfileHomeScreen, navController: NavHostController) {
             .fillMaxWidth()
             .aspectRatio(1.8f)
             .background(
-                // TODO change to gradient color
-                color = Color(android.graphics.Color.parseColor(profile.color)),
+                brush = gradientBrush,
                 shape = RoundedCornerShape(20.dp)
             )
             .padding(15.dp)
@@ -409,7 +467,10 @@ fun ProfileCard(profile: ProfileHomeScreen, navController: NavHostController) {
                 // Profile play button
                 // TODO change onClick to get profile tracks IDs and play them
                 IconButton(
-                    onClick = { navController.navigate(SongsScreen) },
+                    onClick = {
+                        songsViewModel.setProfile(profile)
+                        mainViewModel.setCurrentIndex(profile.id)
+                              },
                     modifier = Modifier.size(50.dp)
                 ) {
                     Icon(

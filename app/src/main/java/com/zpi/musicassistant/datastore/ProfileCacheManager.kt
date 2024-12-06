@@ -46,12 +46,13 @@ class ProfileCacheManager @Inject constructor(private val context: Context) {
             }
         }
 
-    suspend fun updateCache(profiles: List<ProfileHomeScreen>, currentProfile: Int) {
+    suspend fun updateCache(profiles: List<ProfileHomeScreen>, currentProfile: Int, sort: String) {
         context.profileCacheDataStore.updateData { currentCache ->
             currentCache.toBuilder()
                 .clearProfiles()
                 .addAllProfiles(profiles.map { it.toProto() })
                 .setCurrentProfile(currentProfile)
+                .setSort(sort)
                 .build()
         }
         Log.d("ProfileCacheManager", "Cached data saved: ${context.profileCacheDataStore.data}")
@@ -73,6 +74,7 @@ class ProfileCacheManager @Inject constructor(private val context: Context) {
             .setIcon(icon)
             .setName(name)
             .setColor(color)
+            .setCreatedAt(created_at?: 0L)
             .build()
     }
 }
@@ -83,7 +85,8 @@ fun ProfileCache.toDomain(): Pair<List<ProfileHomeScreen>, Int> {
             id = profile.id,
             icon = profile.icon,
             name = profile.name,
-            color = profile.color
+            color = profile.color,
+            created_at = profile.createdAt
         )
     } to currentProfile
 }

@@ -6,9 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zpi.musicassistant.backend.api.Account
 import com.zpi.musicassistant.backend.api.AccountsAPI
-import com.zpi.musicassistant.backend.api.Profile
 import com.zpi.musicassistant.backend.api.ProfileHomeScreen
-import com.zpi.musicassistant.backend.api.ProfileRequest
 import com.zpi.musicassistant.backend.api.ProfilesAPI
 import com.zpi.musicassistant.datastore.PreferencesManager
 import com.zpi.musicassistant.datastore.ProfileCacheManager
@@ -38,14 +36,57 @@ class MainViewModel @Inject constructor(
 
     private val _profiles = MutableStateFlow<List<ProfileHomeScreen>>(emptyList())
     val profiles: StateFlow<List<ProfileHomeScreen>> = _profiles
-    private val _selectedProfile = MutableStateFlow<ProfileHomeScreen?>(null)
-    val selectedProfile: StateFlow<ProfileHomeScreen?> = _selectedProfile
+
+    private val _currentIndex = MutableStateFlow(0)
+    val currentIndex: StateFlow<Int> = _currentIndex
+
+    private val _selectedSortingOption = MutableStateFlow("ABC")
+    val selectedSortingOption: StateFlow<String> = _selectedSortingOption
+
+    fun setSelectedSortingOption(option: String) {
+        _selectedSortingOption.value = option
+        sortProfiles(option)
+    }
 
     init {
         Log.d("MainViewModel", "MainViewModel initialized.")
         viewModelScope.launch {
-            loadCachedData()
+//            loadCachedData()
         }
+        _profiles.value = mockProfiles()
+    }
+
+    private fun mockProfiles(): List<ProfileHomeScreen> {
+        return listOf(
+            ProfileHomeScreen(
+                id = "profile_1",
+                name = "Chill Vibes",
+                color = "#FFD700",
+                icon = R.drawable.ic_run,
+                created_at = System.currentTimeMillis()
+            ),
+            ProfileHomeScreen(
+                id = "profile_2",
+                name = "Workout Mode",
+                color = "#FF4500",
+                icon = R.drawable.ic_bike,
+                created_at = 1732834800000
+            ),
+            ProfileHomeScreen(
+                id = "profile_3",
+                name = "Focus Beats",
+                color = "#1E90FF",
+                icon = R.drawable.ic_bar,
+                created_at = 1732748400000
+            ),
+            ProfileHomeScreen(
+                id = "profile_4",
+                name = "Party Time",
+                color = "#32CD32",
+                icon = R.drawable.ic_flag,
+                created_at = 1732662000000
+            )
+        )
     }
 
     private fun loadCachedData() {
@@ -54,25 +95,44 @@ class MainViewModel @Inject constructor(
             profileCacheManager.profileCache.collect { cache ->
                 val (cachedProfiles, cachedIndex) = cache.toDomain()
                 _profiles.value = ArrayList<ProfileHomeScreen>().apply { addAll(cachedProfiles) }
+                sortProfiles(cache.sort)
                 if (_profiles.value.isNotEmpty() && cachedIndex in _profiles.value.indices)
-                    _selectedProfile.value = _profiles.value[cachedIndex]
+                    _currentIndex.value = cachedIndex
                 else
                     fetchAllProfiles()
+                _selectedSortingOption.value = cache.sort
                 Log.d(
                     "MainViewModel",
-                    "Cached data loaded: ${_profiles.value} with current profile: ${_selectedProfile.value}"
+                    "Cached data loaded: ${_profiles.value} sorted by: ${_selectedSortingOption.value} with current profile: ${_profiles.value[_currentIndex.value]}"
                 )
             }
         }
     }
 
+    private fun sortProfiles(sortOption: String) {
+        Log.d("MainViewModel", "Sorting for: $sortOption")
+        _profiles.value = when (sortOption) {
+            "ABC" -> _profiles.value.sortedBy { it.name }
+            "ZYX" -> _profiles.value.sortedByDescending { it.name }
+            "Oldest" -> _profiles.value.sortedBy { it.created_at }
+            "Recents" -> _profiles.value.sortedByDescending { it.created_at }
+            else -> _profiles.value
+        }
+    }
+
+    fun setCurrentIndex(id: String){
+        _currentIndex.value = _profiles.value.indexOfFirst { it.id == id }
+    }
+
     fun saveCache() {
         viewModelScope.launch {
-            Log.d("SongsViewModel", "Attempting to save cached data...")
+            Log.d("MainViewModel", "Attempting to save cached data...")
             profileCacheManager.updateCache(
                 _profiles.value,
-                _profiles.value.indexOf(_selectedProfile.value)
+                _currentIndex.value,
+                _selectedSortingOption.value
             )
+            Log.d("MainViewModel", "Saved data: ${_profiles.value} sorted by: ${_selectedSortingOption.value} with current profile: ${_profiles.value[_currentIndex.value]}")
         }
     }
 
@@ -154,63 +214,38 @@ class MainViewModel @Inject constructor(
         }
     }
 
-//    fun fetchProfileById(id: Int) {
+//    fun updateProfile(id: String, profile: Profile) {
 //        viewModelScope.launch {
 //            try {
-//                val response = profilesAPI.getProfile(id)
+//                val response = profilesAPI.updateProfile(userId.value!!, id, profile)
 //                if (response.isSuccessful) {
-//                    _selectedProfile.value = response.body()
-//                    Log.d("MainViewModel", "Profile with ID $id fetched successfully.")
+//                    Log.d("MainViewModel", "Profile updated successfully: ${response.body()}")
+//                    val profileHomeScreen = response.body()?.let {
+//                        ProfileHomeScreen(
+//                            id = id,
+//                            name = it.name,
+//                            color = it.color,
+//                            icon = it.icon,
+//                            created_at = it.created_at
+//                        )
+//                    }
+//                    // Update the updated profile in _profiles
+//                    _profiles.value = _profiles.value.map {
+//                        if (it.id == id) {
+//                            profileHomeScreen!!
+//                        } else {
+//                            it
+//                        }
+//                    }
+////                    fetchAllProfiles() // Refresh profiles list after updating
 //                } else {
-//                    Log.e("MainViewModel", "Failed to fetch profile: ${response.errorBody()?.string()}")
+//                    Log.e("MainViewModel", "Failed to update profile: ${response.errorBody()?.string()}")
 //                }
 //            } catch (e: Exception) {
-//                Log.e("MainViewModel", "Error fetching profile: ${e.message}")
+//                Log.e("MainViewModel", "Error updating profile: ${e.message}")
 //            }
 //        }
 //    }
-
-    fun addProfile(profile: ProfileRequest) {
-        viewModelScope.launch {
-            try {
-                val response = profilesAPI.addProfile(userId.value!!, profile)
-                if (response.isSuccessful) {
-                    response.body()?.let { profile ->
-                        val newProfile = profile
-                        val newHomeScreenProfile = ProfileHomeScreen(
-                            id = newProfile.public_id!!,
-                            name = newProfile.name,
-                            color = newProfile.color,
-                            icon = newProfile.icon
-                        )
-                        _profiles.value += newHomeScreenProfile
-                        Log.d("MainViewModel", "Profile added successfully: $newProfile")
-                    }
-//                    fetchAllProfiles() // Refresh profiles list after adding
-                } else {
-                    Log.e("MainViewModel", "Failed to add profile: ${response.errorBody()?.string()}")
-                }
-            } catch (e: Exception) {
-                Log.e("MainViewModel", "Error adding profile: ${e.message}")
-            }
-        }
-    }
-
-    fun updateProfile(id: Int, profile: Profile) {
-        viewModelScope.launch {
-            try {
-                val response = profilesAPI.updateProfile(userId.value!!, id, profile)
-                if (response.isSuccessful) {
-                    Log.d("MainViewModel", "Profile updated successfully: ${response.body()}")
-//                    fetchAllProfiles() // Refresh profiles list after updating
-                } else {
-                    Log.e("MainViewModel", "Failed to update profile: ${response.errorBody()?.string()}")
-                }
-            } catch (e: Exception) {
-                Log.e("MainViewModel", "Error updating profile: ${e.message}")
-            }
-        }
-    }
 
     fun deleteProfile(id: String) {
         viewModelScope.launch {
@@ -219,7 +254,14 @@ class MainViewModel @Inject constructor(
                 val response = profilesAPI.deleteProfile(userId.value!!, id)
                 if (response.isSuccessful) {
                     Log.d("MainViewModel", "Profile deleted successfully")
-                   _profiles.value = _profiles.value.filter { it.id != id }
+                    val profileHomeScreen = response.body()?.let {
+                        ProfileHomeScreen(
+                            id = id,
+                            name = it.name,
+                            color = it.color,
+                            icon = it.icon
+                        )
+                    }
                 //                    fetchAllProfiles() // Refresh profiles list after deleting
                 } else {
                     Log.e("MainViewModel", "Failed to delete profile: ${response.errorBody()?.string()}")
@@ -272,6 +314,48 @@ class MainViewModel @Inject constructor(
 //
 //            // Write updated CSV data to output file
 //            outputFile.writeText(updatedLines.joinToString("\n"))
+//        }
+//    }
+
+    //    fun fetchProfileById(id: Int) {
+//        viewModelScope.launch {
+//            try {
+//                val response = profilesAPI.getProfile(id)
+//                if (response.isSuccessful) {
+//                    _selectedProfile.value = response.body()
+//                    Log.d("MainViewModel", "Profile with ID $id fetched successfully.")
+//                } else {
+//                    Log.e("MainViewModel", "Failed to fetch profile: ${response.errorBody()?.string()}")
+//                }
+//            } catch (e: Exception) {
+//                Log.e("MainViewModel", "Error fetching profile: ${e.message}")
+//            }
+//        }
+//    }
+
+//    fun addProfile(profile: ProfileRequest) {
+//        viewModelScope.launch {
+//            try {
+//                val response = profilesAPI.addProfile(userId.value!!, profile)
+//                if (response.isSuccessful) {
+//                    response.body()?.let { profile ->
+//                        val newProfile = profile
+//                        val newHomeScreenProfile = ProfileHomeScreen(
+//                            id = newProfile.public_id!!,
+//                            name = newProfile.name,
+//                            color = newProfile.color,
+//                            icon = newProfile.icon
+//                        )
+//                        _profiles.value += newHomeScreenProfile
+//                        Log.d("MainViewModel", "Profile added successfully: $newProfile")
+//                    }
+////                    fetchAllProfiles() // Refresh profiles list after adding
+//                } else {
+//                    Log.e("MainViewModel", "Failed to add profile: ${response.errorBody()?.string()}")
+//                }
+//            } catch (e: Exception) {
+//                Log.e("MainViewModel", "Error adding profile: ${e.message}")
+//            }
 //        }
 //    }
 

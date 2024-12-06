@@ -9,7 +9,8 @@ data class Profile(
     @SerializedName("name") val name: String,
     @SerializedName("color") val color: String,
     @SerializedName("icon") val icon: Int,
-    @SerializedName("characteristics") val characteristics: Characteristic? = null
+    @SerializedName("characteristics") val characteristics: Characteristic? = null,
+    @SerializedName("created_at") val created_at: Long? = null
 )
 
 data class ProfileRequest(
@@ -17,19 +18,22 @@ data class ProfileRequest(
     @SerializedName("name") val name: String,
     @SerializedName("color") val color: String,
     @SerializedName("icon") val icon: Int,
-    @SerializedName("characteristics") val characteristics: Characteristic? = null
+    @SerializedName("characteristics") val characteristics: Characteristic? = null,
+    @SerializedName("created_at") val created_at: Long? = null,
+    @SerializedName("base_tack_ids") val base_tack_ids: List<String>? = null
 )
 
-data class AddProfileResponse(
-    @SerializedName("success") val success: Boolean,
-    @SerializedName("profile") val profile: Profile
-)
+//data class AddProfileResponse(
+//    @SerializedName("success") val success: Boolean,
+//    @SerializedName("profile") val profile: Profile
+//)
 
 data class ProfileHomeScreen(
     @SerializedName("id") val id: String,
     @SerializedName("name") val name: String,
     @SerializedName("color") val color: String,
-    @SerializedName("icon") val icon: Int
+    @SerializedName("icon") val icon: Int,
+    @SerializedName("created_at") val created_at: Long? = null,
 )
 
 data class Characteristic(
@@ -41,7 +45,9 @@ data class Characteristic(
     @SerializedName("loudness") val loudness: Double,
     @SerializedName("speechiness") val speechiness: Double,
     @SerializedName("tempo") val tempo: Double,
-    @SerializedName("valence") val valence: Double
+    @SerializedName("valence") val valence: Double,
+    @SerializedName("tempo_normalized") val tempo_normalized: Double,
+    @SerializedName("loudness_normalized") val loudness_normalized: Double,
 )
 
 data class RateRequest(
@@ -67,7 +73,8 @@ data class Playback(
 
 enum class Event {
     NEXT,
-    PREVIOUS
+    PREVIOUS,
+    REPEAT
 }
 
 data class Song(
@@ -101,6 +108,10 @@ data class RecommendationResponse(
     @SerializedName("task_result") val task_result: Batch?
 )
 
+data class SurveyImages(
+    @SerializedName("image_ids") val image_ids: List<Int>
+)
+
 data class Artist(
     @SerializedName("id") val id: String,
     @SerializedName("url") val url: String,
@@ -130,7 +141,7 @@ data class Track(
     @SerializedName("duration_ms") val durationMs: Int,
     @SerializedName("explicit") val explicit: Boolean,
     @SerializedName("popularity") val popularity: Int,
-    @SerializedName("preview_url") val previewUrl: String?,
+    @SerializedName("preview_url") val previewUrl: String,
     @SerializedName("album") val album: Album,
     @SerializedName("artists") val artists: List<Artist>
 )

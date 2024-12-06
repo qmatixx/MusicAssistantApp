@@ -12,8 +12,8 @@ import com.zpi.musicassistant.backend.api.SurveyAPIService
 import com.zpi.musicassistant.datastore.DataStoreManager
 import com.zpi.musicassistant.datastore.PreferencesManager
 import com.zpi.musicassistant.datastore.ProfileCacheManager
-import com.zpi.musicassistant.datastore.SongCacheManager
 import com.zpi.musicassistant.datastore.TriggerCacheManager
+import com.zpi.musicassistant.datastore.TrackCacheManager
 import com.zpi.musicassistant.spotify.api.SpotifyAPI
 import com.zpi.musicassistant.spotify.api.SpotifyAPIService
 import com.zpi.musicassistant.utils.Player
@@ -64,7 +64,7 @@ object NetworkModule {
     fun provideBackendRetrofit(): Retrofit {
         // TODO change for real backend baseUrl once backend is ready
         return Retrofit.Builder()
-            .baseUrl("https://ec7b-217-96-254-152.ngrok-free.app/")
+            .baseUrl("https://8d7e-156-17-147-27.ngrok-free.app/")
             // .baseUrl("https://spotiprofile.duckdns.org/api/")
             // .baseUrl("http://10.0.2.2:5000/api/")
             .addConverterFactory(GsonConverterFactory.create())
@@ -138,8 +138,8 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideSongCacheManager(@ApplicationContext context: Context): SongCacheManager {
-        return SongCacheManager(context)
+    fun provideTrackCacheManager(@ApplicationContext context: Context): TrackCacheManager {
+        return TrackCacheManager(context)
     }
 
     @Provides

@@ -13,6 +13,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
@@ -38,16 +39,19 @@ fun SongsScreen(
 
     val isPlaying by songsViewModel.isPlaying.collectAsState()
     var isRated by remember { mutableStateOf(false) }
-
-    val receivedWearMessage = messageViewModel.receivedMessage.collectAsState()
+    val isLoading by remember { mutableStateOf(false) }
 
     val userId = songsViewModel.userId.collectAsState().value
 
-    val songs by songsViewModel.songs.collectAsState()
+    val receivedWearMessage = messageViewModel.receivedMessage.collectAsState()
+
+    val tracks by songsViewModel.tracks.collectAsState()
     val currentIndex by songsViewModel.currentIndex.collectAsState()
 
+    val profile by songsViewModel.currentProfile.collectAsState()
+
     // Reset rating when a new song starts playing
-    LaunchedEffect(key1 = songs, key2 =  currentIndex) {
+    LaunchedEffect(key1 = tracks, key2 =  currentIndex) {
         selectedRating = 0
         isRated = false
     }
@@ -55,22 +59,20 @@ fun SongsScreen(
     LaunchedEffect(Unit) {
         songsViewModel.getNextSongs()
     }
-    // TODO REMOVE THIS IMMEDIATELY WHEN REFACTORING CODE
-    // TODO THIS KIND OF LOGIC SHOULDN'T BE HERE, MOVE IT TO SOME VIEWMODEL
-    // TODO maybe merge songsViewModel and messageViewModel into one
+
     fun handleReceivedMessage(message: String) {
         when (message) {
             "play", "pause" -> {
                 songsViewModel.playPause()
-                messageViewModel.sendPlayPause(songs[currentIndex], isPlaying)
+                messageViewModel.sendPlayPause(tracks[currentIndex], isPlaying)
             }
             "previous" -> {
                 songsViewModel.playPreviousSong()
-                messageViewModel.sendPlayPause(songs[currentIndex], isPlaying)
+                messageViewModel.sendPlayPause(tracks[currentIndex], isPlaying)
             }
             "next" -> {
                 songsViewModel.playNextSong()
-                messageViewModel.sendPlayPause(songs[currentIndex], isPlaying)
+                messageViewModel.sendPlayPause(tracks[currentIndex], isPlaying)
             }
         }
     }
@@ -82,7 +84,7 @@ fun SongsScreen(
     }
 
     Scaffold(
-        topBar = { SongsTopBar(navController = navController) }
+        topBar = { profile?.let { SongsTopBar(navController = navController, it.name) } }
     ) { paddingValues ->
         Column(
             modifier = modifier
@@ -91,9 +93,9 @@ fun SongsScreen(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            if (songs.isNotEmpty() && currentIndex in songs.indices) {
+            if (tracks.isNotEmpty() && currentIndex in tracks.indices) {
                 AsyncImage(
-                    model = songs[currentIndex].album_cover,
+                    model = tracks[currentIndex].album.images[0].url,
                     contentDescription = "Song Image",
                     modifier = Modifier
                         .fillMaxWidth(0.7f)
@@ -104,11 +106,11 @@ fun SongsScreen(
                 Spacer(modifier = Modifier.height(screenHeight * 0.02f))
 
                 Text(
-                    text = songs[currentIndex].title ?: "Title",
+                    text = tracks[currentIndex].name,
                     style = MaterialTheme.typography.bodyMedium.copy(fontSize = 16.sp)
                 )
                 Text(
-                    text = songs[currentIndex].artists ?: "Artist",
+                    text = tracks[currentIndex].artists.joinToString(", ") { it.name },
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp)
                 )
             }
@@ -128,9 +130,9 @@ fun SongsScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 IconButton(
-                    onClick = {
+                    onClick = { 
                         songsViewModel.playPreviousSong()
-                        messageViewModel.sendPlayPause(songs[currentIndex], isPlaying)
+                        messageViewModel.sendPlayPause(tracks[currentIndex], isPlaying)
                     }
                 ) {
                     Icon(
@@ -142,23 +144,29 @@ fun SongsScreen(
                 IconButton(
                     onClick = {
                         songsViewModel.playPause()
-                        messageViewModel.sendPlayPause(songs[currentIndex], isPlaying)
+                        messageViewModel.sendPlayPause(tracks[currentIndex], isPlaying)
                     },
-                    modifier = Modifier.size(60.dp)
+                    modifier = Modifier.size(60.dp),
+                    enabled = !isLoading
                 ) {
-                    Icon(
-                        painter = painterResource(
-                            if (!isPlaying) R.drawable.play_circle else R.drawable.pause_circle
-                        ),
-                        contentDescription = if (isPlaying) "Pause" else "Play",
-                        modifier = Modifier.size(60.dp)
-                    )
+                    if (isLoading) {
+                        CircularProgressIndicator()
+                    }
+                    else {
+                        Icon(
+                            painter = painterResource(
+                                if (isPlaying) R.drawable.play_circle else R.drawable.pause_circle
+                            ),
+                            contentDescription = if (isPlaying) "Pause" else "Play",
+                            modifier = Modifier.size(60.dp)
+                        )
+                    }
                 }
 
                 IconButton(
-                    onClick = {
-                        songsViewModel.playNextSong()
-                        messageViewModel.sendPlayPause(songs[currentIndex], isPlaying)
+                    onClick = { 
+                        songsViewModel.playNextSong() 
+                        messageViewModel.sendPlayPause(tracks[currentIndex], isPlaying)
                     }
                 ) {
                     Icon(
@@ -240,7 +248,10 @@ fun SongsScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SongsTopBar(navController: NavHostController) {
+fun SongsTopBar(
+    navController: NavHostController,
+    title: String
+) {
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
 
     TopAppBar(
@@ -260,7 +271,14 @@ fun SongsTopBar(navController: NavHostController) {
                 )
             }
         },
-        title = { },
+        title = {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center
+            )
+        },
         modifier = Modifier.padding(end = screenWidth * 0.02f)
     )
 }

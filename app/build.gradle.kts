@@ -107,12 +107,12 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
     implementation(libs.compose.colorpicker)
-    implementation(libs.play.services.wearable)
     implementation(libs.androidx.datastore.preferences.v100)
     implementation(libs.androidx.datastore)
     implementation(libs.protobuf.javalite)
     implementation(libs.protobuf.kotlin.lite)
     implementation(libs.androidx.security.crypto)
+    implementation(libs.play.services.wearable)
 }
 
 protobuf {
