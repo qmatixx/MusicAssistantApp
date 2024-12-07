@@ -337,13 +337,13 @@ fun ConfigurationForm(
                         Icon(
                             painter = painterResource(id = R.drawable.ic_warning),
                             contentDescription = "Warning icon",
-                            tint = MaterialTheme.colorScheme.onError
+                            tint = MaterialTheme.colorScheme.error
                         )
                         Text(
                             text = stringResource(R.string.alert_dialog_title_disable_survey),
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onError
+                                color = MaterialTheme.colorScheme.error
                             )
                         )
                         Spacer(modifier = Modifier.height(10.dp))

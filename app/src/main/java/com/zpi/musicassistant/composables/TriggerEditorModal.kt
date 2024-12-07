@@ -49,6 +49,10 @@ fun TriggerEditorModal(
         mutableStateOf(initialTrigger?.threshold?.toInt()?.toString() ?: "")
     }
 
+    var thresholdError by remember { mutableStateOf(false) }
+    var dataTypeError by remember { mutableStateOf(false) }
+    var comparisonTypeError by remember { mutableStateOf(false) }
+
     Dialog(onDismissRequest = { onDialogDismiss() }) {
         Surface(shape = RoundedCornerShape(10.dp)) {
             Column(
@@ -74,6 +78,7 @@ fun TriggerEditorModal(
                     )
                 )
                 TriggerEditorDropdown(
+                    isError = dataTypeError,
                     selectedItem = dataType,
                     onItemSelected = { dataType = it },
                     items = listOf("Heart Rate", "Steps", "Calories")
@@ -90,6 +95,7 @@ fun TriggerEditorModal(
                             )
                         )
                         TriggerEditorDropdown(
+                            isError = comparisonTypeError,
                             selectedItem = comparisonType,
                             onItemSelected = { comparisonType = it },
                             items = listOf(">=", ">", "<", "<=")
@@ -118,14 +124,27 @@ fun TriggerEditorModal(
                                     }
                                 }
                             },
-                            modifier = Modifier.fillMaxWidth(),
+                            isError = thresholdError,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            singleLine = true
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }
 
                 Spacer(modifier = Modifier.height(20.dp))
+                if (dataTypeError || comparisonTypeError || thresholdError) {
+                    Text(
+                        text = "Fill all the fields to save a trigger",
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier
+                            .align(Alignment.CenterHorizontally)
+                            .padding(bottom = 5.dp)
+                    )
+                }
                 // Cancel and Save buttons
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -148,9 +167,16 @@ fun TriggerEditorModal(
                     TextButton(
                         modifier = Modifier.padding(10.dp),
                         onClick = {
-                            val thresholdValue = threshold.toDouble()
-                            onTriggerSelected(dataType, comparisonType, thresholdValue)
-                            onDialogDismiss()
+                            // Validate input
+                            dataTypeError = dataType.isEmpty()
+                            comparisonTypeError = comparisonType.isEmpty()
+                            thresholdError = threshold.isEmpty()
+
+                            if (!dataTypeError && !comparisonTypeError && !thresholdError) {
+                                val thresholdValue = threshold.toDouble()
+                                onTriggerSelected(dataType, comparisonType, thresholdValue)
+                                onDialogDismiss()
+                            }
                         }
                     ) {
                         Text(
@@ -170,6 +196,7 @@ fun TriggerEditorModal(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TriggerEditorDropdown(
+    isError: Boolean,
     selectedItem: String,
     onItemSelected: (String) -> Unit,
     items: List<String>
@@ -197,6 +224,7 @@ private fun TriggerEditorDropdown(
                     )
                 }
             },
+            isError = isError,
             modifier = Modifier.menuAnchor(type = MenuAnchorType.PrimaryNotEditable)
         )
         ExposedDropdownMenu(
