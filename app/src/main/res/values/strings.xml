@@ -43,4 +43,5 @@
     <string name="songs_screen_rating_button">Rate</string>
     <string name="songs_screen_rating_thanks">Thank you for rating!</string>
     <string name="track_details_screen_title">Track details</string>
+    <string name="text_save">Save</string>
 </resources>
