@@ -1,6 +1,7 @@
 package com.zpi.musicassistant.screens
 
 import android.util.Log
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,18 +22,28 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.zpi.musicassistant.MainViewModel
 import com.zpi.musicassistant.R
+import com.zpi.musicassistant.Trigger
 import com.zpi.musicassistant.composables.DividerWithText
 import com.zpi.musicassistant.composables.TopScreenBar
+import com.zpi.musicassistant.composables.TriggerEditorModal
+import com.zpi.musicassistant.data.TriggerSettings
+import com.zpi.musicassistant.data.TriggerUserData
+import com.zpi.musicassistant.data.WearProfile
 import com.zpi.musicassistant.viewmodels.SurveyViewModel
 import com.zpi.musicassistant.navigation.SurveyScreen
+import com.zpi.musicassistant.viewmodels.TriggersViewModel
 
 @Composable
 fun ProfileDetailsScreen(
@@ -40,11 +51,24 @@ fun ProfileDetailsScreen(
     navController: NavHostController,
     viewModel: MainViewModel,
     profileId: String,
-    surveyViewModel: SurveyViewModel
+    surveyViewModel: SurveyViewModel,
+    triggersViewModel: TriggersViewModel,
 ) {
     val profiles by viewModel.profiles.collectAsState()
     val profile = profiles.find { it.id == profileId }
     val profileData by surveyViewModel.profileData.collectAsState()
+
+    val triggers = triggersViewModel.triggerSettings.collectAsState()
+    val currentTrigger = triggers.value.find { it.assignedProfile.id == profileId }
+    val currentTriggerUserData = currentTrigger?.let {
+        TriggerUserData(
+            dataType = it.dataType,
+            threshold = it.threshold,
+            comparisonType = it.comparisonType
+        )
+    } ?: TriggerUserData()
+    var showTriggerDialog by remember { mutableStateOf(false) }
+
 
     val icons = listOf(
         R.drawable.ic_bar, R.drawable.ic_bedtime, R.drawable.ic_bike, R.drawable.ic_book,
@@ -102,7 +126,11 @@ fun ProfileDetailsScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(10.dp),
+                    .padding(10.dp)
+                    .clickable {
+                        surveyViewModel.updateFromAddProfileScreen(false)
+                        navController.navigate(SurveyScreen)
+                    },
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -112,21 +140,94 @@ fun ProfileDetailsScreen(
                     )
                 )
                 Spacer(modifier = Modifier.weight(1f))
-                IconButton(
-                    onClick = {
-                        surveyViewModel.updateFromAddProfileScreen(false)
-                        navController.navigate(SurveyScreen)
+                Icon(
+                    painter = painterResource(R.drawable.ic_arrow_right),
+                    contentDescription = "Arrow right icon",
+                    modifier = Modifier.size(35.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+            // Trigger add card
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(10.dp)
+                    .clickable { showTriggerDialog = true },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if(currentTrigger != null) {
+                        stringResource(R.string.text_edit_trigger_wearable)
+                    } else {
+                        stringResource(R.string.text_add_trigger_wearable)
                     },
-                    modifier = Modifier.size(30.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.KeyboardArrowRight,
-                        contentDescription = "Arrow right"
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontWeight = FontWeight.Bold
                     )
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                Icon(
+                    painter = painterResource(R.drawable.ic_arrow_right),
+                    contentDescription = "Arrow right icon",
+                    modifier = Modifier.size(35.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+            if (showTriggerDialog) {
+                TriggerEditorModal(
+                    titleLabel = if(currentTrigger != null) {
+                        stringResource(R.string.text_edit_trigger_wearable)
+                    } else {
+                        stringResource(R.string.text_add_trigger_wearable)
+                    },
+                    initialTrigger = currentTriggerUserData,
+                    onTriggerSaved = { newTriggerUserData ->
+                        if (currentTrigger != null) {
+                            val updatedTrigger = currentTrigger.copy(
+                                dataType = newTriggerUserData.dataType,
+                                threshold = newTriggerUserData.threshold!!,
+                                comparisonType = newTriggerUserData.comparisonType
+                            )
+                            triggersViewModel.updateTrigger(updatedTrigger)
+                        } else {
+                            val newTrigger = TriggerSettings(
+                                id = profileId,
+                                dataType = newTriggerUserData.dataType,
+                                threshold = newTriggerUserData.threshold!!,
+                                comparisonType = newTriggerUserData.comparisonType,
+                                priorityLevel = triggers.value.size + 1,
+                                assignedProfile = WearProfile(
+                                    id = profileId,
+                                    name = profileData.name
+                                )
+                            )
+                            triggersViewModel.addTrigger(newTrigger)
+                        }
+                    },
+                    onDialogDismiss = { showTriggerDialog = false }
+                )
+            }
+
+            Spacer(modifier = Modifier.weight(1f))
+            // Delete trigger button
+            if (currentTrigger != null) {
+                Button(
+                    modifier = Modifier
+                        .fillMaxWidth(0.5f)
+                        .align(Alignment.CenterHorizontally)
+                        .padding(bottom = 15.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.onError,
+                        contentColor = MaterialTheme.colorScheme.error
+                    ),
+                    onClick = {
+                        triggersViewModel.deleteTrigger(currentTrigger)
+                    }
+                ) {
+                    Text(text = "Delete trigger")
                 }
             }
-            Spacer(modifier = Modifier.weight(1f))
-            // Delete button
+            // Delete profile button
             Button(
                 modifier = Modifier
                     .fillMaxWidth(0.5f)

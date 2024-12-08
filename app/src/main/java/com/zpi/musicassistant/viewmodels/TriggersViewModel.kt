@@ -1,5 +1,6 @@
 package com.zpi.musicassistant.viewmodels
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zpi.musicassistant.data.TriggerSettings
@@ -45,18 +46,26 @@ class TriggersViewModel @Inject constructor(
     fun updateTrigger(trigger: TriggerSettings) {
         viewModelScope.launch {
             val currentTriggers = _triggerSettings.value.toMutableList()
-            currentTriggers.map {
+            val updatedTriggers = currentTriggers.map {
                 if (it.id == trigger.id) trigger else it
             }
-            triggerCacheManager.updateTriggerCache(currentTriggers)
+            triggerCacheManager.updateTriggerCache(updatedTriggers)
         }
     }
 
     fun deleteTrigger(trigger: TriggerSettings) {
         viewModelScope.launch {
             val currentTriggers = _triggerSettings.value.toMutableList()
-            currentTriggers.filter { it.id != trigger.id }
-            triggerCacheManager.updateTriggerCache(currentTriggers)
+//            Log.d("TriggersViewModel", "Triggers before delete: $currentTriggers")
+            val updatedTriggers = currentTriggers.filter { it.id != trigger.id }
+            // Reassign priority levels to ensure they remain sequential
+            val reindexTriggers = updatedTriggers
+                .sortedBy { it.priorityLevel }
+                .mapIndexed { index, trigger ->
+                    trigger.copy(priorityLevel = index + 1)
+                }
+//            Log.d("TriggersViewModel", "Triggers after delete: $reindexTriggers")
+            triggerCacheManager.updateTriggerCache(reindexTriggers)
         }
     }
 }
