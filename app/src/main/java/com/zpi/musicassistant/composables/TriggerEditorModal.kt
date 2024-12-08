@@ -34,19 +34,19 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.zpi.musicassistant.R
-import com.zpi.musicassistant.data.TriggerSettings
+import com.zpi.musicassistant.data.TriggerUserData
 
 @Composable
 fun TriggerEditorModal(
     titleLabel: String,
-    initialTrigger: TriggerSettings?,
-    onTriggerSelected: (String, String, Double) -> Unit,
+    initialTrigger: TriggerUserData,
+    onTriggerSaved: (TriggerUserData) -> Unit,
     onDialogDismiss: () -> Unit,
 ) {
-    var dataType by remember { mutableStateOf(initialTrigger?.dataType ?: "") }
-    var comparisonType by remember { mutableStateOf(initialTrigger?.comparisonType ?: "") }
+    var dataType by remember { mutableStateOf(initialTrigger.dataType) }
+    var comparisonType by remember { mutableStateOf(initialTrigger.comparisonType) }
     var threshold by remember {
-        mutableStateOf(initialTrigger?.threshold?.toInt()?.toString() ?: "")
+        mutableStateOf(initialTrigger.threshold?.toInt()?.toString() ?: "")
     }
 
     var thresholdError by remember { mutableStateOf(false) }
@@ -173,8 +173,12 @@ fun TriggerEditorModal(
                             thresholdError = threshold.isEmpty()
 
                             if (!dataTypeError && !comparisonTypeError && !thresholdError) {
-                                val thresholdValue = threshold.toDouble()
-                                onTriggerSelected(dataType, comparisonType, thresholdValue)
+                                val triggerUserData = TriggerUserData(
+                                    dataType = dataType,
+                                    threshold = threshold.toDouble(),
+                                    comparisonType = comparisonType
+                                )
+                                onTriggerSaved(triggerUserData)
                                 onDialogDismiss()
                             }
                         }

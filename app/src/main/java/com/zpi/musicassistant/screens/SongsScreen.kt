@@ -268,7 +268,8 @@ fun SongsTopBar(
             IconButton(onClick = { navController.navigate(TrackDetailsScreen) }) {
                 Icon(
                     painter = painterResource(R.drawable.info),
-                    contentDescription = "Track Details"
+                    contentDescription = "Track Details",
+                    modifier = Modifier.size(30.dp)
                 )
             }
         },

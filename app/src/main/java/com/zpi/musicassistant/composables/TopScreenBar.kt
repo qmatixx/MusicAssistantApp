@@ -1,6 +1,5 @@
 package com.zpi.musicassistant.composables
 
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -41,8 +40,7 @@ fun TopScreenBar(
                 onClick = {
                     navController.popBackStack()
                     action()
-                          },
-                modifier = Modifier.size(50.dp)
+                },
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,

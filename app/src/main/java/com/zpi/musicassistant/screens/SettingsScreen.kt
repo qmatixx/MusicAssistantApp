@@ -17,7 +17,6 @@ import androidx.navigation.NavHostController
 import com.zpi.musicassistant.MainActivity
 import com.zpi.musicassistant.R
 import com.zpi.musicassistant.composables.TopScreenBar
-import com.zpi.musicassistant.composables.TriggerEditorModal
 import com.zpi.musicassistant.settings.SettingsViewModel
 
 @Composable
@@ -46,22 +45,6 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.SpaceBetween,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            var dupa by remember { mutableStateOf(false) }
-            Button(
-                onClick = { dupa = !dupa }
-            ) {
-                Text(text = "dupa")
-            }
-            if (dupa) {
-                TriggerEditorModal(
-                    titleLabel = "Add a Trigger",
-                    initialTrigger = null,
-                    onTriggerSelected = { dataType, comparisonType, threshold, ->
-                        Log.d("MyTag", "Trigger selected: $dataType, $comparisonType, $threshold")
-                    },
-                    onDialogDismiss = { dupa = false }
-                )
-            }
             Spacer(modifier = Modifier.weight(1f))
 
             Button(
