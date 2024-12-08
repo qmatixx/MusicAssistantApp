@@ -259,7 +259,8 @@ fun SongsTopBar(
             IconButton(onClick = { navController.popBackStack() }) {
                 Icon(
                     painter = painterResource(R.drawable.arrow_down),
-                    contentDescription = "Back to Home"
+                    contentDescription = "Back to Home",
+                    modifier = Modifier.size(35.dp)
                 )
             }
         },
