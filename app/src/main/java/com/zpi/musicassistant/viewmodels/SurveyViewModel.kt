@@ -13,8 +13,12 @@ import com.zpi.musicassistant.backend.api.ProfilesAPI
 import com.zpi.musicassistant.backend.api.SurveyAPI
 import com.zpi.musicassistant.backend.api.SurveyImages
 import com.zpi.musicassistant.backend.api.SurveyTracks
+import com.zpi.musicassistant.data.TriggerSettings
+import com.zpi.musicassistant.data.TriggerUserData
+import com.zpi.musicassistant.data.WearProfile
 import com.zpi.musicassistant.datastore.DataStoreManager
 import com.zpi.musicassistant.datastore.ProfileCacheManager
+import com.zpi.musicassistant.datastore.TriggerCacheManager
 import com.zpi.musicassistant.datastore.toDomain
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,13 +34,18 @@ class SurveyViewModel @Inject constructor(
     private val surveyAPI: SurveyAPI,
     private val profilesAPI: ProfilesAPI,
     private val dataStoreManager: DataStoreManager,
-    private val profileCacheManager: ProfileCacheManager
+    private val profileCacheManager: ProfileCacheManager,
+    private val triggerCacheManager: TriggerCacheManager
 ) : ViewModel() {
 
     private val _profileData = MutableStateFlow(ProfileData())
     val profileData: StateFlow<ProfileData> = _profileData
 
-    private val userId: StateFlow<String?> = dataStoreManager.userId.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    private val userId: StateFlow<String?> = dataStoreManager.userId.stateIn(
+        viewModelScope,
+        SharingStarted.Eagerly,
+        null
+    )
 
     private val _profiles = MutableStateFlow<List<ProfileHomeScreen>>(emptyList())
     val profiles: StateFlow<List<ProfileHomeScreen>> = _profiles
@@ -49,9 +58,18 @@ class SurveyViewModel @Inject constructor(
 
     private var tracksIds = MutableStateFlow<SurveyTracks?>(null)
 
+    private val _triggers = MutableStateFlow<List<TriggerSettings>>(emptyList())
+
+    private val _triggerData = MutableStateFlow(TriggerUserData())
+    val triggerData: StateFlow<TriggerUserData> = _triggerData
+
+    private val _isTriggerAdded = MutableStateFlow(false)
+    val isTriggerAdded: StateFlow<Boolean> = _isTriggerAdded
+
     init {
         Log.d("SurveyViewModel", "SurveyViewModel initialized.")
         loadCachedData()
+        observeTriggerCacheChanges()
     }
 
     private fun loadCachedData() {
@@ -64,6 +82,15 @@ class SurveyViewModel @Inject constructor(
                     "SurveyViewModel",
                     "Cached data loaded: ${_profiles.value}"
                 )
+            }
+        }
+    }
+
+    // Observe changes in the trigger cache and update view model's stateflow accordingly
+    private fun observeTriggerCacheChanges() {
+        viewModelScope.launch {
+            triggerCacheManager.triggerCache.collect { cache ->
+                _triggers.value = cache.toDomain()
             }
         }
     }
@@ -98,6 +125,14 @@ class SurveyViewModel @Inject constructor(
 
     fun updateTrigger(trigger: Int) {
         _profileData.update { it.copy(trigger = trigger) }
+    }
+
+    fun updateTriggerUserData(triggerUserData: TriggerUserData) {
+        _triggerData.value = triggerUserData
+    }
+
+    fun updateTriggerAdded(isTriggerAdded: Boolean) {
+        _isTriggerAdded.value = isTriggerAdded
     }
 
     fun updateSurveyEnabled(isEnabled: Boolean) {
@@ -174,15 +209,36 @@ class SurveyViewModel @Inject constructor(
                 val response = profilesAPI.addProfile(userId.value!!, request)
                 if (response.isSuccessful) {
                     Log.d("SurveyViewModel", "Creating profile successful: ${response.body()}")
-                    _profiles.value += ProfileHomeScreen(
+                    val responseProfile = ProfileHomeScreen(
                         id = response.body()?.public_id!!,
                         name = response.body()!!.name,
                         color = response.body()!!.color,
                         icon = response.body()!!.icon,
                         created_at = response.body()?.created_at
                     )
+                    _profiles.value += responseProfile
                     Log.d("SurveyViewModel", "Attempting to save cached data...")
-                    profileCacheManager.updateCacheWithoutCurrent(_profiles.value)
+                    profileCacheManager.updateCacheWithoutCurrent(
+                        _profiles.value
+                    )
+
+                    // Create a new trigger based on user input
+                    // and backend response with profile data
+                    if (_isTriggerAdded.value) {
+                        val newTrigger = TriggerSettings(
+                            id = responseProfile.id, // Use the profile's id as the trigger ID
+                            dataType = _triggerData.value.dataType,
+                            threshold = _triggerData.value.threshold!!,
+                            comparisonType = _triggerData.value.comparisonType,
+                            priorityLevel = _triggers.value.size + 1, // Assign lowest priority lvl
+                            assignedProfile = WearProfile(
+                                id = responseProfile.id,
+                                name = responseProfile.name
+                            )
+                        )
+                        triggerCacheManager.addTrigger(newTrigger)
+                    }
+
                     _isProfileCreated.value = true
                 }
                 else {
@@ -192,6 +248,11 @@ class SurveyViewModel @Inject constructor(
             } catch (e: Exception) {
                 Log.e("SurveyViewModel", "Error while creating profile: ${e.message}")
                 _isProfileCreated.value = false
+            } finally {
+                // Reset the flag value for the next trigger creation
+                _isTriggerAdded.value = false
+                // Reset the trigger data (user input) for the next trigger creation
+                _triggerData.value = TriggerUserData()
             }
         }
     }

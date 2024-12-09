@@ -13,7 +13,9 @@ data class PlayerState (
 enum class TriggerDataType(val key: String, val dataType: DataType<*, *>) {
     HEART_RATE_BPM("HEART_RATE_BPM", DataType.HEART_RATE_BPM),
     RUNNING("RUNNING", DataType.RUNNING_STEPS),
-    WALKING("WALKING", DataType.STEPS);
+    WALKING("WALKING", DataType.STEPS),
+    SPEED("SPEED", DataType.SPEED);
+
 
     companion object {
         fun mapToDataType(key: String): DataType<*, *>? {
@@ -26,8 +28,9 @@ data class Trigger (
     val dataType: String,
     val threshold: Double,
     val comparisonType: ComparisonType,
-    val priorityLevel: Int // Lower values are higher priority
-): Comparable<Trigger> {
+    val priorityLevel: Int, // Lower values are higher priority
+    val assignedProfileId: Int
+) {
     fun getDataType(): DataType<*,*>? {
         return TriggerDataType.mapToDataType(dataType)
     }
@@ -50,31 +53,23 @@ data class Trigger (
             else -> null
         }
     }
-
-    // Trigger with lower importance number is higher
-    override fun compareTo(other: Trigger): Int {
-        return when {
-            priorityLevel > other.priorityLevel -> -1
-            priorityLevel < other.priorityLevel -> 1
-            else -> 0
-        }
-    }
 }
 
 data class TriggerEvent(
     val trigger: Trigger,
     val eventValue: Double,
-    val timestamp: Long
-): Comparable<TriggerEvent> {
-    // Compare firstly by trigger, if they are equal, compare by timestamp
-    // TriggerEvent which occurred earlier (with lower timestamp) is higher
-    override fun compareTo(other: TriggerEvent): Int {
-        val compareTrigger = trigger.compareTo(other.trigger)
-        if (compareTrigger != 0) return compareTrigger
-        return when {
-            timestamp > other.timestamp -> -1
-            timestamp < other.timestamp -> 1
-            else -> 0
+    var timestamp: Long,
+    var display: Boolean
+) {
+    override fun toString(): String {
+        val comparisonString = when(trigger.comparisonType) {
+            ComparisonType.GREATER_THAN_OR_EQUAL -> ">="
+            ComparisonType.GREATER_THAN -> ">"
+            ComparisonType.LESS_THAN -> "<"
+            ComparisonType.LESS_THAN_OR_EQUAL -> "<="
+            else -> ""
         }
+        return "TriggerEvent(${trigger.dataType} of value $eventValue $comparisonString " +
+                "${trigger.threshold}, timestamp=$timestamp, display=$display)"
     }
 }

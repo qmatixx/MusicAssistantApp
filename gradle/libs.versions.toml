@@ -37,6 +37,7 @@ composeMaterial = "1.2.1"
 composeFoundation = "1.2.1"
 truth = "1.1.3"
 uiTestManifest = "1.1.0-alpha04"
+composeFoundationAndroid = "1.6.7"
 wearToolingPreview = "1.0.0"
 coreSplashscreen = "1.0.1"
 concurrentFuturesKtx = "1.2.0"
@@ -48,6 +49,7 @@ guavaAndroid = "33.3.1-android"
 accompanistPermissions = "0.36.0"
 protobuf = "0.9.4"
 hilt-android-testing = "2.44"
+composeRuntime = "1.6.7"
 
 [libraries]
 androidx-core = { module = "androidx.test:core", version.ref = "core" }
@@ -106,6 +108,8 @@ runner = { module = "androidx.test:runner", version.ref = "runner" }
 test-core-ktx = { module = "androidx.test:core-ktx", version.ref = "coreKtxVersion" }
 truth = { module = "com.google.truth:truth", version.ref = "truth" }
 ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest", version.ref = "uiTestManifest" }
+androidx-compose-foundation-android = { group = "androidx.compose.foundation", name = "foundation", version.ref = "composeFoundationAndroid" }
+androidx-compose-runtime = { group = "androidx.compose.runtime", name = "runtime", version.ref = "composeRuntime" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

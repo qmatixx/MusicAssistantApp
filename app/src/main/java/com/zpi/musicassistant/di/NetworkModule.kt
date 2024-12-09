@@ -12,6 +12,7 @@ import com.zpi.musicassistant.backend.api.SurveyAPIService
 import com.zpi.musicassistant.datastore.DataStoreManager
 import com.zpi.musicassistant.datastore.PreferencesManager
 import com.zpi.musicassistant.datastore.ProfileCacheManager
+import com.zpi.musicassistant.datastore.TriggerCacheManager
 import com.zpi.musicassistant.datastore.TrackCacheManager
 import com.zpi.musicassistant.interfaces.IDataStoreManager
 import com.zpi.musicassistant.interfaces.IPreferencesManager
@@ -165,6 +166,12 @@ object NetworkModule {
 //    fun provideIPreferencesManager(@ApplicationContext context: Context): IPreferencesManager {
 //        return PreferencesManager(context)
 //    }
+
+    @Provides
+    @Singleton
+    fun provideTriggerCacheManager(@ApplicationContext context: Context): TriggerCacheManager {
+        return TriggerCacheManager(context)
+    }
 
     @Provides
     @Singleton

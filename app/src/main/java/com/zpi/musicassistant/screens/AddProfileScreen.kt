@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
@@ -49,6 +50,8 @@ import com.zpi.musicassistant.composables.ColorPickerModal
 import com.zpi.musicassistant.composables.DividerWithText
 import com.zpi.musicassistant.composables.IconPickerModal
 import com.zpi.musicassistant.composables.TopScreenBar
+import com.zpi.musicassistant.composables.TriggerEditorModal
+import com.zpi.musicassistant.data.TriggerUserData
 import com.zpi.musicassistant.navigation.HomeScreen
 import com.zpi.musicassistant.navigation.SurveyScreen
 import com.zpi.musicassistant.viewmodels.SurveyViewModel
@@ -63,6 +66,8 @@ fun AddProfileScreen(
 ) {
 
     val profileData by surveyViewModel.profileData.collectAsState()
+    val triggerData by surveyViewModel.triggerData.collectAsState()
+    val isTriggerAdded by surveyViewModel.isTriggerAdded.collectAsState()
 
     //TODO take max profile name length from backend
     val maxNameLength = 30
@@ -120,8 +125,12 @@ fun AddProfileScreen(
                     .padding(horizontal = 10.dp),
                 initialSurveySwitch = profileData.isSurveyEnabled,
                 onSurveySwitchChange = { surveyViewModel.updateSurveyEnabled(it) },
-                initialTriggerSwitch = profileData.isTriggerEnabled,
-                onTriggerSwitchChange = { surveyViewModel.updateTriggerEnabled(it) }
+                isTriggerAdded = isTriggerAdded,
+                onTriggerAdded = { triggerUserData ->
+                    surveyViewModel.updateTriggerAdded(true)
+                    surveyViewModel.updateTriggerUserData(triggerUserData)
+                },
+                currentTriggerUserData = triggerData
             )
             Spacer(modifier = Modifier.weight(1f))
             Button(
@@ -266,11 +275,12 @@ fun ConfigurationForm(
     modifier: Modifier,
     initialSurveySwitch: Boolean,
     onSurveySwitchChange: (Boolean) -> Unit,
-    initialTriggerSwitch: Boolean,
-    onTriggerSwitchChange: (Boolean) -> Unit
+    isTriggerAdded: Boolean,
+    onTriggerAdded: (TriggerUserData) -> Unit,
+    currentTriggerUserData: TriggerUserData
 ) {
     var surveyChecked by remember { mutableStateOf(initialSurveySwitch) }
-    var triggerChecked by remember { mutableStateOf(initialTriggerSwitch) }
+    var showTriggerDialog by remember { mutableStateOf(false) }
     var showAlertDialog by remember { mutableStateOf(false) }
 
     Column(modifier = modifier) {
@@ -302,11 +312,12 @@ fun ConfigurationForm(
                 }
             )
         }
-        // Trigger switch
+        // Trigger add card
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 10.dp),
+                .padding(vertical = 10.dp)
+                .clickable { showTriggerDialog = true },
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
@@ -316,12 +327,29 @@ fun ConfigurationForm(
                 )
             )
             Spacer(modifier = Modifier.weight(1f))
-            Switch(
-                checked = triggerChecked,
-                onCheckedChange = {
-                    triggerChecked = it
-                    onTriggerSwitchChange(it)
-                }
+            if (isTriggerAdded) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_check_circle),
+                    contentDescription = "Check circle icon",
+                    modifier = Modifier.size(30.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            } else {
+                Icon(
+                    painter = painterResource(R.drawable.ic_arrow_right),
+                    contentDescription = "Arrow right icon",
+                    modifier = Modifier.size(35.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+
+        if (showTriggerDialog) {
+            TriggerEditorModal(
+                titleLabel = stringResource(R.string.text_add_trigger_wearable),
+                initialTrigger = currentTriggerUserData,
+                onTriggerSaved = { onTriggerAdded(it) },
+                onDialogDismiss = { showTriggerDialog = false }
             )
         }
 
@@ -337,13 +365,13 @@ fun ConfigurationForm(
                         Icon(
                             painter = painterResource(id = R.drawable.ic_warning),
                             contentDescription = "Warning icon",
-                            tint = MaterialTheme.colorScheme.onError
+                            tint = MaterialTheme.colorScheme.error
                         )
                         Text(
                             text = stringResource(R.string.alert_dialog_title_disable_survey),
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onError
+                                color = MaterialTheme.colorScheme.error
                             )
                         )
                         Spacer(modifier = Modifier.height(10.dp))

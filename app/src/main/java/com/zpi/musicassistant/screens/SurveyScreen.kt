@@ -55,6 +55,7 @@ fun SurveyScreen(
     VerticalPager(
         state = pagerState,
         modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 10.dp),
         userScrollEnabled = false
     ) { page ->
         when (page) {

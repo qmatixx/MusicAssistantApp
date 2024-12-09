@@ -282,13 +282,15 @@ fun UpperNavSortBar(
                     IconButton(onClick = { navController.navigate(AddProfileScreen) }) {
                         Icon(
                             imageVector = Icons.Default.Add,
-                            contentDescription = "Add Profile"
+                            contentDescription = "Add Profile",
+                            modifier = Modifier.size(30.dp)
                         )
                     }
                     IconButton(onClick = { navController.navigate(SettingsScreen) }) {
                         Icon(
                             imageVector = Icons.Default.Settings,
-                            contentDescription = "Settings"
+                            contentDescription = "Settings",
+                            modifier = Modifier.size(30.dp)
                         )
                     }
                 }

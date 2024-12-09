@@ -21,6 +21,7 @@ import com.zpi.musicassistant.ui.theme.MusicAssistantTheme
 import com.zpi.musicassistant.utils.Player
 import com.zpi.musicassistant.viewmodels.SongsViewModel
 import com.zpi.musicassistant.viewmodels.MessageViewModel
+import com.zpi.musicassistant.viewmodels.TriggersViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import kotlin.system.exitProcess
@@ -32,6 +33,7 @@ class MainActivity : ComponentActivity() {
     private val songsViewModel: SongsViewModel by viewModels()
     private val settingsViewModel: SettingsViewModel by viewModels()
     private val messageViewModel: MessageViewModel by viewModels()
+    private val triggersViewModel: TriggersViewModel by viewModels()
     private lateinit var player: Player
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -58,7 +60,8 @@ class MainActivity : ComponentActivity() {
                         mainViewModel = mainViewModel,
                         songsViewModel = songsViewModel,
                         settingsViewModel = settingsViewModel,
-                        messageViewModel = messageViewModel
+                        messageViewModel = messageViewModel,
+                        triggersViewModel = triggersViewModel,
                     )
                 }
             }
