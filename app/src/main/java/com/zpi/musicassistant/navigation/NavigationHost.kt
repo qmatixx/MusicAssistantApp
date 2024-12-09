@@ -106,7 +106,7 @@ fun NavigationHost(
                 val args = it.toRoute<ProfileDetailsScreen>()
                 val parentEntry = remember {
                     try {
-                        navController.getBackStackEntry("profileFlow")
+                        navController.getBackStackEntry("profileDetailsFlow")
                     } catch (e: IllegalArgumentException) {
                         null
                     }
@@ -128,7 +128,7 @@ fun NavigationHost(
             composable<SurveyScreen> { _ ->
                 val parentEntry = remember {
                     try {
-                        navController.getBackStackEntry("profileFlow")
+                        navController.getBackStackEntry("profileDetailsFlow")
                     } catch (e: IllegalArgumentException) {
                         null
                     }

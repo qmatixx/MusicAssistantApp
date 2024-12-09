@@ -128,8 +128,8 @@ fun ProfileDetailsScreen(
                     .fillMaxWidth()
                     .padding(10.dp)
                     .clickable {
-                        surveyViewModel.updateFromAddProfileScreen(false)
                         navController.navigate(SurveyScreen)
+                        surveyViewModel.updateFromAddProfileScreen(false)
                     },
                 verticalAlignment = Alignment.CenterVertically
             ) {

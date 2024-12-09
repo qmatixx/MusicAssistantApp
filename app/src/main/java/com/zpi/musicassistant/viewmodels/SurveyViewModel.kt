@@ -108,6 +108,7 @@ class SurveyViewModel @Inject constructor(
     }
 
     fun updateFromAddProfileScreen(fromAddProfileScreen: Boolean) {
+        Log.d("SurveyViewModel", "Update from add profile screen: $fromAddProfileScreen")
         _isFromAddProfileScreen.value = fromAddProfileScreen
     }
 

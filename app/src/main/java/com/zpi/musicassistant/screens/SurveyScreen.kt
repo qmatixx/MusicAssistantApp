@@ -247,7 +247,7 @@ fun ThirdScreen(
     }
 
     val profileData by surveyViewModel.profileData.collectAsState()
-    var selectedIds by remember { mutableStateOf<Map<String, Boolean>>(profileData.batch?.tracks?.associate { it.id to false } ?: emptyMap()) }
+    var selectedIds by remember { mutableStateOf(profileData.batch?.tracks?.associate { it.id to false } ?: emptyMap()) }
 
 
 //    LaunchedEffect(Unit) {
@@ -326,6 +326,8 @@ fun FourthScreen(
     navController: NavHostController,
     surveyViewModel: SurveyViewModel
 ) {
+    val isFromAddProfileScreen by surveyViewModel.isFromAddProfileScreen.collectAsState()
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -346,7 +348,8 @@ fun FourthScreen(
 
         LaunchedEffect(pagerState.currentPage) {
             if (pagerState.currentPage == 3) {
-                if (surveyViewModel.isFromAddProfileScreen.value)
+                Log.d("SurveyScreen", "Survey finished with $isFromAddProfileScreen")
+                if (isFromAddProfileScreen)
                     surveyViewModel.createProfile()
                 else
                     surveyViewModel.updateProfile()
