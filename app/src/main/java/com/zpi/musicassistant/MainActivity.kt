@@ -61,7 +61,7 @@ class MainActivity : ComponentActivity() {
                         songsViewModel = songsViewModel,
                         settingsViewModel = settingsViewModel,
                         messageViewModel = messageViewModel,
-                        triggersViewModel = triggersViewModel,
+                        triggersViewModel = triggersViewModel
                     )
                 }
             }

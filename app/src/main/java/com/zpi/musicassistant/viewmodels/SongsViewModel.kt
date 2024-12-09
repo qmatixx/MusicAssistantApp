@@ -14,6 +14,7 @@ import com.zpi.musicassistant.datastore.TrackCacheManager
 import com.zpi.musicassistant.datastore.toDomain
 import com.zpi.musicassistant.utils.Player
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -52,6 +53,7 @@ class SongsViewModel @Inject constructor(
     private val _currentProfile = MutableStateFlow<ProfileHomeScreen?>(null)
     val currentProfile: StateFlow<ProfileHomeScreen?> = _currentProfile
 
+    private val playbackCheckerJob = MutableStateFlow<Job?>(null)
     private val _songStartTime = MutableStateFlow<Long>(0)
 
     init {
@@ -61,6 +63,12 @@ class SongsViewModel @Inject constructor(
                 _songStartTime.value = songStartTime
                 Log.d("SongsViewModel", "Song start time updated: ${_songStartTime.value}")
             }
+        }
+    }
+
+    init {
+        player.onTrackEnd = {
+            playNextSong()
         }
     }
 
@@ -362,4 +370,11 @@ class SongsViewModel @Inject constructor(
         }
     }
 
+    fun playerPause() {
+        player.pause()
+    }
+
+    fun playMiddlePart(id: String) {
+        player.playMiddle(id)
+    }
 }

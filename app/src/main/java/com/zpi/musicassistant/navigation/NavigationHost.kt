@@ -94,7 +94,8 @@ fun NavigationHost(
                 SurveyScreen(
                     modifier = modifier,
                     navController = navController,
-                    surveyViewModel = surveyViewModel
+                    surveyViewModel = surveyViewModel,
+                    songsViewModel = songsViewModel
                 )
             }
         }
@@ -141,7 +142,8 @@ fun NavigationHost(
                 SurveyScreen(
                     modifier = modifier,
                     navController = navController,
-                    surveyViewModel = surveyViewModel
+                    surveyViewModel = surveyViewModel,
+                    songsViewModel = songsViewModel
                 )
             }
         }

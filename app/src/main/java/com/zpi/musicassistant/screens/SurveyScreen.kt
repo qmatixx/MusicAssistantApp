@@ -1,6 +1,5 @@
 package com.zpi.musicassistant.screens
 
-import android.media.MediaPlayer
 import android.util.Log
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -36,13 +35,15 @@ import coil3.compose.AsyncImage
 import com.zpi.musicassistant.backend.api.Track
 import kotlinx.coroutines.delay
 import com.zpi.musicassistant.navigation.HomeScreen
+import com.zpi.musicassistant.viewmodels.SongsViewModel
 import com.zpi.musicassistant.viewmodels.SurveyViewModel
 
 @Composable
 fun SurveyScreen(
     modifier: Modifier,
     navController: NavHostController,
-    surveyViewModel: SurveyViewModel
+    surveyViewModel: SurveyViewModel,
+    songsViewModel: SongsViewModel
 ) {
     val profileData by surveyViewModel.profileData.collectAsState()
 
@@ -61,7 +62,7 @@ fun SurveyScreen(
         when (page) {
             0 -> FirstScreen(pagerState)
             1 -> SecondScreen(pagerState, surveyViewModel)
-            2 -> ThirdScreen(pagerState, surveyViewModel)
+            2 -> ThirdScreen(pagerState, surveyViewModel, songsViewModel)
             3 -> FourthScreen(pagerState, navController, surveyViewModel)
         }
     }
@@ -244,17 +245,11 @@ fun SecondScreen(
 @Composable
 fun ThirdScreen(
     pagerState: PagerState,
-    surveyViewModel: SurveyViewModel
+    surveyViewModel: SurveyViewModel,
+    songsViewModel: SongsViewModel,
 ) {
     val coroutineScope = rememberCoroutineScope()
-    val mediaPlayer = remember { MediaPlayer() }
-    var currentlyPlayingUrl by remember { mutableStateOf<String?>(null) }
-
-    DisposableEffect(Unit) {
-        onDispose {
-            mediaPlayer.release()
-        }
-    }
+    var currentlyPlayingId by remember { mutableStateOf<String?>(null) }
 
     val profileData by surveyViewModel.profileData.collectAsState()
     var selectedIds by remember { mutableStateOf(profileData.batch?.tracks?.associate { it.id to false } ?: emptyMap()) }
@@ -293,13 +288,13 @@ fun ThirdScreen(
             ) {
                 items(profileData.batch?.tracks!!) { track ->
                     SongPanel(
+                        songsViewModel = songsViewModel,
                         track = track,
-                        mediaPlayer = mediaPlayer,
-                        currentlyPlayingUrl = currentlyPlayingUrl,
-                        onPlayNewSong = { newUrl ->
-                            if (currentlyPlayingUrl != newUrl) {
-                                mediaPlayer.stop()
-                                currentlyPlayingUrl = newUrl
+                        currentlyPlayingId = currentlyPlayingId,
+                        onPlayNewSong = { newId ->
+                            if (currentlyPlayingId != newId) {
+                                songsViewModel.playerPause()
+                                currentlyPlayingId = newId
                             }
                         },
                         isSelected = selectedIds[track.id] ?: false,
@@ -375,9 +370,9 @@ fun FourthScreen(
 
 @Composable
 fun SongPanel(
+    songsViewModel: SongsViewModel,
     track: Track,
-    mediaPlayer: MediaPlayer,
-    currentlyPlayingUrl: String?,
+    currentlyPlayingId: String?,
     onPlayNewSong: (String) -> Unit,
     isSelected: Boolean,
     onSongSelected: (Boolean) -> Unit
@@ -387,7 +382,7 @@ fun SongPanel(
     DisposableEffect(Unit) {
         onDispose {
             if (isPlaying) {
-                mediaPlayer.stop()
+                songsViewModel.playerPause()
             }
         }
     }
@@ -417,21 +412,20 @@ fun SongPanel(
                 modifier = Modifier
                     .fillMaxSize(),
                 onClick = {
-                    if (isPlaying && currentlyPlayingUrl == track.previewUrl) {
-                        mediaPlayer.pause()
+                    if (isPlaying && currentlyPlayingId == track.id) {
+                        songsViewModel.playerPause()
                         isPlaying = false
                     } else {
-                        track.previewUrl?.let { onPlayNewSong(it) }
-                        mediaPlayer.reset()
-                        mediaPlayer.setDataSource(track.previewUrl)
-                        mediaPlayer.prepare()
-                        mediaPlayer.start()
-                        isPlaying = true
+                        track.id.let { id ->
+                            onPlayNewSong(id)
+                            songsViewModel.playMiddlePart(id)
+                            isPlaying = true
+                        }
                     }
                 }
             ) {
                 Icon(
-                    painter = painterResource(if (isPlaying && currentlyPlayingUrl == track.previewUrl) R.drawable.pause else R.drawable.play),
+                    painter = painterResource(if (isPlaying && currentlyPlayingId == track.id) R.drawable.pause else R.drawable.play),
                     contentDescription = if (isPlaying) "Pause" else "Play",
                     modifier = Modifier.size(24.dp)
                 )
