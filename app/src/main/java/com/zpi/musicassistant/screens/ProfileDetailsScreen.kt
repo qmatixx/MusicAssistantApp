@@ -9,12 +9,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -34,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.zpi.musicassistant.MainViewModel
 import com.zpi.musicassistant.R
-import com.zpi.musicassistant.Trigger
 import com.zpi.musicassistant.composables.DividerWithText
 import com.zpi.musicassistant.composables.TopScreenBar
 import com.zpi.musicassistant.composables.TriggerEditorModal
@@ -58,6 +55,9 @@ fun ProfileDetailsScreen(
     val profile = profiles.find { it.id == profileId }
     val profileData by surveyViewModel.profileData.collectAsState()
 
+    var showDeleteConfirmation by remember { mutableStateOf(false) }
+    var isDeletingProfile by remember { mutableStateOf(false) }
+
     val triggers = triggersViewModel.triggerSettings.collectAsState()
     val currentTrigger = triggers.value.find { it.assignedProfile.id == profileId }
     val currentTriggerUserData = currentTrigger?.let {
@@ -78,6 +78,13 @@ fun ProfileDetailsScreen(
         R.drawable.ic_spa, R.drawable.ic_star, R.drawable.ic_tennis, R.drawable.ic_umbrella,
         R.drawable.ic_volleyball, R.drawable.ic_yoga
     )
+
+    if (isDeletingProfile) {
+        LaunchedEffect(Unit) {
+            navController.popBackStack()
+        }
+        return
+    }
 
     LaunchedEffect(profile) {
         Log.d("ProfileDetailsScreen", "ProfileId: $profileId")
@@ -238,11 +245,36 @@ fun ProfileDetailsScreen(
                     contentColor = MaterialTheme.colorScheme.error
                 ),
                 onClick = {
-                    navController.popBackStack()
-                    viewModel.deleteProfile(profileId)
+                    showDeleteConfirmation = true
                 }
             ) {
                 Text(text = stringResource(R.string.text_delete_profile))
+            }
+
+            if (showDeleteConfirmation) {
+                AlertDialog(
+                    onDismissRequest = { showDeleteConfirmation = false },
+                    title = { Text(text = stringResource(R.string.confirmation)) },
+                    text = { Text(text = stringResource(R.string.confirm_delete_profile)) },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                showDeleteConfirmation = false
+                                isDeletingProfile = true
+                                viewModel.deleteProfile(profileId)
+                            }
+                        ) {
+                            Text(text = stringResource(R.string.confirm))
+                        }
+                    },
+                    dismissButton = {
+                        Button(
+                            onClick = { showDeleteConfirmation = false }
+                        ) {
+                            Text(text = stringResource(R.string.cancel))
+                        }
+                    }
+                )
             }
         }
     }

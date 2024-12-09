@@ -16,6 +16,7 @@ import com.zpi.musicassistant.interfaces.IPreferencesManager
 import com.zpi.musicassistant.interfaces.IProfileCacheManager
 import com.zpi.musicassistant.spotify.api.SpotifyAPI
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow

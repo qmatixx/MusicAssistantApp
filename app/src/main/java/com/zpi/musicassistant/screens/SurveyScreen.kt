@@ -119,7 +119,7 @@ fun FirstScreen(
             Icon(
                 painter = painterResource(id = R.drawable.arrow),
                 contentDescription = "Scroll to second screen",
-                modifier = Modifier.size(48.dp)
+                modifier = Modifier.size(30.dp)
             )
         }
     }
@@ -234,7 +234,7 @@ fun SecondScreen(
                 Icon(
                     painter = painterResource(id = R.drawable.arrow),
                     contentDescription = "Next",
-                    modifier = Modifier.size(48.dp)
+                    modifier = Modifier.size(30.dp)
                 )
             }
         }
