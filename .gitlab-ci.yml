@@ -1,4 +1,4 @@
-image: openjdk:17-oracle
+image: openjdk:8-jdk
 
 variables:
   ANDROID_COMPILE_SDK: "34"
