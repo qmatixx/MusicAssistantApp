@@ -21,6 +21,7 @@ import com.zpi.musicassistant.settings.SettingsViewModel
 import com.zpi.musicassistant.viewmodels.SongsViewModel
 import com.zpi.musicassistant.viewmodels.MessageViewModel
 import com.zpi.musicassistant.viewmodels.SurveyViewModel
+import com.zpi.musicassistant.viewmodels.TriggersViewModel
 
 // NavHost definition for navigation between screens
 @Composable
@@ -30,7 +31,8 @@ fun NavigationHost(
     mainViewModel: MainViewModel,
     songsViewModel: SongsViewModel,
     settingsViewModel: SettingsViewModel,
-    messageViewModel: MessageViewModel
+    messageViewModel: MessageViewModel,
+    triggersViewModel: TriggersViewModel
 ) {
     NavHost(
         navController = navController,
@@ -119,7 +121,8 @@ fun NavigationHost(
                     navController = navController,
                     viewModel = mainViewModel,
                     profileId = args.profileId,
-                    surveyViewModel = surveyViewModel
+                    surveyViewModel = surveyViewModel,
+                    triggersViewModel = triggersViewModel
                 )
             }
             composable<SurveyScreen> { _ ->

@@ -59,7 +59,7 @@ class TriggersViewModel @Inject constructor(
                     receiveTriggers(messageEvent.data)
                 }
                 else -> {
-                    Log.d("SongsViewModel", "Unknown message path: ${messageEvent.path}")
+                    Log.d("TriggersViewModel", "Unknown message path: ${messageEvent.path}")
                 }
             }
         }

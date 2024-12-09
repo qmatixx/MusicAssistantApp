@@ -33,7 +33,7 @@ fun TriggerDialog(
                 tint = MaterialTheme.colors.onSurface
             )
         },
-        title = { Text(text = "Trigger detected", textAlign = TextAlign.Center) },
+        title = { Text(text = "Event detected", textAlign = TextAlign.Center) },
         negativeButton = {
             Button(
                 colors = ButtonDefaults.secondaryButtonColors(),

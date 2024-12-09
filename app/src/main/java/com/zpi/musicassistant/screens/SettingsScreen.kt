@@ -1,8 +1,10 @@
 package com.zpi.musicassistant.screens
 
+import android.util.Log
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -46,6 +48,10 @@ fun SettingsScreen(
             Spacer(modifier = Modifier.weight(1f))
 
             Button(
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.onError,
+                    contentColor = MaterialTheme.colorScheme.error
+                ),
                 onClick = { showConfirmationDialog = true },
                 modifier = Modifier
                     .padding(bottom = 32.dp)

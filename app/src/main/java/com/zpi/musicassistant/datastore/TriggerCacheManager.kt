@@ -54,13 +54,13 @@ class TriggerCacheManager @Inject constructor(private val context: Context) {
         }
     }
 
-//    suspend fun addTrigger(trigger: TriggerSettings) {
-//        context.triggerCacheDataStore.updateData { currentCache ->
-//            currentCache.toBuilder()
-//                .addTriggers(trigger.toProto())
-//                .build()
-//        }
-//    }
+    suspend fun addTrigger(trigger: TriggerSettings) {
+        context.triggerCacheDataStore.updateData { currentCache ->
+            currentCache.toBuilder()
+                .addTriggers(trigger.toProto())
+                .build()
+        }
+    }
 //
 //    suspend fun updateTrigger(index: Int, trigger: TriggerSettings) {
 //        context.triggerCacheDataStore.updateData { currentCache ->
@@ -85,10 +85,12 @@ class TriggerCacheManager @Inject constructor(private val context: Context) {
             .setThreshold(threshold)
             .setComparisonType(comparisonType)
             .setPriorityLevel(priorityLevel)
-        assignedProfile?.let {
-            builder.setAssignedProfileId(it.id)
-            builder.setAssignedProfileName(it.name)
-        }
+            .setAssignedProfileId(assignedProfile.id)
+            .setAssignedProfileName(assignedProfile.name)
+//        assignedProfile?.let {
+//            builder.setAssignedProfileId(it.id)
+//            builder.setAssignedProfileName(it.name)
+//        }
         return builder.build()
     }
 }
@@ -101,13 +103,16 @@ fun TriggerCache.toDomain(): List<TriggerSettings> {
             threshold = trigger.threshold,
             comparisonType = trigger.comparisonType,
             priorityLevel = trigger.priorityLevel,
-            assignedProfile =
-            if (trigger.hasAssignedProfileId() && trigger.hasAssignedProfileName()) {
-                WearProfile(
-                    id = trigger.assignedProfileId,
-                    name = trigger.assignedProfileName
-                )
-            } else null
+            assignedProfile = WearProfile(
+                id = trigger.assignedProfileId,
+                name = trigger.assignedProfileName
+            )
+//            if (trigger.hasAssignedProfileId() && trigger.hasAssignedProfileName()) {
+//                WearProfile(
+//                    id = trigger.assignedProfileId,
+//                    name = trigger.assignedProfileName
+//                )
+//            } else null
         )
     }
 }

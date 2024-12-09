@@ -4,13 +4,13 @@ option java_package = "com.zpi.musicassistant";
 option java_multiple_files = true;
 
 message Trigger {
-    int32 id = 1;
+    string id = 1;
     string data_type = 2;
     double threshold = 3;
     string comparison_type = 4;
     int32 priority_level = 5;
-    optional int32 assigned_profile_id = 6;
-    optional string assigned_profile_name = 7;
+    string assigned_profile_id = 6;
+    string assigned_profile_name = 7;
 }
 
 message TriggerCache {
