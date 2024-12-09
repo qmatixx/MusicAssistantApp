@@ -9,6 +9,6 @@ interface SurveyAPIService {
     suspend fun sendImageIds(@Body image_ids: SurveyImages): Response<Batch>
 
     @POST("survey/characteristics/")
-    suspend fun sendTrackIds(@Body trackIds: List<String>): Response<Characteristic>
+    suspend fun sendTrackIds(@Body trackIds: SurveyTracks): Response<Characteristic>
 
 }

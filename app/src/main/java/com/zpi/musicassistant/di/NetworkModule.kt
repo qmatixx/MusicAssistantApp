@@ -13,6 +13,9 @@ import com.zpi.musicassistant.datastore.DataStoreManager
 import com.zpi.musicassistant.datastore.PreferencesManager
 import com.zpi.musicassistant.datastore.ProfileCacheManager
 import com.zpi.musicassistant.datastore.TrackCacheManager
+import com.zpi.musicassistant.interfaces.IDataStoreManager
+import com.zpi.musicassistant.interfaces.IPreferencesManager
+import com.zpi.musicassistant.interfaces.IProfileCacheManager
 import com.zpi.musicassistant.spotify.api.SpotifyAPI
 import com.zpi.musicassistant.spotify.api.SpotifyAPIService
 import com.zpi.musicassistant.utils.Player
@@ -63,7 +66,7 @@ object NetworkModule {
     fun provideBackendRetrofit(): Retrofit {
         // TODO change for real backend baseUrl once backend is ready
         return Retrofit.Builder()
-            .baseUrl("https://a2aa-156-17-147-13.ngrok-free.app/")
+            .baseUrl("https://spotiprofile.duckdns.org/api/")
             .addConverterFactory(GsonConverterFactory.create())
             .build()
     }
@@ -127,6 +130,12 @@ object NetworkModule {
         return SurveyAPI(surveyAPIService)
     }
 
+//    @Provides
+//    @Singleton
+//    fun provideIDataStoreManager(@ApplicationContext context: Context): IDataStoreManager {
+//        return DataStoreManager(context)
+//    }
+
     @Provides
     @Singleton
     fun provideDataStoreManager(@ApplicationContext context: Context): DataStoreManager {
@@ -139,11 +148,23 @@ object NetworkModule {
         return TrackCacheManager(context)
     }
 
+//    @Provides
+//    @Singleton
+//    fun provideIProfileCacheManager(@ApplicationContext context: Context): IProfileCacheManager {
+//        return ProfileCacheManager(context)
+//    }
+
     @Provides
     @Singleton
     fun provideProfileCacheManager(@ApplicationContext context: Context): ProfileCacheManager {
         return ProfileCacheManager(context)
     }
+
+//    @Provides
+//    @Singleton
+//    fun provideIPreferencesManager(@ApplicationContext context: Context): IPreferencesManager {
+//        return PreferencesManager(context)
+//    }
 
     @Provides
     @Singleton

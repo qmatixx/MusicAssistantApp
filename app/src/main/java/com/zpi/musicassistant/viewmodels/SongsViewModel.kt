@@ -3,10 +3,7 @@ package com.zpi.musicassistant.viewmodels
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.zpi.musicassistant.backend.api.Album
-import com.zpi.musicassistant.backend.api.Artist
 import com.zpi.musicassistant.backend.api.Event
-import com.zpi.musicassistant.backend.api.Image
 import com.zpi.musicassistant.backend.api.Playback
 import com.zpi.musicassistant.backend.api.ProfileHomeScreen
 import com.zpi.musicassistant.backend.api.RateRequest
@@ -204,7 +201,7 @@ class SongsViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val response = songsAPI.rateSong(
-                    RateRequest(userId, _tracks.value[_currentIndex.value].id, rating)
+                    RateRequest(_currentProfile.value!!.id, _tracks.value[_currentIndex.value].id, rating)
                 )
                 if (response.isSuccessful) {
                     Log.d(
@@ -254,6 +251,7 @@ class SongsViewModel @Inject constructor(
 
     fun playNextSong() {
         if (_currentIndex.value < _tracks.value.size - 1) {
+            Log.d("SongsViewModel", "Playing next song at index: ${_currentIndex.value}")
             sendPlayback(Event.NEXT)
             _currentIndex.value += 1
             checkAndFetchRecommendations()
@@ -318,7 +316,7 @@ class SongsViewModel @Inject constructor(
                     )
                 }
             }
-            finally {
+            catch (e: Exception){
                 isFetchingRecommendations = false
             }
         }
@@ -331,7 +329,7 @@ class SongsViewModel @Inject constructor(
             if (statusResponse.isSuccessful) {
                 val recommendationResponse = statusResponse.body()
                 if (recommendationResponse?.task_status == "SUCCESS") {
-                    val newTracks = recommendationResponse.task_result?.tracks?: emptyList()
+                    val newTracks = recommendationResponse.task_result?.batch?.tracks ?: emptyList()
                     _tracks.value.addAll(newTracks)
                     Log.d("SongsViewModel", "Recommendations ready. Added ${newTracks.size} new songs.")
                     isFetchingRecommendations = false

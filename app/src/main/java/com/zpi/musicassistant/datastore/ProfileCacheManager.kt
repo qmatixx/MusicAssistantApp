@@ -7,6 +7,7 @@ import androidx.datastore.core.Serializer
 import androidx.datastore.dataStore
 import com.zpi.musicassistant.backend.api.ProfileHomeScreen
 import com.zpi.musicassistant.ProfileCache
+import com.zpi.musicassistant.interfaces.IProfileCacheManager
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import java.io.IOException
@@ -30,14 +31,14 @@ object ProfileCacheSerializer : Serializer<ProfileCache> {
     }
 }
 
-class ProfileCacheManager @Inject constructor(private val context: Context) {
+class ProfileCacheManager @Inject constructor(private val context: Context) : IProfileCacheManager {
 
     private val Context.profileCacheDataStore by dataStore(
         fileName = "profile_cache.pb",
         serializer = ProfileCacheSerializer
     )
 
-    val profileCache: Flow<ProfileCache> = context.profileCacheDataStore.data
+    override val profileCache: Flow<ProfileCache> = context.profileCacheDataStore.data
         .catch { exception ->
             if (exception is IOException) {
                 emit(ProfileCache.getDefaultInstance())
@@ -46,7 +47,7 @@ class ProfileCacheManager @Inject constructor(private val context: Context) {
             }
         }
 
-    suspend fun updateCache(profiles: List<ProfileHomeScreen>, currentProfile: Int, sort: String) {
+    override suspend fun updateCache(profiles: List<ProfileHomeScreen>, currentProfile: Int, sort: String) {
         context.profileCacheDataStore.updateData { currentCache ->
             currentCache.toBuilder()
                 .clearProfiles()
@@ -58,7 +59,7 @@ class ProfileCacheManager @Inject constructor(private val context: Context) {
         Log.d("ProfileCacheManager", "Cached data saved: ${context.profileCacheDataStore.data}")
     }
 
-    suspend fun updateCacheWithoutCurrent(profiles: List<ProfileHomeScreen>) {
+    override suspend fun updateCacheWithoutCurrent(profiles: List<ProfileHomeScreen>) {
         context.profileCacheDataStore.updateData { currentCache ->
             currentCache.toBuilder()
                 .clearProfiles()

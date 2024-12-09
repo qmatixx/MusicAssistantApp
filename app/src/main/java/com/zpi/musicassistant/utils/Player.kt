@@ -52,7 +52,7 @@ class Player {
         Log.d("Player", "Trying to play track URI: $songId")
         spotifyAppRemote?.let { appRemote ->
             _songStartTime.value = System.currentTimeMillis()
-            appRemote.playerApi.play(songId)
+            appRemote.playerApi.play("spotify:track:$songId")
             Log.d("Player", "Playing track URI: $songId")
 //            subscribeToPlayerState(appRemote)
         }

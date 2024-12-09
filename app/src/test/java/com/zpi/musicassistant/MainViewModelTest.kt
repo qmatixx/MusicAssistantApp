@@ -1,100 +1,60 @@
 package com.zpi.musicassistant
 
-import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import com.zpi.musicassistant.backend.api.Account
 import com.zpi.musicassistant.backend.api.AccountsAPI
 import com.zpi.musicassistant.backend.api.ProfilesAPI
-import com.zpi.musicassistant.datastore.DataStoreManager
-import com.zpi.musicassistant.datastore.PreferencesManager
-import com.zpi.musicassistant.datastore.ProfileCacheManager
+import com.zpi.musicassistant.datastore.FakeDataStoreManager
+import com.zpi.musicassistant.datastore.FakePreferencesManager
+import com.zpi.musicassistant.datastore.FakeProfileCacheManager
 import com.zpi.musicassistant.spotify.api.SpotifyAPI
+import io.mockk.coEvery
 import io.mockk.mockk
-import kotlinx.coroutines.test.runTest
-import org.junit.Assert.*
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 
-import org.junit.After
 import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
+import retrofit2.Response
 
 class MainViewModelTest {
-
-    private lateinit var viewModel: MainViewModel
     private lateinit var mockSpotifyAPI: SpotifyAPI
     private lateinit var mockAccountsAPI: AccountsAPI
     private lateinit var mockProfilesAPI: ProfilesAPI
-    private lateinit var mockProfileCacheManager: ProfileCacheManager
-    private lateinit var mockDataStoreManager: DataStoreManager
-    private lateinit var mockPreferencesManager: PreferencesManager
+    private lateinit var fakeProfileCacheManager: FakeProfileCacheManager
+    private lateinit var fakeDataStoreManager: FakeDataStoreManager
+    private lateinit var fakePreferencesManager: FakePreferencesManager
+    private lateinit var mainViewModel: MainViewModel
 
     @Before
     fun setUp() {
         mockSpotifyAPI = mockk()
         mockAccountsAPI = mockk()
         mockProfilesAPI = mockk()
-        mockProfileCacheManager = mockk()
-        mockDataStoreManager = mockk()
+        fakeProfileCacheManager = FakeProfileCacheManager()
+        fakeDataStoreManager = FakeDataStoreManager()
+        fakePreferencesManager = FakePreferencesManager()
 
-        viewModel = MainViewModel(
-            mockSpotifyAPI,
-            mockAccountsAPI,
-            mockProfilesAPI,
-            mockProfileCacheManager,
-            mockDataStoreManager,
-            mockPreferencesManager
+        mainViewModel = MainViewModel(
+            spotifyAPI = mockSpotifyAPI,
+            accountsAPI = mockAccountsAPI,
+            profilesAPI = mockProfilesAPI,
+            profileCacheManager = fakeProfileCacheManager,
+            dataStoreManager = fakeDataStoreManager,
+            preferencesManager = fakePreferencesManager
         )
     }
 
-    @get:Rule
-    val instantTaskExecutorRule = InstantTaskExecutorRule()
-
-    @After
-    fun tearDown() {
-    }
-
     @Test
-    fun `test updateAuthToken updates accessToken`() = runTest {
-        val testToken = "test_access_token"
-        viewModel.updateAuthToken(testToken)
-        assertEquals(testToken, viewModel.accessToken.value)
-    }
+    fun `fetchAndSaveUserIdIfNeeded should fetch user ID and save it`() = runBlocking {
+        val mockUserId = "mockUserId"
+        val mockSalt = "mockSalt"
+        coEvery { mockSpotifyAPI.getCurrentUserId(any()) } returns mockUserId
+        coEvery { fakePreferencesManager.getOrCreateSalt() } returns mockSalt
+        coEvery { mockAccountsAPI.createAccount(any()) } returns Response.success(Account(mockUserId))
 
-    @Test
-    fun getUserId() {
-    }
+        mainViewModel.updateAuthToken("mockAccessToken")
+        mainViewModel.fetchAndSaveUserIdIfNeeded()
 
-    @Test
-    fun getProfiles() {
-    }
-
-    @Test
-    fun getCurrentIndex() {
-    }
-
-    @Test
-    fun getSelectedSortingOption() {
-    }
-
-    @Test
-    fun setSelectedSortingOption() {
-    }
-
-    @Test
-    fun setCurrentIndex() {
-    }
-
-    @Test
-    fun saveCache() {
-    }
-
-    @Test
-    fun updateAuthToken() {
-    }
-
-    @Test
-    fun fetchAndSaveUserIdIfNeeded() {
-    }
-
-    @Test
-    fun deleteProfile() {
+        assert(fakeDataStoreManager.userId.first() == mockUserId)
     }
 }

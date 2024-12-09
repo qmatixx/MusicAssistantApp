@@ -130,6 +130,12 @@ fun HomeScreen(
             songsViewModel.setProfile(profiles[currentIndex])
     }
 
+    LaunchedEffect(userId.value) {
+        userId.value?.let {
+            mainViewModel.fetchAllProfiles()
+        }
+    }
+
     val loginLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult(),
         onResult = { result ->

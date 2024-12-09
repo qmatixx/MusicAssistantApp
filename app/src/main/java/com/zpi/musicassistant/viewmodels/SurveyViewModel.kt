@@ -12,6 +12,7 @@ import com.zpi.musicassistant.backend.api.ProfileRequest
 import com.zpi.musicassistant.backend.api.ProfilesAPI
 import com.zpi.musicassistant.backend.api.SurveyAPI
 import com.zpi.musicassistant.backend.api.SurveyImages
+import com.zpi.musicassistant.backend.api.SurveyTracks
 import com.zpi.musicassistant.datastore.DataStoreManager
 import com.zpi.musicassistant.datastore.ProfileCacheManager
 import com.zpi.musicassistant.datastore.toDomain
@@ -46,7 +47,7 @@ class SurveyViewModel @Inject constructor(
     private val _isFromAddProfileScreen = MutableStateFlow(true)
     val isFromAddProfileScreen: StateFlow<Boolean> = _isFromAddProfileScreen
 
-    private var tracksIds = mutableListOf<String>()
+    private var tracksIds = MutableStateFlow<SurveyTracks?>(null)
 
     init {
         Log.d("SurveyViewModel", "SurveyViewModel initialized.")
@@ -139,11 +140,11 @@ class SurveyViewModel @Inject constructor(
         }
     }
 
-    fun sendTrackIds(trackids: List<String>) {
-        tracksIds.addAll(trackids)
+    fun sendTrackIds(trackIds: List<String>) {
+        tracksIds.value = SurveyTracks(trackIds)
         viewModelScope.launch {
             try {
-                val response = surveyAPI.sendTrackIds(trackids)
+                val response = surveyAPI.sendTrackIds(tracksIds.value!!)
                 Log.d("SurveyViewModel", "Response: $response")
                 if(response.isSuccessful){
                     updateCharacteristics(response.body()!!)
@@ -167,7 +168,7 @@ class SurveyViewModel @Inject constructor(
                     trigger_id = _profileData.value.trigger,
                     characteristics = _profileData.value.characteristics,
                     created_at = System.currentTimeMillis(),
-                    base_tack_ids = tracksIds
+                    base_tack_ids = tracksIds.value?.track_ids
                 )
                 Log.d("SurveyViewModel", "Creating profile with request: $request for user: ${userId.value}")
                 val response = profilesAPI.addProfile(userId.value!!, request)
@@ -205,7 +206,7 @@ class SurveyViewModel @Inject constructor(
                     trigger_id = _profileData.value.trigger,
                     characteristics = _profileData.value.characteristics,
                     created_at = _profileData.value.created_at,
-                    base_tack_ids = tracksIds
+                    base_tack_ids = tracksIds.value?.track_ids
                 )
                 Log.d("SurveyViewModel", "Updating profile with request: $request for user: ${userId.value}")
                 val response = profilesAPI.updateProfile(userId.value!!, _profileData.value.id!!, request)

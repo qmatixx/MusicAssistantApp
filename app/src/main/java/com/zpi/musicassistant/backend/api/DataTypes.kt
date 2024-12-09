@@ -109,11 +109,15 @@ data class Account(
 data class RecommendationResponse(
     @SerializedName("task_id") val task_id: String,
     @SerializedName("task_status") val task_status: String,
-    @SerializedName("task_result") val task_result: Batch?
+    @SerializedName("task_result") val task_result: BatchWithRatings?
 )
 
 data class SurveyImages(
     @SerializedName("image_ids") val image_ids: List<String>
+)
+
+data class SurveyTracks(
+    @SerializedName("track_ids") val track_ids: List<String>
 )
 
 data class Artist(
@@ -152,4 +156,9 @@ data class Track(
 
 data class Batch(
     @SerializedName("tracks") val tracks: List<Track>
+)
+
+data class BatchWithRatings(
+    @SerializedName("batch") val batch: Batch,
+    @SerializedName("ratings") val ratings: Map<String, Int?>
 )
