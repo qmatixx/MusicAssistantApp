@@ -106,16 +106,20 @@ fun FirstScreen(
             style = MaterialTheme.typography.headlineSmall
         )
         Spacer(modifier = Modifier.weight(1f))
-        IconButton(
+        Box(
             modifier = Modifier
-                .padding(bottom = 40.dp),
-            onClick = {
-                coroutineScope.launch { pagerState.animateScrollToPage(1) }
-            }
+                .fillMaxWidth()
+                .padding(bottom = 40.dp)
+                .size(80.dp)
+                .clickable {
+                    coroutineScope.launch { pagerState.animateScrollToPage(1) }
+                },
+            contentAlignment = Alignment.Center
         ) {
             Icon(
                 painter = painterResource(id = R.drawable.arrow),
-                contentDescription = "Scroll to second screen"
+                contentDescription = "Scroll to second screen",
+                modifier = Modifier.size(48.dp)
             )
         }
     }
@@ -217,15 +221,21 @@ fun SecondScreen(
         }
 
         if (isScreen2Finished) {
-            IconButton(
+            Box(
                 modifier = Modifier
-                    .padding(bottom = 40.dp),
-                onClick = {
-                coroutineScope.launch {
-                    pagerState.animateScrollToPage(2)
-                }
-            }) {
-                Icon(painter = painterResource(id = R.drawable.arrow), contentDescription = "Next")
+                    .fillMaxWidth()
+                    .padding(bottom = 40.dp)
+                    .size(80.dp)
+                    .clickable {
+                        coroutineScope.launch { pagerState.animateScrollToPage(2) }
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.arrow),
+                    contentDescription = "Next",
+                    modifier = Modifier.size(48.dp)
+                )
             }
         }
     }
