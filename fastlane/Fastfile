@@ -15,4 +15,26 @@ platform :android do
       }
     )
   end
+  desc "Run linting"
+  lane :lint do
+    gradle(
+      task: "lint",
+      flags: "--continue",
+      properties: {
+        "android.lint.reportPath" => "app/build/reports/lint-results.xml"
+      }
+    )
+  end
+
+  desc "Run unit tests"
+  lane :tests do
+    gradle(
+      task: "test",
+      flags: "--continue",
+      properties: {
+        "testOptions.unitTests.all.reports.html.enabled" => "true",
+        "testOptions.unitTests.all.reports.xml.enabled" => "true"
+      }
+    )
+  end
 end

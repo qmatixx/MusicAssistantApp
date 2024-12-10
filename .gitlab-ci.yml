@@ -1,19 +1,53 @@
-image: fabernovel/android:api-34-v1.8.0
+default:
+  image: fabernovel/android:api-34-v1.8.0
+
+stages:
+  - validate
+  - build
 
 variables:
   BUNDLE_PATH: vendor/bundle
 
-cache:
-  paths:
-    - ${BUNDLE_PATH}
-    - .gradle/
-    - build/
+test:
+  stage: validate
+  cache:
+    paths:
+      - ${BUNDLE_PATH}
+      - .gradle/
+      - build/
+  before_script:
+    - bundle install
+  script:
+    - bundle exec fastlane tests
+  artifacts:
+    reports:
+      junit: app/build/test-results/test/**/TEST-*.xml
+    when: always
 
-before_script:
-  - bundle install
+lint:
+  stage: validate
+  before_script:
+    - bundle install
+  script:
+    - bundle exec fastlane lint
+  artifacts:
+    reports:
+      junit: app/build/reports/lint-results.xml
+    when: always
+  cache:
+    paths:
+      - ${BUNDLE_PATH}
+      - .gradle/
 
 build_apk:
   stage: build
+  cache:
+    paths:
+      - ${BUNDLE_PATH}
+      - .gradle/
+      - build/
+  before_script:
+    - bundle install
   script:
     - echo "${KEYSTORE_FILE_BASE64}" | base64 -d > app/release.keystore
     - chmod +x gradlew
