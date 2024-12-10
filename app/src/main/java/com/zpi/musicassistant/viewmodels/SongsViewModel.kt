@@ -45,8 +45,6 @@ class SongsViewModel @Inject constructor(
 
     private var isFetchingRecommendations = false
     private val _recommendationTaskId = MutableStateFlow<String?>(null)
-    private val _isLoading = MutableStateFlow(false)
-    val isLoading: StateFlow<Boolean> = _isLoading
 
     val userId: StateFlow<String?> = dataStoreManager.userId.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
@@ -263,11 +261,10 @@ class SongsViewModel @Inject constructor(
             sendPlayback(Event.NEXT)
             _currentIndex.value += 1
             checkAndFetchRecommendations()
-            _isPlaying.value = false
+            _isPlaying.value = true
             player.playNextSong(_tracks.value[_currentIndex.value].id)
         } else {
             Log.d("SongsViewModel", "No next song to play.")
-            _isLoading.value = true
             pollRecommendationsUntilReady()
         }
     }
@@ -275,11 +272,12 @@ class SongsViewModel @Inject constructor(
     fun playPreviousSong() {
         if (_currentPlaybackPosition.value > 1.0) {
             sendPlayback(Event.REPEAT)
+            _isPlaying.value = true
             player.playPreviousSong(_tracks.value[_currentIndex.value].id)
         } else if (_currentIndex.value > 0) {
             sendPlayback(Event.PREVIOUS)
             _currentIndex.value -= 1
-            _isPlaying.value = false
+            _isPlaying.value = true
             player.playPreviousSong(_tracks.value[_currentIndex.value].id)
         } else {
             Log.d("SongsViewModel", "No previous song to play.")
@@ -287,12 +285,12 @@ class SongsViewModel @Inject constructor(
     }
 
     fun playPause() {
-        if (!_isPlaying.value) {
+        if (_isPlaying.value) {
             player.pause()
-            _isPlaying.value = true
+            _isPlaying.value = false
         } else {
             player.resume()
-            _isPlaying.value = false
+            _isPlaying.value = true
         }
     }
 
@@ -361,7 +359,6 @@ class SongsViewModel @Inject constructor(
                 askForRecommendations()
             }
             if (_tracks.value.size > _currentIndex.value) {
-                _isLoading.value = false
                 _isPlaying.value = true
                 player.playNextSong(_tracks.value[_currentIndex.value].id)
             } else {

@@ -39,7 +39,6 @@ fun SongsScreen(
 
     val isPlaying by songsViewModel.isPlaying.collectAsState()
     var isRated by remember { mutableStateOf(false) }
-    val isLoading by remember { mutableStateOf(false) }
 
     val userId = songsViewModel.userId.collectAsState().value
 
@@ -105,14 +104,25 @@ fun SongsScreen(
 
                 Spacer(modifier = Modifier.height(screenHeight * 0.02f))
 
-                Text(
-                    text = tracks[currentIndex].name,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 16.sp)
-                )
-                Text(
-                    text = tracks[currentIndex].artists.joinToString(", ") { it.name },
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp)
-                )
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = tracks[currentIndex].name,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 16.sp),
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
+                    )
+                    Text(
+                        text = tracks[currentIndex].artists.joinToString(", ") { it.name },
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                }
             }
             else{
                 Text(
@@ -146,21 +156,15 @@ fun SongsScreen(
                         songsViewModel.playPause()
 //                        messageViewModel.sendPlayPause(tracks[currentIndex], isPlaying)
                     },
-                    modifier = Modifier.size(60.dp),
-                    enabled = !isLoading
+                    modifier = Modifier.size(60.dp)
                 ) {
-                    if (isLoading) {
-                        CircularProgressIndicator()
-                    }
-                    else {
-                        Icon(
-                            painter = painterResource(
-                                if (isPlaying) R.drawable.play_circle else R.drawable.pause_circle
-                            ),
-                            contentDescription = if (isPlaying) "Pause" else "Play",
-                            modifier = Modifier.size(60.dp)
-                        )
-                    }
+                    Icon(
+                        painter = painterResource(
+                            if (isPlaying) R.drawable.pause_circle else R.drawable.play_circle
+                        ),
+                        contentDescription = if (isPlaying) "Pause" else "Play",
+                        modifier = Modifier.size(60.dp)
+                    )
                 }
 
                 IconButton(

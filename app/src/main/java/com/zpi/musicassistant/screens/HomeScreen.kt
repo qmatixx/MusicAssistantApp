@@ -378,9 +378,9 @@ fun SmallSongPlayer(
                 }) {
                     Icon(
                         painter = painterResource(
-                            if (!isPlaying) R.drawable.play_circle else R.drawable.pause_circle
+                            if (isPlaying) R.drawable.pause_circle else R.drawable.play_circle
                         ),
-                        contentDescription = if (isPlaying) "Pause" else "Play",
+                        contentDescription = if (isPlaying) "Play" else "Pause",
                         modifier = Modifier.size(32.dp)
                     )
                 }
