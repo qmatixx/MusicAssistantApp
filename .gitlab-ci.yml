@@ -2,10 +2,6 @@ image: fabernovel/android:api-34-v1.8.0
 
 variables:
   BUNDLE_PATH: vendor/bundle
-  KEYSTORE_FILE_BASE64: $KEYSTORE_FILE_BASE64
-  KEYSTORE_PASSWORD: $KEYSTORE_PASSWORD
-  KEY_ALIAS: $KEY_ALIAS
-  KEY_PASSWORD: $KEY_PASSWORD
 
 cache:
   paths:
