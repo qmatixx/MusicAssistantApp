@@ -19,7 +19,7 @@ before_script:
 build_apk:
   stage: build
   script:
-    - echo $KEYSTORE_FILE_BASE64 | base64 -d > app/release.keystore
+    - echo "$KEYSTORE_FILE_BASE64" | tr -d '\n' | base64 -d > app/release.keystore
     - bundle exec fastlane build_test
   artifacts:
     paths:
