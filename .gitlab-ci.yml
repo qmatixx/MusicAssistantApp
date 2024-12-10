@@ -18,6 +18,7 @@ test:
   before_script:
     - bundle install
   script:
+    - chmod +x gradlew
     - bundle exec fastlane tests
   artifacts:
     reports:
@@ -29,6 +30,7 @@ lint:
   before_script:
     - bundle install
   script:
+    - chmod +x gradlew
     - bundle exec fastlane lint
   artifacts:
     reports:
