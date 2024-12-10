@@ -19,6 +19,8 @@ test:
     - bundle install
   script:
     - chmod +x gradlew
+    - echo "REDIRECT_HOST_NAME=${REDIRECT_HOST_NAME}" > local.properties
+    - echo "REDIRECT_SCHEME_NAME=${REDIRECT_SCHEME_NAME}" >> local.properties
     - bundle exec fastlane tests
   artifacts:
     reports:
@@ -31,6 +33,8 @@ lint:
     - bundle install
   script:
     - chmod +x gradlew
+    - echo "REDIRECT_HOST_NAME=${REDIRECT_HOST_NAME}" > local.properties
+    - echo "REDIRECT_SCHEME_NAME=${REDIRECT_SCHEME_NAME}" >> local.properties
     - bundle exec fastlane lint
   artifacts:
     reports:
