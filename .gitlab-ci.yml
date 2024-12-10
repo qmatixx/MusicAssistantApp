@@ -20,12 +20,12 @@ build_apk:
   stage: build
   script:
     - echo "First few characters of base64 string:"
-    - echo "$KEYSTORE_FILE_BASE64" | head -c 10
+    - echo "${KEYSTORE_FILE_BASE64}" | head -c 10
     - echo "Length of base64 string:"
-    - echo "$KEYSTORE_FILE_BASE64" | wc -c
+    - echo "${KEYSTORE_FILE_BASE64}" | wc -c
     - echo "Check for special characters:"
-    - echo "$KEYSTORE_FILE_BASE64" | grep -P '[^A-Za-z0-9+/=]' || echo "No special characters found"
-    - echo "$KEYSTORE_FILE_BASE64" | tr -d '\n' | base64 -d > app/release.keystore
+    - echo "${KEYSTORE_FILE_BASE64}" | grep -P '[^A-Za-z0-9+/=]' || echo "No special characters found"
+    - echo "${KEYSTORE_FILE_BASE64}" | tr -d '\n' | base64 -d > app/release.keystore
     - bundle exec fastlane build_test
   artifacts:
     paths:
