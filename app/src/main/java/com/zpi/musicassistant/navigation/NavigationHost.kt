@@ -150,6 +150,7 @@ fun NavigationHost(
                 modifier = modifier,
                 navController = navController,
                 settingsViewModel = settingsViewModel,
+                triggersViewModel = triggersViewModel,
                 userId = mainViewModel.userId.value!!
             )
         }

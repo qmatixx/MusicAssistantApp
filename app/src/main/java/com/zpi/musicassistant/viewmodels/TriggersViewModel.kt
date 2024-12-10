@@ -53,6 +53,14 @@ class TriggersViewModel @Inject constructor(
         }
     }
 
+    fun updateTriggers(triggers: List<TriggerSettings>) {
+        viewModelScope.launch {
+//            Log.d("TriggersViewModel", "Triggers before update: ${triggerSettings.value}")
+            triggerCacheManager.updateTriggerCache(triggers)
+//            Log.d("TriggersViewModel", "Triggers after update: ${triggerSettings.value}")
+        }
+    }
+
     fun deleteTrigger(trigger: TriggerSettings) {
         viewModelScope.launch {
             val currentTriggers = _triggerSettings.value.toMutableList()
