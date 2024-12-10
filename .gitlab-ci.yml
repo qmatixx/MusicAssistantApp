@@ -19,6 +19,14 @@ before_script:
 build_apk:
   stage: build
   script:
+    - echo "Method 1:"
+    - echo $KEYSTORE_FILE_BASE64 | head -c 10
+    - echo "Method 2:"
+    - echo ${KEYSTORE_FILE_BASE64} | head -c 10
+    - echo "Method 3:"
+    - echo "$KEYSTORE_FILE_BASE64" | head -c 10
+    - echo "Method 4:"
+    - echo "${KEYSTORE_FILE_BASE64}" | head -c 10
     - echo "First few characters of base64 string:"
     - echo "${KEYSTORE_FILE_BASE64}" | head -c 10
     - echo "Length of base64 string:"
