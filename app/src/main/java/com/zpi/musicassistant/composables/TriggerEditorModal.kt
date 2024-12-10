@@ -34,6 +34,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.zpi.musicassistant.R
+import com.zpi.musicassistant.data.TriggerComparisonType
+import com.zpi.musicassistant.data.TriggerDataType
 import com.zpi.musicassistant.data.TriggerUserData
 
 @Composable
@@ -43,8 +45,17 @@ fun TriggerEditorModal(
     onTriggerSaved: (TriggerUserData) -> Unit,
     onDialogDismiss: () -> Unit,
 ) {
-    var dataType by remember { mutableStateOf(initialTrigger.dataType) }
-    var comparisonType by remember { mutableStateOf(initialTrigger.comparisonType) }
+    val displayDataTypes = TriggerDataType.getDisplayNames()
+    val displayComparisonTypes = TriggerComparisonType.getDisplayNames()
+
+    var dataType by remember { mutableStateOf(
+        if (initialTrigger.dataType.isEmpty()) ""
+        else TriggerDataType.fromKey(initialTrigger.dataType)?.displayName ?: ""
+    ) }
+    var comparisonType by remember { mutableStateOf(
+        if (initialTrigger.comparisonType.isEmpty()) ""
+        else TriggerComparisonType.fromKey(initialTrigger.comparisonType)?.displayName ?: ""
+    ) }
     var threshold by remember {
         mutableStateOf(initialTrigger.threshold?.toInt()?.toString() ?: "")
     }
@@ -81,7 +92,7 @@ fun TriggerEditorModal(
                     isError = dataTypeError,
                     selectedItem = dataType,
                     onItemSelected = { dataType = it },
-                    items = listOf("Heart Rate", "Steps", "Calories")
+                    items = displayDataTypes
                 )
 
                 Spacer(modifier = Modifier.height(10.dp))
@@ -98,7 +109,7 @@ fun TriggerEditorModal(
                             isError = comparisonTypeError,
                             selectedItem = comparisonType,
                             onItemSelected = { comparisonType = it },
-                            items = listOf(">=", ">", "<", "<=")
+                            items = displayComparisonTypes
                         )
                     }
 
@@ -174,9 +185,11 @@ fun TriggerEditorModal(
 
                             if (!dataTypeError && !comparisonTypeError && !thresholdError) {
                                 val triggerUserData = TriggerUserData(
-                                    dataType = dataType,
+                                    dataType = TriggerDataType
+                                        .fromDisplayName(dataType)!!.key,
                                     threshold = threshold.toDouble(),
-                                    comparisonType = comparisonType
+                                    comparisonType = TriggerComparisonType
+                                        .fromDisplayName(comparisonType)!!.key
                                 )
                                 onTriggerSaved(triggerUserData)
                                 onDialogDismiss()
