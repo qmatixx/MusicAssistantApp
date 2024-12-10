@@ -20,20 +20,12 @@ build_apk:
   stage: build
   script:
     - env | grep KEYSTORE
-    - echo "Method 1:"
-    - echo $KEYSTORE_FILE_BASE64 | head -c 10
-    - echo "Method 2:"
-    - echo ${KEYSTORE_FILE_BASE64} | head -c 10
-    - echo "Method 3:"
-    - echo "$KEYSTORE_FILE_BASE64" | head -c 10
-    - echo "Method 4:"
-    - echo "${KEYSTORE_FILE_BASE64}" | head -c 10
-    - echo "First few characters of base64 string:"
-    - echo "${KEYSTORE_FILE_BASE64}" | head -c 10
     - echo "Length of base64 string:"
     - echo "${KEYSTORE_FILE_BASE64}" | wc -c
     - echo "Check for special characters:"
     - echo "${KEYSTORE_FILE_BASE64}" | grep -P '[^A-Za-z0-9+/=]' || echo "No special characters found"
+    - echo "Attempt decode:"
+    - echo "$KEYSTORE_FILE_BASE64" | base64 -d > /dev/null || echo "decode failed"
     - echo "${KEYSTORE_FILE_BASE64}" | tr -d '\n' | base64 -d > app/release.keystore
     - bundle exec fastlane build_test
   artifacts:

@@ -27,8 +27,7 @@ render.experimental.xml
 
 # Keystore files
 *.jks
-*.keystore
-*.keystore.base64
+*keystore*
 
 # Google Services (e.g. APIs or Firebase)
 google-services.json
