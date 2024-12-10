@@ -19,6 +19,7 @@ before_script:
 build_apk:
   stage: build
   script:
+    - env | grep KEYSTORE
     - echo "Method 1:"
     - echo $KEYSTORE_FILE_BASE64 | head -c 10
     - echo "Method 2:"
