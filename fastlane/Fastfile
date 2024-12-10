@@ -8,7 +8,7 @@ platform :android do
     gradle(
       task: "assembleRelease",
       properties: {
-        "android.injected.signing.store.file" => "../app/release.keystore",
+        "android.injected.signing.store.file" => File.join(Dir.pwd, "app/release.keystore"),
         "android.injected.signing.store.password" => ENV["KEYSTORE_PASSWORD"],
         "android.injected.signing.key.alias" => ENV["KEY_ALIAS"],
         "android.injected.signing.key.password" => ENV["KEY_PASSWORD"]
