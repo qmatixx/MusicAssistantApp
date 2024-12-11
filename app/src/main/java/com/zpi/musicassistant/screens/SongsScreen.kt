@@ -151,7 +151,7 @@ fun SongsScreen(
                 IconButton(
                     onClick = { 
                         songsViewModel.playPreviousSong()
-//                        messageViewModel.sendPlayPause(tracks[currentIndex], isPlaying)
+                        messageViewModel.sendPlayPause(tracks[currentIndex], isPlaying)
                     }
                 ) {
                     Icon(
@@ -163,7 +163,7 @@ fun SongsScreen(
                 IconButton(
                     onClick = {
                         songsViewModel.playPause()
-//                        messageViewModel.sendPlayPause(tracks[currentIndex], isPlaying)
+                        messageViewModel.sendPlayPause(tracks[currentIndex], isPlaying)
                     },
                     modifier = Modifier.size(60.dp)
                 ) {
@@ -179,7 +179,7 @@ fun SongsScreen(
                 IconButton(
                     onClick = { 
                         songsViewModel.playNextSong() 
-//                        messageViewModel.sendPlayPause(tracks[currentIndex], isPlaying)
+                        messageViewModel.sendPlayPause(tracks[currentIndex], isPlaying)
                     }
                 ) {
                     Icon(
