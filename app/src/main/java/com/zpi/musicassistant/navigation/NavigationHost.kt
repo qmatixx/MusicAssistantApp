@@ -74,7 +74,8 @@ fun NavigationHost(
                 AddProfileScreen(
                     modifier = modifier,
                     navController = navController,
-                    surveyViewModel = surveyViewModel
+                    surveyViewModel = surveyViewModel,
+                    songsViewModel = songsViewModel
                 )
             }
             composable<SurveyScreen> { _ ->

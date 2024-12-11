@@ -63,7 +63,7 @@ fun SurveyScreen(
             0 -> FirstScreen(pagerState)
             1 -> SecondScreen(pagerState, surveyViewModel)
             2 -> ThirdScreen(pagerState, surveyViewModel, songsViewModel)
-            3 -> FourthScreen(pagerState, navController, surveyViewModel)
+            3 -> FourthScreen(pagerState, navController, surveyViewModel, songsViewModel)
         }
     }
 }
@@ -347,9 +347,11 @@ fun ThirdScreen(
 fun FourthScreen(
     pagerState: PagerState,
     navController: NavHostController,
-    surveyViewModel: SurveyViewModel
+    surveyViewModel: SurveyViewModel,
+    songsViewModel: SongsViewModel
 ) {
     val isFromAddProfileScreen by surveyViewModel.isFromAddProfileScreen.collectAsState()
+//    val profileId by surveyViewModel.profileId.collectAsState()
 
     Box(
         modifier = Modifier
@@ -372,8 +374,10 @@ fun FourthScreen(
         LaunchedEffect(pagerState.currentPage) {
             if (pagerState.currentPage == 3) {
                 Log.d("SurveyScreen", "Survey finished with $isFromAddProfileScreen")
-                if (isFromAddProfileScreen)
+                if (isFromAddProfileScreen){
                     surveyViewModel.createProfile()
+//                    profileId?.let { songsViewModel.fetchRecommendationsForNewProfile(it) }
+                }
                 else
                     surveyViewModel.updateProfile()
                 delay(3000)

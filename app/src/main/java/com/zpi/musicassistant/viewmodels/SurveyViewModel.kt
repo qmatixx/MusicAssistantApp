@@ -41,6 +41,9 @@ class SurveyViewModel @Inject constructor(
     private val _profileData = MutableStateFlow(ProfileData())
     val profileData: StateFlow<ProfileData> = _profileData
 
+//    private val _profileId = MutableStateFlow<String?>(null)
+//    val profileId: StateFlow<String?> = _profileId
+
     private val userId: StateFlow<String?> = dataStoreManager.userId.stateIn(
         viewModelScope,
         SharingStarted.Eagerly,
@@ -205,7 +208,7 @@ class SurveyViewModel @Inject constructor(
                     )
                     val allProfiles = profiles.value + responseProfile
                     profilesRepository.setProfiles(allProfiles)
-
+//                    _profileId.value = responseProfile.id
                     // Create a new trigger based on user input
                     // and backend response with profile data
                     if (_isTriggerAdded.value) {
@@ -287,7 +290,7 @@ class SurveyViewModel @Inject constructor(
 }
 
 data class ProfileData(
-    val id: String? = null,
+    var id: String? = null,
     val name: String = "",
     val color: String = "#FFFFFF",
     val icon: Int = R.drawable.ic_music,

@@ -36,6 +36,7 @@ class SongsViewModel @Inject constructor(
     val isPlaying: StateFlow<Boolean> = _isPlaying
 
     private var isFetchingRecommendations = false
+    private var isFetchingRecommendationsForProfile = false
     private val _recommendationTaskId = MutableStateFlow<String?>(null)
 
     val userId: StateFlow<String?> = dataStoreManager.userId.stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -43,6 +44,8 @@ class SongsViewModel @Inject constructor(
     private val _songStartTime = MutableStateFlow<Long>(0)
 
     private var isNextSongActionAllowed = true
+
+    private val fetchedProfiles = mutableSetOf<String>()
 
     init {
         // Observe the player's song start time
@@ -60,10 +63,6 @@ class SongsViewModel @Inject constructor(
         }
     }
 
-    fun connect(context: android.content.Context) {
-        player.connect(context)
-    }
-
     init {
         Log.d("SongsViewModel", "SongsViewModel initialized.")
         viewModelScope.launch {
@@ -76,6 +75,29 @@ class SongsViewModel @Inject constructor(
                 }
             }
         }
+
+        viewModelScope.launch {
+            profiles.collect { updatedProfiles ->
+                updatedProfiles.forEach { profile ->
+                    if (!profileAlreadyHandled(profile.id)) {
+                        fetchRecommendationsForNewProfile(profile.id)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun profileAlreadyHandled(profileId: String): Boolean {
+        return fetchedProfiles.contains(profileId)
+    }
+
+
+    private fun markProfileAsHandled(profileId: String) {
+        fetchedProfiles.add(profileId)
+    }
+
+    fun connect(context: android.content.Context) {
+        player.connect(context)
     }
 
     fun setCurrentProfile(id: String){
@@ -295,4 +317,73 @@ class SongsViewModel @Inject constructor(
     fun playMiddlePart(id: String) {
         player.playMiddle(id)
     }
+
+    private fun fetchRecommendationsForNewProfile(profileId: String) {
+        Log.d("SongsViewModel", "Fetching recommendations for new profile: $profileId")
+        viewModelScope.launch {
+            try {
+                isFetchingRecommendationsForProfile = true
+                val taskResponse = songsAPI.getTaskId(profileId)
+                if (taskResponse.isSuccessful) {
+                    Log.d("SongsViewModel", "Task ID for new profile received: ${taskResponse.body()}")
+                    val taskId = taskResponse.body()?.get("task_id") ?: return@launch
+                    _recommendationTaskId.value = taskId
+                    pollRecommendationsForNewProfile(taskId, profileId)
+                } else {
+                    Log.e(
+                        "SongsViewModel", "Failed to get task ID for new profile: ${taskResponse.errorBody()?.string()}"
+                    )
+                }
+            } catch (e: Exception) {
+                Log.e("SongsViewModel", "Error fetching recommendations for new profile: ${e.message}")
+                isFetchingRecommendationsForProfile = false
+            }
+        }
+    }
+
+    private suspend fun pollRecommendationsForNewProfile(taskId: String, profileId: String) {
+        while (isFetchingRecommendationsForProfile) {
+            delay(1000)
+            try {
+                val statusResponse = songsAPI.getTaskStatus(taskId)
+                if (statusResponse.isSuccessful) {
+                    val recommendationResponse = statusResponse.body()
+                    if (recommendationResponse?.task_status == "SUCCESS") {
+                        val newTracks = recommendationResponse.task_result?.batch?.tracks ?: emptyList()
+                        val newRatings = recommendationResponse.task_result?.ratings ?: emptyMap()
+                        val updatedTracks = tracks.value + newTracks
+                        val updatedRatings = ratings.value + newRatings.mapValues { (_, value) -> value ?: 0 }
+
+                        profilesRepository.setTracks(updatedTracks)
+                        profilesRepository.setRatings(updatedRatings)
+
+                        Log.d(
+                            "SongsViewModel",
+                            "Recommendations for new profile ready. Added ${newTracks.size} new songs."
+                        )
+
+                        markProfileAsHandled(profileId)
+
+                        if (profiles.value.size == 1 && currentTrack.value == 0) {
+                            profilesRepository.setCurrentTrack(0)
+                            player.playSong(newTracks.firstOrNull()?.id ?: return)
+                            Log.d("SongsViewModel", "Playing first song from new profile: ${newTracks.firstOrNull()?.id}")
+                        }
+
+                        isFetchingRecommendationsForProfile = false
+                    } else {
+                        Log.d("SongsViewModel", "Recommendations for new profile not ready yet.")
+                    }
+                } else {
+                    Log.e(
+                        "SongsViewModel",
+                        "Failed to get task status for new profile: ${statusResponse.errorBody()?.string()}"
+                    )
+                }
+            } catch (e: Exception) {
+                Log.e("SongsViewModel", "Error polling task status for new profile: ${e.message}")
+            }
+        }
+    }
 }
+
