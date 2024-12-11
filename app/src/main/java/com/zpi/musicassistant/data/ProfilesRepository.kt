@@ -137,18 +137,20 @@ class ProfilesRepository @Inject constructor(
     }
 
     fun sortProfiles() {
-        val currentProfileId = _profiles.value[_currentProfile.value].id
+        if (_profiles.value.isNotEmpty()) {
+            val currentProfileId = _profiles.value[_currentProfile.value].id
 
-        Log.d("ProfilesRepository", "Sorting profiles by: ${_selectedSortingOption.value}")
-        _profiles.value = when (_selectedSortingOption.value) {
-            "ABC" -> _profiles.value.sortedBy { it.name }
-            "ZYX" -> _profiles.value.sortedByDescending { it.name }
-            "Oldest" -> _profiles.value.sortedBy { it.created_at }
-            "Recents" -> _profiles.value.sortedByDescending { it.created_at }
-            else -> _profiles.value
+            Log.d("ProfilesRepository", "Sorting profiles by: ${_selectedSortingOption.value}")
+            _profiles.value = when (_selectedSortingOption.value) {
+                "ABC" -> _profiles.value.sortedBy { it.name }
+                "ZYX" -> _profiles.value.sortedByDescending { it.name }
+                "Oldest" -> _profiles.value.sortedBy { it.created_at }
+                "Recents" -> _profiles.value.sortedByDescending { it.created_at }
+                else -> _profiles.value
+            }
+
+            val newCurrentProfileIndex = _profiles.value.indexOfFirst { it.id == currentProfileId }
+            _currentProfile.value = newCurrentProfileIndex
         }
-
-        val newCurrentProfileIndex = _profiles.value.indexOfFirst { it.id == currentProfileId }
-        _currentProfile.value = newCurrentProfileIndex
     }
 }

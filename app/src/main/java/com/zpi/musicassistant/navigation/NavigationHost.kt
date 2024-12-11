@@ -74,7 +74,6 @@ fun NavigationHost(
                 AddProfileScreen(
                     modifier = modifier,
                     navController = navController,
-                    mainViewModel = mainViewModel,
                     surveyViewModel = surveyViewModel
                 )
             }

@@ -70,6 +70,7 @@ fun ProfileDetailsScreen(
     } ?: TriggerUserData()
     var showTriggerDialog by remember { mutableStateOf(false) }
 
+    var showNameError by remember { mutableStateOf(false) }
 
     val icons = listOf(
         R.drawable.ic_bar, R.drawable.ic_bedtime, R.drawable.ic_bike, R.drawable.ic_book,
@@ -95,10 +96,13 @@ fun ProfileDetailsScreen(
     }
 
     BackHandler {
-        profile?.let {
-            surveyViewModel.updateProfile()
+        showNameError = profileData.name.isBlank()
+        if (!showNameError){
+            profile?.let {
+                surveyViewModel.updateProfile()
+            }
+            navController.popBackStack()
         }
-        navController.popBackStack()
     }
 
     Scaffold(
@@ -107,7 +111,13 @@ fun ProfileDetailsScreen(
                 TopScreenBar(
                     title = profile.name,
                     navController = navController,
-                    action = { surveyViewModel.updateProfile() }
+                    preAction = {
+                        showNameError = profileData.name.isBlank()
+                    },
+                    action = {
+                        surveyViewModel.updateProfile()
+                    },
+                    condition = showNameError
                 )
             }
         }
@@ -130,7 +140,8 @@ fun ProfileDetailsScreen(
                     onColorChange = { surveyViewModel.updateColor(it) },
                     icons = icons,
                     icon = profileData.icon,
-                    onIconChange = { surveyViewModel.updateIcon(it) }
+                    onIconChange = { surveyViewModel.updateIcon(it) },
+                    showNameError = showNameError
                 )
             }
             DividerWithText(
