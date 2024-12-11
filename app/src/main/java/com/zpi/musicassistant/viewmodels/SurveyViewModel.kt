@@ -7,17 +7,17 @@ import com.google.gson.Gson
 import com.zpi.musicassistant.R
 import com.zpi.musicassistant.backend.api.Batch
 import com.zpi.musicassistant.backend.api.Characteristic
-import com.zpi.musicassistant.backend.api.ProfileHomeScreen
+import com.zpi.musicassistant.backend.api.ProfileFromProto
 import com.zpi.musicassistant.backend.api.ProfileRequest
 import com.zpi.musicassistant.backend.api.ProfilesAPI
 import com.zpi.musicassistant.backend.api.SurveyAPI
 import com.zpi.musicassistant.backend.api.SurveyImages
 import com.zpi.musicassistant.backend.api.SurveyTracks
+import com.zpi.musicassistant.data.ProfilesRepository
 import com.zpi.musicassistant.data.TriggerSettings
 import com.zpi.musicassistant.data.TriggerUserData
 import com.zpi.musicassistant.data.WearProfile
 import com.zpi.musicassistant.datastore.DataStoreManager
-import com.zpi.musicassistant.datastore.ProfileCacheManager
 import com.zpi.musicassistant.datastore.TriggerCacheManager
 import com.zpi.musicassistant.datastore.toDomain
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -33,8 +33,8 @@ import javax.inject.Inject
 class SurveyViewModel @Inject constructor(
     private val surveyAPI: SurveyAPI,
     private val profilesAPI: ProfilesAPI,
+    private val profilesRepository: ProfilesRepository,
     private val dataStoreManager: DataStoreManager,
-    private val profileCacheManager: ProfileCacheManager,
     private val triggerCacheManager: TriggerCacheManager
 ) : ViewModel() {
 
@@ -47,8 +47,7 @@ class SurveyViewModel @Inject constructor(
         null
     )
 
-    private val _profiles = MutableStateFlow<List<ProfileHomeScreen>>(emptyList())
-    val profiles: StateFlow<List<ProfileHomeScreen>> = _profiles
+    val profiles = profilesRepository.profiles
 
     private val _isProfileCreated = MutableStateFlow(false)
     val isProfileCreated: StateFlow<Boolean> = _isProfileCreated
@@ -68,23 +67,9 @@ class SurveyViewModel @Inject constructor(
 
     init {
         Log.d("SurveyViewModel", "SurveyViewModel initialized.")
-        loadCachedData()
         observeTriggerCacheChanges()
     }
 
-    private fun loadCachedData() {
-        viewModelScope.launch {
-            Log.d("SurveyViewModel", "Attempting to load cached data...")
-            profileCacheManager.profileCache.collect { cache ->
-                val (cachedProfiles, _) = cache.toDomain()
-                _profiles.value = ArrayList<ProfileHomeScreen>().apply { addAll(cachedProfiles) }
-                Log.d(
-                    "SurveyViewModel",
-                    "Cached data loaded: ${_profiles.value}"
-                )
-            }
-        }
-    }
 
     // Observe changes in the trigger cache and update view model's stateflow accordingly
     private fun observeTriggerCacheChanges() {
@@ -95,7 +80,7 @@ class SurveyViewModel @Inject constructor(
         }
     }
 
-    fun initializeProfile(profile: ProfileHomeScreen) {
+    fun initializeProfile(profile: ProfileFromProto) {
         _profileData.value = ProfileData(
             id = profile.id,
             name = profile.name,
@@ -210,18 +195,16 @@ class SurveyViewModel @Inject constructor(
                 val response = profilesAPI.addProfile(userId.value!!, request)
                 if (response.isSuccessful) {
                     Log.d("SurveyViewModel", "Creating profile successful: ${response.body()}")
-                    val responseProfile = ProfileHomeScreen(
+                    val responseProfile = ProfileFromProto(
                         id = response.body()?.public_id!!,
                         name = response.body()!!.name,
                         color = response.body()!!.color,
                         icon = response.body()!!.icon,
-                        created_at = response.body()?.created_at
+                        created_at = response.body()!!.created_at,
+                        tracks = emptyList()
                     )
-                    _profiles.value += responseProfile
-                    Log.d("SurveyViewModel", "Attempting to save cached data...")
-                    profileCacheManager.updateCacheWithoutCurrent(
-                        _profiles.value
-                    )
+                    val allProfiles = profiles.value + responseProfile
+                    profilesRepository.setProfiles(allProfiles)
 
                     // Create a new trigger based on user input
                     // and backend response with profile data
@@ -274,23 +257,24 @@ class SurveyViewModel @Inject constructor(
                 val response = profilesAPI.updateProfile(userId.value!!, _profileData.value.id!!, request)
                 if (response.isSuccessful) {
                     Log.d("SurveyViewModel", "Updating profile successful: ${response.body()}")
-                    val profileHomeScreen = response.body()?.let {
-                        ProfileHomeScreen(
+                    val responseProfile = response.body()?.let { it ->
+                        ProfileFromProto(
                             id = it.public_id!!,
                             name = it.name,
                             color = it.color,
                             icon = it.icon,
-                            created_at = it.created_at
+                            created_at = it.created_at,
+                            tracks = profiles.value.find { it.id == response.body()!!.public_id }?.tracks ?: emptyList()
                         )
                     }
-                    _profiles.value = _profiles.value.map {
-                        if (it.id == profileHomeScreen?.id) {
-                            profileHomeScreen
+                    val allProfiles = profiles.value.map {
+                        if (it.id == responseProfile?.id) {
+                            responseProfile
                         } else {
                             it
                         }
                     }
-                    profileCacheManager.updateCacheWithoutCurrent(_profiles.value)
+                    profilesRepository.setProfiles(allProfiles)
                 } else {
                     Log.e("SurveyViewModel", "Failed to update profile: ${response.errorBody()?.string()}")
                 }

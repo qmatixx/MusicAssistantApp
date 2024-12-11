@@ -36,6 +36,22 @@ data class ProfileHomeScreen(
     @SerializedName("created_at") val created_at: Long? = null,
 )
 
+data class Rating(
+    @SerializedName("id") val id: String,
+    @SerializedName("rating") val rating: Int
+)
+
+data class ProfileFromProto(
+    @SerializedName("id") val id: String,
+    @SerializedName("name") val name: String,
+    @SerializedName("color") val color: String,
+    @SerializedName("icon") val icon: Int,
+    @SerializedName("created_at") val created_at: Long? = null,
+    @SerializedName("current_track") var current_track: Int = 0,
+    @SerializedName("tracks") var tracks: List<Track>,
+    @SerializedName("ratings") var ratings: List<Rating> = emptyList()
+)
+
 data class Profiles(
     @SerializedName("profiles") val profiles: List<Profile>
 )

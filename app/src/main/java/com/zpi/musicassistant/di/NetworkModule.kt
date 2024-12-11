@@ -9,14 +9,13 @@ import com.zpi.musicassistant.backend.api.SongsAPI
 import com.zpi.musicassistant.backend.api.SongsAPIService
 import com.zpi.musicassistant.backend.api.SurveyAPI
 import com.zpi.musicassistant.backend.api.SurveyAPIService
+import com.zpi.musicassistant.data.ProfilesRepository
 import com.zpi.musicassistant.datastore.DataStoreManager
 import com.zpi.musicassistant.datastore.PreferencesManager
 import com.zpi.musicassistant.datastore.ProfileCacheManager
 import com.zpi.musicassistant.datastore.TriggerCacheManager
-import com.zpi.musicassistant.datastore.TrackCacheManager
 import com.zpi.musicassistant.interfaces.IDataStoreManager
 import com.zpi.musicassistant.interfaces.IPreferencesManager
-import com.zpi.musicassistant.interfaces.IProfileCacheManager
 import com.zpi.musicassistant.spotify.api.SpotifyAPI
 import com.zpi.musicassistant.spotify.api.SpotifyAPIService
 import com.zpi.musicassistant.utils.Player
@@ -25,6 +24,9 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import javax.inject.Named
@@ -143,12 +145,6 @@ object NetworkModule {
         return DataStoreManager(context)
     }
 
-    @Provides
-    @Singleton
-    fun provideTrackCacheManager(@ApplicationContext context: Context): TrackCacheManager {
-        return TrackCacheManager(context)
-    }
-
 //    @Provides
 //    @Singleton
 //    fun provideIProfileCacheManager(@ApplicationContext context: Context): IProfileCacheManager {
@@ -183,5 +179,22 @@ object NetworkModule {
     @Singleton
     fun providePlayer(): Player {
         return Player()
+    }
+
+    @Module
+    @InstallIn(SingletonComponent::class)
+    object CoroutineModule {
+        @Provides
+        @Singleton
+        fun provideAppScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    }
+
+    @Provides
+    @Singleton
+    fun provideProfilesRepository(
+        profileCacheManager: ProfileCacheManager,
+        appScope: CoroutineScope
+    ): ProfilesRepository {
+        return ProfilesRepository(profileCacheManager, appScope)
     }
 }

@@ -148,13 +148,28 @@ fun SecondScreen(
     }
 
     // Randomly chose the images
+    // Make there aren't the same categories in one set
+    // If one category was chosen before, make sure it will be shown again
     val categories = listOf("guitar", "piano", "hh", "techno", "metal", "vacaciones")
     val numbers = listOf(1, 2, 3, 4, 5, 6, 7, 8)
-    fun getRandomImage(usedImages: MutableSet<String>): Pair<Int, String> {
+    fun getRandomImage(usedCategories: MutableSet<String>, usedImages: MutableSet<String>): Pair<Int, String> {
+        val availableCategories = categories.filterNot { usedCategories.contains(it) }
+
         while (true) {
-            val randomCategory = categories.random()
-            val randomNumber = numbers.random()
-            val resourceName = "${randomCategory}$randomNumber"
+            val randomCategory = if (availableCategories.isNotEmpty()) {
+                availableCategories.random().also { usedCategories.add(it) }
+            } else {
+                categories.random()
+            }
+
+            val categoryNumbers = numbers.filterNot { num ->
+                usedImages.contains("$randomCategory$num")
+            }
+
+            if (categoryNumbers.isEmpty()) continue
+
+            val randomNumber = categoryNumbers.random()
+            val resourceName = "$randomCategory$randomNumber"
 
             if (usedImages.add(resourceName)) {
                 return try {
@@ -166,10 +181,13 @@ fun SecondScreen(
             }
         }
     }
-    val images = List(3) {
+
+    val images = List(3) { _ ->
+        val usedCategories = mutableSetOf<String>()
         val usedImages = mutableSetOf<String>()
+
         List(4) {
-            getRandomImage(usedImages)
+            getRandomImage(usedCategories, usedImages)
         }
     }
 

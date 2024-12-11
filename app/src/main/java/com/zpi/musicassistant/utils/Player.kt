@@ -51,14 +51,16 @@ class Player {
     }
 
     fun disconnect(){
+        Log.d("Player", "Disconnecting from Spotify")
         _playbackCheckerJob.value?.cancel()
-        spotifyAppRemote?.let {
-            it.playerApi.pause()
-            SpotifyAppRemote.disconnect(it)
+        spotifyAppRemote?.let { appRemote ->
+            appRemote.playerApi.pause()
+            SpotifyAppRemote.disconnect(appRemote)
+            Log.d("Player", "Spotify disconnected")
         }
     }
 
-    private fun playSong(songId: String) {
+    fun playSong(songId: String) {
         Log.d("Player", "Trying to play track URI: $songId")
         spotifyAppRemote?.let { appRemote ->
             _songStartTime.value = System.currentTimeMillis()
@@ -112,8 +114,8 @@ class Player {
             appRemote.playerApi.playerState.setResultCallback { playerState ->
                 val playbackPosition = playerState.playbackPosition
                 val track = playerState.track
-                Log.d("Player", "Playback position: $playbackPosition")
-                if (track != null && track.duration - playbackPosition <= 1000) {
+//                Log.d("Player", "Left ${track.duration - playbackPosition} on track ${track?.name}")
+                if (track != null && track.duration - playbackPosition <= 2000) {
                     onTrackEnd()
                 }
             }.setErrorCallback { error ->

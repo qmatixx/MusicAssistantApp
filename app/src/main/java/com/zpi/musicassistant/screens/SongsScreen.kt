@@ -34,10 +34,12 @@ fun SongsScreen(
     val screenWidth = configuration.screenWidthDp.dp
     val screenHeight = configuration.screenHeightDp.dp
 
-    var selectedRating by remember { mutableIntStateOf(0) }
     val coroutineScope = rememberCoroutineScope()
 
     val isPlaying by songsViewModel.isPlaying.collectAsState()
+
+    val ratings by songsViewModel.ratings.collectAsState()
+    var selectedRating by remember { mutableIntStateOf(0) }
     var isRated by remember { mutableStateOf(false) }
 
     val userId = songsViewModel.userId.collectAsState().value
@@ -45,9 +47,10 @@ fun SongsScreen(
     val receivedWearMessage = messageViewModel.receivedMessage.collectAsState()
 
     val tracks by songsViewModel.tracks.collectAsState()
-    val currentIndex by songsViewModel.currentIndex.collectAsState()
+    val currentIndex by songsViewModel.currentTrack.collectAsState()
 
-    val profile by songsViewModel.currentProfile.collectAsState()
+    val profiles by songsViewModel.profiles.collectAsState()
+    val currentProfile by songsViewModel.currentProfile.collectAsState()
 
     // Reset rating when a new song starts playing
     LaunchedEffect(key1 = tracks, key2 =  currentIndex) {
@@ -57,6 +60,12 @@ fun SongsScreen(
 
     LaunchedEffect(Unit) {
         songsViewModel.getNextSongs()
+    }
+
+    LaunchedEffect(currentIndex) {
+        val songId = tracks.getOrNull(currentIndex)?.id ?: return@LaunchedEffect
+        selectedRating = songsViewModel.getSongRating(songId)
+        isRated = selectedRating > 0
     }
 
     fun handleReceivedMessage(message: String) {
@@ -83,7 +92,7 @@ fun SongsScreen(
     }
 
     Scaffold(
-        topBar = { profile?.let { SongsTopBar(navController = navController, it.name) } }
+        topBar = { SongsTopBar(navController = navController, profiles[currentProfile].name) }
     ) { paddingValues ->
         Column(
             modifier = modifier
@@ -197,7 +206,9 @@ fun SongsScreen(
                         ) {
                             (1..5).forEach { star ->
                                 IconButton(
-                                    onClick = { selectedRating = star },
+                                    onClick = {
+                                        selectedRating = star
+                                    },
                                     modifier = Modifier.size(screenWidth * 0.08f)
                                 ) {
                                     Icon(
