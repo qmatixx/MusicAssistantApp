@@ -23,7 +23,9 @@ import androidx.navigation.NavHostController
 fun TopScreenBar(
     title: String,
     navController: NavHostController,
-    action: () -> Unit = {}
+    preAction: () -> Unit = {},
+    action: () -> Unit = {},
+    condition: Boolean = false
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
     TopAppBar(
@@ -38,8 +40,12 @@ fun TopScreenBar(
             // Back button
             IconButton(
                 onClick = {
-                    navController.popBackStack()
-                    action()
+                    preAction()
+                    if (!condition)
+                    {
+                        navController.popBackStack()
+                        action()
+                    }
                 },
             ) {
                 Icon(

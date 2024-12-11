@@ -36,6 +36,26 @@ data class ProfileHomeScreen(
     @SerializedName("created_at") val created_at: Long? = null,
 )
 
+data class Rating(
+    @SerializedName("id") val id: String,
+    @SerializedName("rating") val rating: Int
+)
+
+data class ProfileFromProto(
+    @SerializedName("id") val id: String,
+    @SerializedName("name") val name: String,
+    @SerializedName("color") val color: String,
+    @SerializedName("icon") val icon: Int,
+    @SerializedName("created_at") val created_at: Long? = null,
+    @SerializedName("current_track") var current_track: Int = 0,
+    @SerializedName("tracks") var tracks: List<Track>,
+    @SerializedName("ratings") var ratings: List<Rating> = emptyList()
+)
+
+data class Profiles(
+    @SerializedName("profiles") val profiles: List<Profile>
+)
+
 data class Characteristic(
     @SerializedName("acousticness") val acousticness: Double,
     @SerializedName("danceability") val danceability: Double,
@@ -105,11 +125,15 @@ data class Account(
 data class RecommendationResponse(
     @SerializedName("task_id") val task_id: String,
     @SerializedName("task_status") val task_status: String,
-    @SerializedName("task_result") val task_result: Batch?
+    @SerializedName("task_result") val task_result: BatchWithRatings?
 )
 
 data class SurveyImages(
-    @SerializedName("image_ids") val image_ids: List<Int>
+    @SerializedName("image_ids") val image_ids: List<String>
+)
+
+data class SurveyTracks(
+    @SerializedName("track_ids") val track_ids: List<String>
 )
 
 data class Artist(
@@ -141,11 +165,16 @@ data class Track(
     @SerializedName("duration_ms") val durationMs: Int,
     @SerializedName("explicit") val explicit: Boolean,
     @SerializedName("popularity") val popularity: Int,
-    @SerializedName("preview_url") val previewUrl: String,
+    @SerializedName("preview_url") val previewUrl: String?,
     @SerializedName("album") val album: Album,
     @SerializedName("artists") val artists: List<Artist>
 )
 
 data class Batch(
     @SerializedName("tracks") val tracks: List<Track>
+)
+
+data class BatchWithRatings(
+    @SerializedName("batch") val batch: Batch,
+    @SerializedName("ratings") val ratings: Map<String, Int?>
 )

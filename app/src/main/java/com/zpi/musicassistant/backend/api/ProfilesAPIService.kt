@@ -18,11 +18,11 @@ ProfilesAPIService {
     suspend fun updateProfile(@Header("Authorization") authToken: String, @Path("id") id: String, @Body profile: ProfileRequest): Response<Profile>
 
     @GET("profiles/")
-    suspend fun getAllProfiles(@Header("Authorization") authToken: String): Response<List<Profile>>
+    suspend fun getAllProfiles(@Header("Authorization") authToken: String): Response<Profiles>
 
     @GET("profiles/{id}")
     suspend fun getProfile(@Header("Authorization") authToken: String, @Path("id") id: Int): Response<Profile>
 
     @DELETE("profiles/{id}")
-    suspend fun deleteProfile(@Header("Authorization") authToken: String, @Path("id") id: String): Response<Profile>
+    suspend fun deleteProfile(@Header("Authorization") authToken: String, @Path("id") id: String): Response<Unit>
 }

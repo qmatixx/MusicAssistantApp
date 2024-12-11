@@ -34,21 +34,23 @@ fun SongsScreen(
     val screenWidth = configuration.screenWidthDp.dp
     val screenHeight = configuration.screenHeightDp.dp
 
-    var selectedRating by remember { mutableIntStateOf(0) }
     val coroutineScope = rememberCoroutineScope()
 
     val isPlaying by songsViewModel.isPlaying.collectAsState()
+
+    val ratings by songsViewModel.ratings.collectAsState()
+    var selectedRating by remember { mutableIntStateOf(0) }
     var isRated by remember { mutableStateOf(false) }
-    val isLoading by remember { mutableStateOf(false) }
 
     val userId = songsViewModel.userId.collectAsState().value
 
     val receivedWearMessage = messageViewModel.receivedMessage.collectAsState()
 
     val tracks by songsViewModel.tracks.collectAsState()
-    val currentIndex by songsViewModel.currentIndex.collectAsState()
+    val currentIndex by songsViewModel.currentTrack.collectAsState()
 
-    val profile by songsViewModel.currentProfile.collectAsState()
+    val profiles by songsViewModel.profiles.collectAsState()
+    val currentProfile by songsViewModel.currentProfile.collectAsState()
 
     // Reset rating when a new song starts playing
     LaunchedEffect(key1 = tracks, key2 =  currentIndex) {
@@ -58,6 +60,12 @@ fun SongsScreen(
 
     LaunchedEffect(Unit) {
         songsViewModel.getNextSongs()
+    }
+
+    LaunchedEffect(currentIndex) {
+        val songId = tracks.getOrNull(currentIndex)?.id ?: return@LaunchedEffect
+        selectedRating = songsViewModel.getSongRating(songId)
+        isRated = selectedRating > 0
     }
 
     fun handleReceivedMessage(message: String) {
@@ -84,7 +92,7 @@ fun SongsScreen(
     }
 
     Scaffold(
-        topBar = { profile?.let { SongsTopBar(navController = navController, it.name) } }
+        topBar = { SongsTopBar(navController = navController, profiles[currentProfile].name) }
     ) { paddingValues ->
         Column(
             modifier = modifier
@@ -105,14 +113,25 @@ fun SongsScreen(
 
                 Spacer(modifier = Modifier.height(screenHeight * 0.02f))
 
-                Text(
-                    text = tracks[currentIndex].name,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 16.sp)
-                )
-                Text(
-                    text = tracks[currentIndex].artists.joinToString(", ") { it.name },
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp)
-                )
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = tracks[currentIndex].name,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 16.sp),
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
+                    )
+                    Text(
+                        text = tracks[currentIndex].artists.joinToString(", ") { it.name },
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                }
             }
             else{
                 Text(
@@ -146,21 +165,15 @@ fun SongsScreen(
                         songsViewModel.playPause()
                         messageViewModel.sendPlayPause(tracks[currentIndex], isPlaying)
                     },
-                    modifier = Modifier.size(60.dp),
-                    enabled = !isLoading
+                    modifier = Modifier.size(60.dp)
                 ) {
-                    if (isLoading) {
-                        CircularProgressIndicator()
-                    }
-                    else {
-                        Icon(
-                            painter = painterResource(
-                                if (isPlaying) R.drawable.play_circle else R.drawable.pause_circle
-                            ),
-                            contentDescription = if (isPlaying) "Pause" else "Play",
-                            modifier = Modifier.size(60.dp)
-                        )
-                    }
+                    Icon(
+                        painter = painterResource(
+                            if (isPlaying) R.drawable.pause_circle else R.drawable.play_circle
+                        ),
+                        contentDescription = if (isPlaying) "Pause" else "Play",
+                        modifier = Modifier.size(60.dp)
+                    )
                 }
 
                 IconButton(
@@ -193,7 +206,9 @@ fun SongsScreen(
                         ) {
                             (1..5).forEach { star ->
                                 IconButton(
-                                    onClick = { selectedRating = star },
+                                    onClick = {
+                                        selectedRating = star
+                                    },
                                     modifier = Modifier.size(screenWidth * 0.08f)
                                 ) {
                                     Icon(

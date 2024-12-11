@@ -20,7 +20,6 @@ class SettingsViewModel @Inject constructor(
     ) {
         viewModelScope.launch {
             try {
-                onSuccess()
                 val response = accountsAPI.deleteAccount(userId)
                 Log.d("SettingsViewModel", "Response: $response")
                 if (response.isSuccessful) {

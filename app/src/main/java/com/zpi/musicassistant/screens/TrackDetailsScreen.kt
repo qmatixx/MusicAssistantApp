@@ -29,7 +29,7 @@ fun TrackDetailsScreen(
     songsViewModel: SongsViewModel
 ) {
     val tracks by songsViewModel.tracks.collectAsState()
-    val currentIndex by songsViewModel.currentIndex.collectAsState()
+    val currentIndex by songsViewModel.currentTrack.collectAsState()
     val currentTrack = tracks.getOrNull(currentIndex)
     val context = LocalContext.current
 

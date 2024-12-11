@@ -3,18 +3,12 @@ package com.zpi.musicassistant.viewmodels
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.zpi.musicassistant.backend.api.Album
-import com.zpi.musicassistant.backend.api.Artist
 import com.zpi.musicassistant.backend.api.Event
-import com.zpi.musicassistant.backend.api.Image
 import com.zpi.musicassistant.backend.api.Playback
-import com.zpi.musicassistant.backend.api.ProfileHomeScreen
 import com.zpi.musicassistant.backend.api.RateRequest
 import com.zpi.musicassistant.backend.api.SongsAPI
-import com.zpi.musicassistant.backend.api.Track
+import com.zpi.musicassistant.data.ProfilesRepository
 import com.zpi.musicassistant.datastore.DataStoreManager
-import com.zpi.musicassistant.datastore.TrackCacheManager
-import com.zpi.musicassistant.datastore.toDomain
 import com.zpi.musicassistant.utils.Player
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
@@ -28,37 +22,33 @@ import javax.inject.Inject
 @HiltViewModel
 class SongsViewModel @Inject constructor(
     private val songsAPI: SongsAPI,
-    private val trackCacheManager: TrackCacheManager,
+    private val profilesRepository: ProfilesRepository,
     private val dataStoreManager: DataStoreManager,
     private val player: Player
 ) : ViewModel() {
-
-    private val _tracks = MutableStateFlow<ArrayList<Track>>(arrayListOf())
-    val tracks: StateFlow<List<Track>> = _tracks
-
-    private val _currentIndex = MutableStateFlow(0)
-    val currentIndex: StateFlow<Int> = _currentIndex
-
-    private val _currentPlaybackPosition = MutableStateFlow(0.0)
-    val currentPlaybackPosition: StateFlow<Double> = _currentPlaybackPosition
+    val profiles = profilesRepository.profiles
+    val currentProfile = profilesRepository.currentProfile
+    val tracks = profilesRepository.tracks
+    val currentTrack = profilesRepository.currentTrack
+    val ratings = profilesRepository.ratings
 
     private val _isPlaying = MutableStateFlow(false)
     val isPlaying: StateFlow<Boolean> = _isPlaying
 
     private var isFetchingRecommendations = false
+    private var isFetchingRecommendationsForProfile = false
     private val _recommendationTaskId = MutableStateFlow<String?>(null)
-    private val _isLoading = MutableStateFlow(false)
-    val isLoading: StateFlow<Boolean> = _isLoading
 
     val userId: StateFlow<String?> = dataStoreManager.userId.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    private val _currentProfile = MutableStateFlow<ProfileHomeScreen?>(null)
-    val currentProfile: StateFlow<ProfileHomeScreen?> = _currentProfile
-
     private val _songStartTime = MutableStateFlow<Long>(0)
 
+    private var isNextSongActionAllowed = true
+
+    private val fetchedProfiles = mutableSetOf<String>()
+
     init {
-        // Observe the player's song star timeyy
+        // Observe the player's song start time
         viewModelScope.launch {
             player.songStartTime.collect { songStartTime ->
                 _songStartTime.value = songStartTime
@@ -67,22 +57,15 @@ class SongsViewModel @Inject constructor(
         }
     }
 
-    fun connect(context: android.content.Context) {
-        player.connect(context)
-    }
-
-    fun disconnect(){
-        player.disconnect()
-    }
-
-    fun setProfile(profile: ProfileHomeScreen) {
-        _currentProfile.value = profile
+    init {
+        player.onTrackEnd = {
+            playNextSong()
+        }
     }
 
     init {
         Log.d("SongsViewModel", "SongsViewModel initialized.")
         viewModelScope.launch {
-//            loadCachedData()
             userId.collect { loadedUserId ->
                 if (!loadedUserId.isNullOrEmpty()) {
                     Log.d("SongsViewModel", "User ID loaded: $loadedUserId")
@@ -92,125 +75,60 @@ class SongsViewModel @Inject constructor(
                 }
             }
         }
-    }
 
-    init {
         viewModelScope.launch {
-            val image = Image(
-                "https://i.scdn.co/image/ab67616d0000b2731288d33d98dc7ee7eff8077d",
-                2,
-                2
-            )
-            val images = listOf(image, image)
-            val artist = Artist(
-                "spotify:artist:0leaVjBZ7xvvdoTDnMC7RQ",
-                "https://open.spotify.com/artist/4PpmBoqphQusNFsxuVKb6j",
-                "Test artist"
-            )
-            val artists = listOf(artist, artist)
-            val album = Album(
-                "spotify:album:0leaVjBZ7xvvdoTDnMC7RQ",
-                "https://open.spotify.com/album/5ErMAHjqmxLoQ5fJTcbVBk/",
-                "Test album",
-                "fdsfs",
-                10,
-                artists,
-                images
-            )
-            val track1 = Track(
-                "spotify:track:0leaVjBZ7xvvdoTDnMC7RQ",
-                "https://open.spotify.com/track/0leaVjBZ7xvvdoTDnMC7RQ",
-                "Test track",
-                543,
-                true,
-                432,
-                "fsdfsd",
-                album,
-                artists
-            )
-            val track2 = Track(
-                "spotify:track:4bczJ3GBiORXUoeJ1rdXV4",
-                "https://open.spotify.com/track/0leaVjBZ7xvvdoTDnMC7RQ",
-                "Test track",
-                543,
-                true,
-                432,
-                "fsdfsd",
-                album,
-                artists
-            )
-            _tracks.value.add(track1)
-            _tracks.value.add(track2)
-        }
-    }
-
-    private fun loadCachedData() {
-        viewModelScope.launch {
-            Log.d("SongsViewModel", "Attempting to load cached data...")
-            trackCacheManager.trackCache.collect { cache ->
-                val (cachedTracks, cachedIndex) = cache.toDomain()
-                _tracks.value = ArrayList<Track>().apply { addAll(cachedTracks) }
-                _currentIndex.value = cachedIndex
-                _currentPlaybackPosition.value = cache.playbackPosition
-                Log.d(
-                    "SongsViewModel",
-                    "Cached data loaded: ${_tracks.value} at index: ${_currentIndex.value} and ${_currentPlaybackPosition.value}"
-                )
+            profiles.collect { updatedProfiles ->
+                updatedProfiles.forEach { profile ->
+                    if (!profileAlreadyHandled(profile.id)) {
+                        fetchRecommendationsForNewProfile(profile.id)
+                    }
+                }
             }
         }
     }
 
-    fun saveCache() {
-        viewModelScope.launch {
-            Log.d("SongsViewModel", "Attempting to save cached data...")
-            trackCacheManager.updateCache(
-                _tracks.value,
-                _currentIndex.value,
-                _currentPlaybackPosition.value
-            )
+    private fun profileAlreadyHandled(profileId: String): Boolean {
+        return fetchedProfiles.contains(profileId)
+    }
+
+
+    private fun markProfileAsHandled(profileId: String) {
+        fetchedProfiles.add(profileId)
+    }
+
+    fun connect(context: android.content.Context) {
+        player.connect(context)
+    }
+
+    fun setCurrentProfile(id: String){
+        for (profile in profiles.value)
+            Log.d("MainViewModel", "Cached data before svm: Profile ${profile.id} with current track ${profile.current_track}")
+        profilesRepository.updateTracks()
+        if (tracks.value.isNotEmpty()) {
+            player.playSong(tracks.value[currentTrack.value].id)
+            _isPlaying.value = true
         }
+        checkAndFetchRecommendations()
+        for (profile in profiles.value)
+            Log.d("MainViewModel", "Cached data after svm: Profile ${profile.id} with current track ${profile.current_track}")
     }
 
     fun getNextSongs(){
         checkAndFetchRecommendations()
     }
 
-//    fun getNextSongs(count: Int) {
-//        viewModelScope.launch {
-//            try {
-//                val response = songsAPI.getNextSongs(count)
-//                if (response.isSuccessful) {
-//                    val newSongs = response.body()?.map { song ->
-//                        song.copy(id = "spotify:track:${song.id}")
-//                    } ?: emptyList()
-//                    _songs.value.addAll(newSongs)
-//                    Log.d(
-//                        "SongsViewModel",
-//                        "Fetched ${_songs.value.size} songs successfully: ${_songs.value}."
-//                    )
-//                } else {
-//                    Log.e(
-//                        "SongsViewModel",
-//                        "Failed to fetch songs: ${response.errorBody()?.string()}"
-//                    )
-//                }
-//            } catch (e: Exception) {
-//                Log.e("SongsViewModel", "Error fetching songs: ${e.message}")
-//            }
-//        }
-//    }
-
     fun rateSong(userId: String, rating: Int) {
         viewModelScope.launch {
             try {
+                val currentProfileId = profiles.value[currentProfile.value].id
+                val currentTrackId = tracks.value[currentTrack.value].id
                 val response = songsAPI.rateSong(
-                    RateRequest(userId, _tracks.value[_currentIndex.value].id, rating)
+                    RateRequest(currentProfileId, currentTrackId, rating)
                 )
                 if (response.isSuccessful) {
-                    Log.d(
-                        "SongsViewModel",
-                        "Song for $userId rated successfully with $rating stars."
-                    )
+                    val updatedRatings = ratings.value.toMutableMap()
+                    updatedRatings[currentTrackId] = rating
+                    profilesRepository.setRatings(updatedRatings)
                     Log.d(
                         "SongsViewModel",
                         "Song for $userId rated successfully with $rating stars."
@@ -228,17 +146,22 @@ class SongsViewModel @Inject constructor(
         }
     }
 
+    fun getSongRating(trackId: String): Int {
+        return ratings.value[trackId] ?: 0
+    }
+
     private fun sendPlayback(event: Event) {
         viewModelScope.launch {
             try {
-//                player.updatePlayerState()
-                Log.d("SongsViewModel", "Trying sending playback: ${(System.currentTimeMillis().toDouble() - _songStartTime.value) / _tracks.value[_currentIndex.value].durationMs.toDouble() * 100}")
+                Log.d("SongsViewModel", "Trying sending playback: ${(System.currentTimeMillis().toDouble() - _songStartTime.value) / tracks.value[currentTrack.value].durationMs.toDouble() * 100}")
+                val currentProfileId = profiles.value[currentProfile.value].id
+                val currentTrackId = tracks.value[currentTrack.value].id
                 val playback = Playback(
-                    profile_public_id = _currentProfile.value?.id!!,
-                    track_id = _tracks.value[_currentIndex.value].id.removePrefix("spotify:track:"),
+                    profile_public_id = currentProfileId,
+                    track_id = currentTrackId.removePrefix("spotify:track:"),
                     event = event,
                     timestamp = System.currentTimeMillis(),
-                    percent = (System.currentTimeMillis() - _songStartTime.value).toDouble() / _tracks.value[_currentIndex.value].durationMs.toDouble() * 100
+                    percent = (System.currentTimeMillis() - _songStartTime.value).toDouble() / tracks.value[currentTrack.value].durationMs.toDouble() * 100
                 )
                 val response = songsAPI.sendPlayback(playback)
                 if (response.isSuccessful) {
@@ -253,45 +176,63 @@ class SongsViewModel @Inject constructor(
     }
 
     fun playNextSong() {
-        if (_currentIndex.value < _tracks.value.size - 1) {
+        if (!isNextSongActionAllowed) {
+            Log.d("SongsViewModel", "playNextSong action ignored to prevent spamming.")
+            return
+        }
+        isNextSongActionAllowed = false
+        viewModelScope.launch {
+            delay(1000)
+            isNextSongActionAllowed = true
+        }
+        if (currentTrack.value < tracks.value.size - 1) {
+            Log.d("SongsViewModel", "Playing next song at index: ${currentTrack.value}")
             sendPlayback(Event.NEXT)
-            _currentIndex.value += 1
+            profilesRepository.setCurrentTrack(currentTrack.value + 1)
+            profilesRepository.saveCurrentTrack()
             checkAndFetchRecommendations()
-            _isPlaying.value = false
-            player.playNextSong(_tracks.value[_currentIndex.value].id)
+            _isPlaying.value = true
+            player.playNextSong(tracks.value[currentTrack.value].id)
         } else {
             Log.d("SongsViewModel", "No next song to play.")
-            _isLoading.value = true
             pollRecommendationsUntilReady()
         }
     }
 
     fun playPreviousSong() {
-        if (_currentPlaybackPosition.value > 1.0) {
+        Log.d("SongsViewModel", "Trying to play previous song with difference: ${System.currentTimeMillis() - _songStartTime.value}")
+        if (System.currentTimeMillis() - _songStartTime.value > 2000) {
             sendPlayback(Event.REPEAT)
-            player.playPreviousSong(_tracks.value[_currentIndex.value].id)
-        } else if (_currentIndex.value > 0) {
+            _isPlaying.value = true
+            player.playPreviousSong(tracks.value[currentTrack.value].id)
+        } else if (currentTrack.value > 0) {
             sendPlayback(Event.PREVIOUS)
-            _currentIndex.value -= 1
-            _isPlaying.value = false
-            player.playPreviousSong(_tracks.value[_currentIndex.value].id)
+            profilesRepository.setCurrentTrack(currentTrack.value - 1)
+            profilesRepository.saveCurrentTrack()
+            _isPlaying.value = true
+            player.playPreviousSong(tracks.value[currentTrack.value].id)
         } else {
             Log.d("SongsViewModel", "No previous song to play.")
         }
     }
 
     fun playPause() {
-        if (!_isPlaying.value) {
+        if (_isPlaying.value) {
             player.pause()
-            _isPlaying.value = true
+            _isPlaying.value = false
         } else {
             player.resume()
-            _isPlaying.value = false
+            _isPlaying.value = true
         }
     }
 
+    fun disconnect() {
+        Log.d("SongsViewModel", "Calling disconnect")
+        player.disconnect()
+    }
+
     private fun checkAndFetchRecommendations() {
-        if (_tracks.value.size - _currentIndex.value <= 5 && !isFetchingRecommendations) {
+        if (tracks.value.size - currentTrack.value <= 5 && !isFetchingRecommendations) {
             fetchRecommendations()
         }
         viewModelScope.launch {
@@ -302,12 +243,13 @@ class SongsViewModel @Inject constructor(
     }
 
     private fun fetchRecommendations() {
-        if (isFetchingRecommendations || _currentProfile.value == null) return
-        Log.d("SongsViewModel", "Fetching recommendations for profile: ${_currentProfile.value?.id!!}")
+        if (isFetchingRecommendations || profiles.value.isEmpty() || currentProfile.value !in profiles.value.indices) return
+        val currentProfileId = profiles.value[currentProfile.value].id
+        Log.d("SongsViewModel", "Fetching recommendations for profile: $currentProfileId")
         viewModelScope.launch {
             try {
                 isFetchingRecommendations = true
-                val taskResponse = _currentProfile.value?.id!!.let { songsAPI.getTaskId(it) }
+                val taskResponse = currentProfileId.let { songsAPI.getTaskId(it) }
                 if (taskResponse.isSuccessful) {
                     Log.d("SongsViewModel", "Task ID received: ${taskResponse.body()}")
                     val taskId = taskResponse.body()?.get("task_id") ?: return@launch
@@ -318,7 +260,7 @@ class SongsViewModel @Inject constructor(
                     )
                 }
             }
-            finally {
+            catch (e: Exception){
                 isFetchingRecommendations = false
             }
         }
@@ -331,8 +273,13 @@ class SongsViewModel @Inject constructor(
             if (statusResponse.isSuccessful) {
                 val recommendationResponse = statusResponse.body()
                 if (recommendationResponse?.task_status == "SUCCESS") {
-                    val newTracks = recommendationResponse.task_result?.tracks?: emptyList()
-                    _tracks.value.addAll(newTracks)
+                    val newTracks = recommendationResponse.task_result?.batch?.tracks ?: emptyList()
+                    val newRatings = recommendationResponse.task_result?.ratings ?: emptyMap()
+                    val allTracks = tracks.value + newTracks
+                    val allRatings = ratings.value + newRatings
+                    profilesRepository.setTracks(allTracks)
+                    val adjustedRatings = allRatings.mapValues { (_, value) -> value ?: 0 }
+                    profilesRepository.setRatings(adjustedRatings)
                     Log.d("SongsViewModel", "Recommendations ready. Added ${newTracks.size} new songs.")
                     isFetchingRecommendations = false
                 } else {
@@ -354,14 +301,89 @@ class SongsViewModel @Inject constructor(
                 delay(2000)
                 askForRecommendations()
             }
-            if (_tracks.value.size > _currentIndex.value) {
-                _isLoading.value = false
+            if (tracks.value.size > currentTrack.value) {
                 _isPlaying.value = true
-                player.playNextSong(_tracks.value[_currentIndex.value].id)
+                player.playNextSong(tracks.value[currentTrack.value].id)
             } else {
                 Log.e("SongsViewModel", "Recommendations not available yet.")
             }
         }
     }
 
+    fun playerPause() {
+        player.pause()
+    }
+
+    fun playMiddlePart(id: String) {
+        player.playMiddle(id)
+    }
+
+    private fun fetchRecommendationsForNewProfile(profileId: String) {
+        Log.d("SongsViewModel", "Fetching recommendations for new profile: $profileId")
+        viewModelScope.launch {
+            try {
+                isFetchingRecommendationsForProfile = true
+                val taskResponse = songsAPI.getTaskId(profileId)
+                if (taskResponse.isSuccessful) {
+                    Log.d("SongsViewModel", "Task ID for new profile received: ${taskResponse.body()}")
+                    val taskId = taskResponse.body()?.get("task_id") ?: return@launch
+                    _recommendationTaskId.value = taskId
+                    pollRecommendationsForNewProfile(taskId, profileId)
+                } else {
+                    Log.e(
+                        "SongsViewModel", "Failed to get task ID for new profile: ${taskResponse.errorBody()?.string()}"
+                    )
+                }
+            } catch (e: Exception) {
+                Log.e("SongsViewModel", "Error fetching recommendations for new profile: ${e.message}")
+                isFetchingRecommendationsForProfile = false
+            }
+        }
+    }
+
+    private suspend fun pollRecommendationsForNewProfile(taskId: String, profileId: String) {
+        while (isFetchingRecommendationsForProfile) {
+            delay(1000)
+            try {
+                val statusResponse = songsAPI.getTaskStatus(taskId)
+                if (statusResponse.isSuccessful) {
+                    val recommendationResponse = statusResponse.body()
+                    if (recommendationResponse?.task_status == "SUCCESS") {
+                        val newTracks = recommendationResponse.task_result?.batch?.tracks ?: emptyList()
+                        val newRatings = recommendationResponse.task_result?.ratings ?: emptyMap()
+                        val updatedTracks = tracks.value + newTracks
+                        val updatedRatings = ratings.value + newRatings.mapValues { (_, value) -> value ?: 0 }
+
+                        profilesRepository.setTracks(updatedTracks)
+                        profilesRepository.setRatings(updatedRatings)
+
+                        Log.d(
+                            "SongsViewModel",
+                            "Recommendations for new profile ready. Added ${newTracks.size} new songs."
+                        )
+
+                        markProfileAsHandled(profileId)
+
+                        if (profiles.value.size == 1 && currentTrack.value == 0) {
+                            profilesRepository.setCurrentTrack(0)
+                            player.playSong(newTracks.firstOrNull()?.id ?: return)
+                            Log.d("SongsViewModel", "Playing first song from new profile: ${newTracks.firstOrNull()?.id}")
+                        }
+
+                        isFetchingRecommendationsForProfile = false
+                    } else {
+                        Log.d("SongsViewModel", "Recommendations for new profile not ready yet.")
+                    }
+                } else {
+                    Log.e(
+                        "SongsViewModel",
+                        "Failed to get task status for new profile: ${statusResponse.errorBody()?.string()}"
+                    )
+                }
+            } catch (e: Exception) {
+                Log.e("SongsViewModel", "Error polling task status for new profile: ${e.message}")
+            }
+        }
+    }
 }
+

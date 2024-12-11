@@ -1,6 +1,7 @@
 package com.zpi.musicassistant.screens
 
 import android.util.Log
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,12 +10,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -34,7 +33,6 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.zpi.musicassistant.MainViewModel
 import com.zpi.musicassistant.R
-import com.zpi.musicassistant.Trigger
 import com.zpi.musicassistant.composables.DividerWithText
 import com.zpi.musicassistant.composables.TopScreenBar
 import com.zpi.musicassistant.composables.TriggerEditorModal
@@ -58,6 +56,9 @@ fun ProfileDetailsScreen(
     val profile = profiles.find { it.id == profileId }
     val profileData by surveyViewModel.profileData.collectAsState()
 
+    var showDeleteConfirmation by remember { mutableStateOf(false) }
+    var isDeletingProfile by remember { mutableStateOf(false) }
+
     val triggers = triggersViewModel.triggerSettings.collectAsState()
     val currentTrigger = triggers.value.find { it.assignedProfile.id == profileId }
     val currentTriggerUserData = currentTrigger?.let {
@@ -69,6 +70,7 @@ fun ProfileDetailsScreen(
     } ?: TriggerUserData()
     var showTriggerDialog by remember { mutableStateOf(false) }
 
+    var showNameError by remember { mutableStateOf(false) }
 
     val icons = listOf(
         R.drawable.ic_bar, R.drawable.ic_bedtime, R.drawable.ic_bike, R.drawable.ic_book,
@@ -79,10 +81,27 @@ fun ProfileDetailsScreen(
         R.drawable.ic_volleyball, R.drawable.ic_yoga
     )
 
+    if (isDeletingProfile) {
+        LaunchedEffect(Unit) {
+            navController.popBackStack()
+        }
+        return
+    }
+
     LaunchedEffect(profile) {
         Log.d("ProfileDetailsScreen", "ProfileId: $profileId")
         profile?.let {
             surveyViewModel.initializeProfile(it)
+        }
+    }
+
+    BackHandler {
+        showNameError = profileData.name.isBlank()
+        if (!showNameError){
+            profile?.let {
+                surveyViewModel.updateProfile()
+            }
+            navController.popBackStack()
         }
     }
 
@@ -92,7 +111,13 @@ fun ProfileDetailsScreen(
                 TopScreenBar(
                     title = profile.name,
                     navController = navController,
-                    action = { surveyViewModel.updateProfile() }
+                    preAction = {
+                        showNameError = profileData.name.isBlank()
+                    },
+                    action = {
+                        surveyViewModel.updateProfile()
+                    },
+                    condition = showNameError
                 )
             }
         }
@@ -115,7 +140,8 @@ fun ProfileDetailsScreen(
                     onColorChange = { surveyViewModel.updateColor(it) },
                     icons = icons,
                     icon = profileData.icon,
-                    onIconChange = { surveyViewModel.updateIcon(it) }
+                    onIconChange = { surveyViewModel.updateIcon(it) },
+                    showNameError = showNameError
                 )
             }
             DividerWithText(
@@ -128,8 +154,8 @@ fun ProfileDetailsScreen(
                     .fillMaxWidth()
                     .padding(10.dp)
                     .clickable {
-                        surveyViewModel.updateFromAddProfileScreen(false)
                         navController.navigate(SurveyScreen)
+                        surveyViewModel.updateFromAddProfileScreen(false)
                     },
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -238,11 +264,36 @@ fun ProfileDetailsScreen(
                     contentColor = MaterialTheme.colorScheme.error
                 ),
                 onClick = {
-                    navController.popBackStack()
-                    viewModel.deleteProfile(profileId)
+                    showDeleteConfirmation = true
                 }
             ) {
                 Text(text = stringResource(R.string.text_delete_profile))
+            }
+
+            if (showDeleteConfirmation) {
+                AlertDialog(
+                    onDismissRequest = { showDeleteConfirmation = false },
+                    title = { Text(text = stringResource(R.string.confirmation)) },
+                    text = { Text(text = stringResource(R.string.confirm_delete_profile)) },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                showDeleteConfirmation = false
+                                isDeletingProfile = true
+                                viewModel.deleteProfile(profileId)
+                            }
+                        ) {
+                            Text(text = stringResource(R.string.confirm))
+                        }
+                    },
+                    dismissButton = {
+                        Button(
+                            onClick = { showDeleteConfirmation = false }
+                        ) {
+                            Text(text = stringResource(R.string.cancel))
+                        }
+                    }
+                )
             }
         }
     }

@@ -45,4 +45,9 @@
     <string name="track_details_screen_title">Track details</string>
     <string name="text_save">Save</string>
     <string name="text_edit_trigger_wearable">Edit your wearable trigger</string>
+    <string name="confirmation">Confirmation</string>
+    <string name="confirm_delete_profile">Are you sure you want to delete this profile?</string>
+    <string name="confirm">Confirm</string>
+    <string name="cancel">Cancel</string>
+    <string name="error_empty_name">Please enter a name.</string>
 </resources>
