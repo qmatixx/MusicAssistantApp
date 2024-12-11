@@ -400,7 +400,7 @@ fun ProfileCard(
                 navController.navigate(ProfileDetailsScreen(profile.id))
             }
             .fillMaxWidth()
-            .aspectRatio(1.8f)
+            .aspectRatio(2.0f)
             .background(
                 brush = gradientBrush,
                 shape = RoundedCornerShape(20.dp)
