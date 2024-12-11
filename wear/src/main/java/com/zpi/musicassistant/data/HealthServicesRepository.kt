@@ -21,7 +21,7 @@ class HealthServicesRepository @Inject constructor(
         return capabilities.supportedDataTypesPassiveMonitoring
     }
 
-    suspend fun getCapabilities(triggers: List<Trigger>): Set<DataType<*,*>> {
+    private suspend fun getCapabilities(triggers: List<Trigger>): Set<DataType<*,*>> {
         val deviceCapabilities = getDeviceCapabilities()
         Log.d(TAG_HS, "Device capabilities: $deviceCapabilities")
         val appSupportedDataTypeNames = triggers.mapNotNull { it.getDataType()?.name }.toSet()

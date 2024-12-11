@@ -69,7 +69,8 @@ fun MainScreen(
         } else if (permissionBackState != null && !permissionBackState.status.isGranted) {
             permissionBackState.launchPermissionRequest()
         } else {
-            triggersViewModel.registerForTriggers()
+            triggersViewModel.sendTriggersUpdateRequestToPhone()
+//            triggersViewModel.registerForTriggers()
         }
     }
 
@@ -105,8 +106,8 @@ fun MainScreen(
                     TriggerDialog(
                         triggerEvent = it,
                         onConfirm = {
-                            // TODO implement profile switch in viewmodel
-                            Log.i(TAG_HS, "Profile switch confirmed")
+                            triggersViewModel.sendProfileSwitchRequest(it.trigger.assignedProfile.id)
+//                            Log.i(TAG_HS, "Profile switch confirmed")
                             displayTriggerDialog = false
                         },
                         onDismiss = {

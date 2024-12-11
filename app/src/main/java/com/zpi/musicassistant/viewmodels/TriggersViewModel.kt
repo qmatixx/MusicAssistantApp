@@ -3,6 +3,7 @@ package com.zpi.musicassistant.viewmodels
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.zpi.musicassistant.backend.domain.TriggersRepository
 import com.zpi.musicassistant.data.TriggerSettings
 import com.zpi.musicassistant.datastore.TriggerCacheManager
 import com.zpi.musicassistant.datastore.toDomain
@@ -15,9 +16,9 @@ import javax.inject.Inject
 
 @HiltViewModel
 class TriggersViewModel @Inject constructor(
-    private val triggerCacheManager: TriggerCacheManager
+    private val triggerCacheManager: TriggerCacheManager,
+    private val triggersRepository: TriggersRepository
 ): ViewModel(){
-    // TODO Implement CRUD operations and messaging with wear os
     // Stateflow for observing state of triggers
     private val _triggerSettings = MutableStateFlow<List<TriggerSettings>>(emptyList())
     val triggerSettings: StateFlow<List<TriggerSettings>> = _triggerSettings.asStateFlow()
@@ -31,6 +32,7 @@ class TriggersViewModel @Inject constructor(
         viewModelScope.launch {
             triggerCacheManager.triggerCache.collect { cache ->
                 _triggerSettings.value = cache.toDomain()
+                triggersRepository.updateTriggers(_triggerSettings.value)
             }
         }
     }

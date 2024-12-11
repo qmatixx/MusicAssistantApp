@@ -1,12 +1,16 @@
 package com.zpi.musicassistant.data
 
+import kotlinx.serialization.Serializable
+
 // Profile data representation needed by triggers and wear module
+@Serializable
 data class WearProfile (
     val id: String,
     val name: String
 )
 
 // Used as a domain trigger in app module
+@Serializable
 data class TriggerSettings (
     val id: String,
     val dataType: String, // stores TriggerDataType key

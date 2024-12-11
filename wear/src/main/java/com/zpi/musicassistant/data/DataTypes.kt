@@ -16,9 +16,6 @@ enum class TriggerHSDataType(val key: String, val dataType: DataType<*, *>) {
     WALKING(TriggerDataType.WALKING.key, DataType.STEPS);
 
     companion object {
-//        fun toHSDataType(key: String): DataType<*, *>? {
-//            return entries.firstOrNull { it.key == key }?.dataType
-//        }
         fun fromHSDataType(dataType: DataType<*, *>): TriggerHSDataType? {
             return entries.firstOrNull { it.dataType == dataType }
         }
@@ -61,10 +58,9 @@ data class Trigger (
     val threshold: Double,
     val comparisonType: ComparisonType,
     val priorityLevel: Int, // Lower values are higher priority
-    val assignedProfileId: Int
+    val assignedProfile: WearProfile
 ) {
     fun getDataType(): DataType<*,*>? {
-//        return TriggerHSDataType.toHSDataType(dataType)
         return TriggerHSDataType.fromKey(dataType)?.dataType
     }
 

@@ -65,21 +65,24 @@ fun SongsScreen(
             "play", "pause" -> {
                 songsViewModel.playPause()
                 messageViewModel.sendPlayPause(tracks[currentIndex], isPlaying)
+                messageViewModel.clearReceivedMessage()
             }
             "previous" -> {
                 songsViewModel.playPreviousSong()
                 messageViewModel.sendPlayPause(tracks[currentIndex], isPlaying)
+                messageViewModel.clearReceivedMessage()
             }
             "next" -> {
                 songsViewModel.playNextSong()
                 messageViewModel.sendPlayPause(tracks[currentIndex], isPlaying)
+                messageViewModel.clearReceivedMessage()
             }
         }
     }
     LaunchedEffect(receivedWearMessage.value) {
         receivedWearMessage.value?.let { message ->
             handleReceivedMessage(message)
-            messageViewModel.clearReceivedMessage()
+//            messageViewModel.clearReceivedMessage()
         }
     }
 

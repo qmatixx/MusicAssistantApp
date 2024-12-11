@@ -16,6 +16,7 @@ import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.dialog.Alert
 import com.zpi.musicassistant.R
+import com.zpi.musicassistant.data.TriggerDataType
 import com.zpi.musicassistant.data.TriggerEvent
 
 @Composable
@@ -62,11 +63,10 @@ fun TriggerDialog(
         },
         contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 24.dp, bottom = 32.dp),
     ) {
-        // TODO change for profile name instead of ID when available
         Text(
-            text = "${triggerEvent.trigger.dataType} of ${triggerEvent.eventValue} detected." +
-                    "Do you want to switch current profile to " +
-                    "${triggerEvent.trigger.assignedProfileId}?",
+            text = "${TriggerDataType.fromKey(triggerEvent.trigger.dataType)!!.displayName} " +
+                    "of ${triggerEvent.eventValue.toInt()} detected. " +
+                    "Switch current profile to ${triggerEvent.trigger.assignedProfile.name}?",
             textAlign = TextAlign.Center
         )
     }
