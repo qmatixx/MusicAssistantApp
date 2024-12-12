@@ -1,6 +1,7 @@
 package com.zpi.musicassistant
 
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -10,11 +11,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleObserver
-import androidx.lifecycle.OnLifecycleEvent
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.rememberNavController
+import com.zpi.musicassistant.data.ProfilesRepository
 import com.zpi.musicassistant.navigation.NavigationHost
 import com.zpi.musicassistant.settings.SettingsViewModel
 import com.zpi.musicassistant.ui.theme.MusicAssistantTheme
@@ -24,6 +23,7 @@ import com.zpi.musicassistant.viewmodels.MessageViewModel
 import com.zpi.musicassistant.viewmodels.TriggersViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 import kotlin.system.exitProcess
 
 
@@ -34,15 +34,14 @@ class MainActivity : ComponentActivity() {
     private val settingsViewModel: SettingsViewModel by viewModels()
     private val messageViewModel: MessageViewModel by viewModels()
     private val triggersViewModel: TriggersViewModel by viewModels()
+    @Inject
+    lateinit var profilesRepository: ProfilesRepository
     private lateinit var player: Player
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         WindowCompat.setDecorFitsSystemWindows(window, true)
-
-        val lifecycleObserver = AppLifecycleObserver(songsViewModel, mainViewModel)
-        lifecycle.addObserver(lifecycleObserver)
 
         player = Player()
 
@@ -61,7 +60,7 @@ class MainActivity : ComponentActivity() {
                         songsViewModel = songsViewModel,
                         settingsViewModel = settingsViewModel,
                         messageViewModel = messageViewModel,
-                        triggersViewModel = triggersViewModel,
+                        triggersViewModel = triggersViewModel
                     )
                 }
             }
@@ -70,7 +69,20 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        player.disconnect()
+        Log.d("MainActivity", "onDestroy called")
+        lifecycleScope.launch {
+            songsViewModel.disconnect()
+            profilesRepository.saveCachedData()
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        Log.d("MainActivity", "onStop called")
+        lifecycleScope.launch {
+            songsViewModel.disconnect()
+            profilesRepository.saveCachedData()
+        }
     }
 
     fun clearCacheAndExit() {
@@ -87,18 +99,5 @@ class MainActivity : ComponentActivity() {
             finishAndRemoveTask()
             exitProcess(0)
         }
-    }
-}
-
-class AppLifecycleObserver(
-    private val songsViewModel: SongsViewModel,
-    private val mainViewModel: MainViewModel
-) : LifecycleObserver {
-
-    @OnLifecycleEvent(Lifecycle.Event.ON_STOP)
-    fun onAppBackgrounded() {
-        songsViewModel.disconnect()
-        songsViewModel.saveCache()
-        mainViewModel.saveCache()
     }
 }

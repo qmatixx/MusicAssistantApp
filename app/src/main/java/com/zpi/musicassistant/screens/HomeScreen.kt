@@ -64,7 +64,7 @@ import com.spotify.sdk.android.auth.AuthorizationClient
 import com.spotify.sdk.android.auth.AuthorizationRequest
 import com.spotify.sdk.android.auth.AuthorizationResponse
 import com.zpi.musicassistant.R
-import com.zpi.musicassistant.backend.api.ProfileHomeScreen
+import com.zpi.musicassistant.backend.api.ProfileFromProto
 import com.zpi.musicassistant.navigation.AddProfileScreen
 import com.zpi.musicassistant.navigation.ProfileDetailsScreen
 import com.zpi.musicassistant.navigation.SettingsScreen
@@ -85,8 +85,6 @@ fun HomeScreen(
 
     // ProfileAPI
     val profiles by mainViewModel.profiles.collectAsState()
-    val currentIndex by mainViewModel.currentIndex.collectAsState()
-
     val selectedSortingOption by mainViewModel.selectedSortingOption.collectAsState()
     val sortedProfiles = when (selectedSortingOption) {
         "ABC" -> profiles.sortedBy { it.name }
@@ -96,38 +94,10 @@ fun HomeScreen(
         else -> profiles
     }
 
-//    // Dialog state to show all profiles
-//    var showProfilesDialog by remember { mutableStateOf(false) }
-//    var profileToShowDetails by remember { mutableStateOf<Profile?>(null) }
-
-//    // Current screen size from local configuration
-//    val configuration = LocalContext.current.resources.configuration
-//    val screenHeight = configuration.screenHeightDp.dp
-//    val screenWidth = configuration.screenWidthDp.dp
-
-//    // Mock profile list
-//    // TODO remove when backend is ready
-//    val mockProfiles = listOf(
-//        Profile(1, "Studying", "#FF5733", R.drawable.ic_book, null),
-//        Profile(2, "Party", "#1F618D", R.drawable.ic_rocket, null),
-//        Profile(3, "Running", "#900C3F", R.drawable.ic_run, null),
-//        Profile(4, "Chill", "#33FF57", R.drawable.ic_spa, null),
-//    )
-//    val scope = rememberCoroutineScope()
-//    val context = LocalContext.current
-//    LaunchedEffect(accessToken.value) {
-//        accessToken.value?.let {
-//            scope.launch {
-//                val inputCsvPath = "assets://artists.csv"
-//                val outputCsvPath = "${context.filesDir}/processed_songs.csv"
-//                viewModel.processSongsCsv(inputCsvPath, outputCsvPath, context)
-//            }
-//        }
-//    }
-
-    LaunchedEffect(profiles) {
-        if (profiles.isNotEmpty() && currentIndex in profiles.indices)
-            songsViewModel.setProfile(profiles[currentIndex])
+    LaunchedEffect(userId.value) {
+        userId.value?.let {
+            mainViewModel.fetchAllProfiles()
+        }
     }
 
     val loginLauncher = rememberLauncherForActivityResult(
@@ -302,10 +272,9 @@ fun SmallSongPlayer(
     songsViewModel: SongsViewModel,
     modifier: Modifier = Modifier
 ) {
-//    val currentSongDetails by mainViewModel.currentSongDetails.collectAsState()
     val isPlaying by songsViewModel.isPlaying.collectAsState()
-    val tracks by songsViewModel.tracks.collectAsState()
-    val currentIndex by songsViewModel.currentIndex.collectAsState()
+    val tracks by songsViewModel.tracks.collectAsState(emptyList())
+    val currentIndex by songsViewModel.currentTrack.collectAsState()
 
     Box(
         modifier = modifier
@@ -372,9 +341,9 @@ fun SmallSongPlayer(
                 }) {
                     Icon(
                         painter = painterResource(
-                            if (!isPlaying) R.drawable.play_circle else R.drawable.pause_circle
+                            if (isPlaying) R.drawable.pause_circle else R.drawable.play_circle
                         ),
-                        contentDescription = if (isPlaying) "Pause" else "Play",
+                        contentDescription = if (isPlaying) "Play" else "Pause",
                         modifier = Modifier.size(32.dp)
                     )
                 }
@@ -393,7 +362,7 @@ fun SmallSongPlayer(
 
 @Composable
 fun ProfileList(
-    profiles: List<ProfileHomeScreen>,
+    profiles: List<ProfileFromProto>,
     navController: NavHostController,
     modifier: Modifier,
     songsViewModel: SongsViewModel,
@@ -413,7 +382,7 @@ fun ProfileList(
 
 @Composable
 fun ProfileCard(
-    profile: ProfileHomeScreen,
+    profile: ProfileFromProto,
     navController: NavHostController,
     songsViewModel: SongsViewModel,
     mainViewModel: MainViewModel
@@ -431,7 +400,7 @@ fun ProfileCard(
                 navController.navigate(ProfileDetailsScreen(profile.id))
             }
             .fillMaxWidth()
-            .aspectRatio(1.8f)
+            .aspectRatio(2.0f)
             .background(
                 brush = gradientBrush,
                 shape = RoundedCornerShape(20.dp)
@@ -470,8 +439,8 @@ fun ProfileCard(
                 // TODO change onClick to get profile tracks IDs and play them
                 IconButton(
                     onClick = {
-                        songsViewModel.setProfile(profile)
-                        mainViewModel.setCurrentIndex(profile.id)
+                        mainViewModel.setCurrentProfile(profile.id)
+                        songsViewModel.setCurrentProfile(profile.id)
                               },
                     modifier = Modifier.size(50.dp)
                 ) {

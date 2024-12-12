@@ -43,9 +43,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
-import com.zpi.musicassistant.MainViewModel
 import com.zpi.musicassistant.R
-import com.zpi.musicassistant.backend.api.Profile
 import com.zpi.musicassistant.composables.ColorPickerModal
 import com.zpi.musicassistant.composables.DividerWithText
 import com.zpi.musicassistant.composables.IconPickerModal
@@ -54,6 +52,7 @@ import com.zpi.musicassistant.composables.TriggerEditorModal
 import com.zpi.musicassistant.data.TriggerUserData
 import com.zpi.musicassistant.navigation.HomeScreen
 import com.zpi.musicassistant.navigation.SurveyScreen
+import com.zpi.musicassistant.viewmodels.SongsViewModel
 import com.zpi.musicassistant.viewmodels.SurveyViewModel
 
 
@@ -61,13 +60,16 @@ import com.zpi.musicassistant.viewmodels.SurveyViewModel
 fun AddProfileScreen(
     modifier: Modifier,
     navController: NavHostController,
-    mainViewModel: MainViewModel,
-    surveyViewModel: SurveyViewModel
+    surveyViewModel: SurveyViewModel,
+    songsViewModel: SongsViewModel
 ) {
 
     val profileData by surveyViewModel.profileData.collectAsState()
+//    val profileId by surveyViewModel.profileId.collectAsState()
     val triggerData by surveyViewModel.triggerData.collectAsState()
     val isTriggerAdded by surveyViewModel.isTriggerAdded.collectAsState()
+
+    var showNameError by remember { mutableStateOf(false) }
 
     //TODO take max profile name length from backend
     val maxNameLength = 30
@@ -113,7 +115,8 @@ fun AddProfileScreen(
                 onColorChange = { surveyViewModel.updateColor(it) },
                 icons = icons,
                 icon = profileData.icon,
-                onIconChange = { surveyViewModel.updateIcon(it) }
+                onIconChange = { surveyViewModel.updateIcon(it) },
+                showNameError = showNameError
             )
             DividerWithText(
                 text = stringResource(R.string.configuration_divider_text),
@@ -139,16 +142,21 @@ fun AddProfileScreen(
                     .align(Alignment.CenterHorizontally)
                     .padding(bottom = 50.dp),
                 onClick = {
-                    if (profileData.isSurveyEnabled) {
-                        navController.navigate(SurveyScreen)
+                    if (profileData.name.isBlank()) {
+                        showNameError = true
                     } else {
-                        surveyViewModel.createProfile()
-                        navController.navigate(HomeScreen) {
-                            popUpTo(HomeScreen) { inclusive = true }
-                            launchSingleTop = true
+                        showNameError = false
+                        if (profileData.isSurveyEnabled) {
+                            navController.navigate(SurveyScreen)
+                        } else {
+                            surveyViewModel.createProfile()
+//                            profileId?.let { songsViewModel.fetchRecommendationsForNewProfile(it) }
+                            navController.navigate(HomeScreen) {
+                                popUpTo(HomeScreen) { inclusive = true }
+                                launchSingleTop = true
+                            }
                         }
                     }
-
                 }
             ) {
                 Text(
@@ -170,7 +178,8 @@ fun BasicInfoForm(
     onColorChange: (String) -> Unit,
     icons: List<Int>,
     icon: Int,
-    onIconChange: (Int) -> Unit
+    onIconChange: (Int) -> Unit,
+    showNameError: Boolean
 ) {
     var showColorPickerDialog by remember { mutableStateOf(false) }
     var showIconPickerDialog by remember { mutableStateOf(false) }
@@ -190,7 +199,17 @@ fun BasicInfoForm(
             placeholder = {
                 Text(text = stringResource(R.string.text_field_profile_name_placeholder))
             },
-            singleLine = true
+            singleLine = true,
+            supportingText = {
+                if (showNameError) {
+                    Text(
+                        text = stringResource(R.string.error_empty_name),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                } else {
+                    Text(text = "")
+                }
+            }
         )
         Row(modifier = Modifier
             .fillMaxWidth()

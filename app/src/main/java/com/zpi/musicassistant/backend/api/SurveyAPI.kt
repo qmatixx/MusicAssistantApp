@@ -12,7 +12,7 @@ class SurveyAPI @Inject constructor(
         return surveyAPIService.sendImageIds(image_ids)
     }
 
-    suspend fun sendTrackIds(@Body imageIds: List<String>): Response<Characteristic> {
-        return surveyAPIService.sendTrackIds(imageIds)
+    suspend fun sendTrackIds(@Body trackIds: SurveyTracks): Response<Characteristic> {
+        return surveyAPIService.sendTrackIds(trackIds)
     }
 }

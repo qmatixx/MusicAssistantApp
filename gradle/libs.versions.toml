@@ -1,18 +1,26 @@
 [versions]
 agp = "8.6.1"
 coilCompose = "3.0.0-rc01"
+core = "1.4.0"
+coreKtxVersion = "1.4.0"
+coreTesting = "2.1.0"
 datastoreCore = "1.0.0"
 datastorePreferences = "1.0.0"
+hiltAndroidCompiler = "2.37"
+junit = "4.13.2"
 kotlin = "1.9.0"
 coreKtx = "1.13.1"
-junit = "4.13.2"
 junitVersion = "1.2.1"
 espressoCore = "3.6.1"
+kotlinxCoroutinesTest = "1.5.1"
 lifecycleRuntimeKtx = "2.8.6"
 activityCompose = "1.9.3"
 composeBom = "2024.09.03"
 gson = "2.10.1"
 dotenv = "6.4.1"
+mockkAndroid = "1.10.5"
+mockwebserver = "4.9.1"
+mockk = "1.10.5"
 protobufJavalite = "3.21.11"
 protobufKotlinLite = "3.21.11"
 retrofit = "2.9.0"
@@ -20,12 +28,15 @@ ksp = "1.9.0-1.0.13"
 hilt = "2.49"
 hilt-nav = "1.2.0"
 composeNavigation = "2.8.3"
+runner = "1.4.0"
 securityCrypto = "1.1.0-alpha03"
 serialization = "1.6.3"
 colorPicker = "1.1.2"
 playServicesWearable = "18.0.0"
 composeMaterial = "1.2.1"
 composeFoundation = "1.2.1"
+truth = "1.1.3"
+uiTestManifest = "1.1.0-alpha04"
 composeFoundationAndroid = "1.6.7"
 wearToolingPreview = "1.0.0"
 coreSplashscreen = "1.0.1"
@@ -37,17 +48,19 @@ healthServicesClient = "1.1.0-alpha04"
 guavaAndroid = "33.3.1-android"
 accompanistPermissions = "0.36.0"
 protobuf = "0.9.4"
+hilt-android-testing = "2.44"
 composeRuntime = "1.6.7"
 
 [libraries]
+androidx-core = { module = "androidx.test:core", version.ref = "core" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+androidx-core-testing = { module = "androidx.arch.core:core-testing", version.ref = "coreTesting" }
 androidx-datastore = { module = "androidx.datastore:datastore", version.ref = "datastoreCore" }
 androidx-datastore-core-v100 = { module = "androidx.datastore:datastore-core", version.ref = "datastoreCore" }
 androidx-datastore-preferences-v100 = { module = "androidx.datastore:datastore-preferences", version.ref = "datastorePreferences" }
 androidx-security-crypto = { module = "androidx.security:security-crypto", version.ref = "securityCrypto" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coilCompose" }
 coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coilCompose" }
-junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
 androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
 androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycleRuntimeKtx" }
@@ -62,6 +75,12 @@ androidx-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit
 androidx-material3 = { group = "androidx.compose.material3", name = "material3" }
 gson = { group = "com.google.code.gson", name = "gson", version.ref = "gson" }
 dotenv = { group = "io.github.cdimascio", name = "dotenv-kotlin", version.ref = "dotenv" }
+hilt-android-compiler = { module = "com.google.dagger:hilt-android-compiler", version.ref = "hiltAndroidCompiler" }
+junit = { module = "junit:junit", version.ref = "junit" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinxCoroutinesTest" }
+mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
+mockk-android = { module = "io.mockk:mockk-android", version.ref = "mockkAndroid" }
+mockwebserver = { module = "com.squareup.okhttp3:mockwebserver", version.ref = "mockwebserver" }
 protobuf-javalite = { module = "com.google.protobuf:protobuf-javalite", version.ref = "protobufJavalite" }
 protobuf-kotlin-lite = { module = "com.google.protobuf:protobuf-kotlin-lite", version.ref = "protobufKotlinLite" }
 retrofit = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }
@@ -84,6 +103,11 @@ material = { group = "com.google.android.material", name = "material", version.r
 health-services-client = { group = "androidx.health", name = "health-services-client", version.ref = "healthServicesClient" }
 guava-android = { group = "com.google.guava", name = "guava", version.ref = "guavaAndroid" }
 accompanist-permissions = { group = "com.google.accompanist", name = "accompanist-permissions", version.ref = "accompanistPermissions" }
+hilt-android-testing = { group = "com.google.dagger", name = "hilt-android-testing", version.ref = "hilt-android-testing"}
+runner = { module = "androidx.test:runner", version.ref = "runner" }
+test-core-ktx = { module = "androidx.test:core-ktx", version.ref = "coreKtxVersion" }
+truth = { module = "com.google.truth:truth", version.ref = "truth" }
+ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest", version.ref = "uiTestManifest" }
 androidx-compose-foundation-android = { group = "androidx.compose.foundation", name = "foundation", version.ref = "composeFoundationAndroid" }
 androidx-compose-runtime = { group = "androidx.compose.runtime", name = "runtime", version.ref = "composeRuntime" }
 

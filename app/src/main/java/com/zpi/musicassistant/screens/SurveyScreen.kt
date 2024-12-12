@@ -1,6 +1,5 @@
 package com.zpi.musicassistant.screens
 
-import android.media.MediaPlayer
 import android.util.Log
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -36,13 +35,15 @@ import coil3.compose.AsyncImage
 import com.zpi.musicassistant.backend.api.Track
 import kotlinx.coroutines.delay
 import com.zpi.musicassistant.navigation.HomeScreen
+import com.zpi.musicassistant.viewmodels.SongsViewModel
 import com.zpi.musicassistant.viewmodels.SurveyViewModel
 
 @Composable
 fun SurveyScreen(
     modifier: Modifier,
     navController: NavHostController,
-    surveyViewModel: SurveyViewModel
+    surveyViewModel: SurveyViewModel,
+    songsViewModel: SongsViewModel
 ) {
     val profileData by surveyViewModel.profileData.collectAsState()
 
@@ -61,8 +62,8 @@ fun SurveyScreen(
         when (page) {
             0 -> FirstScreen(pagerState)
             1 -> SecondScreen(pagerState, surveyViewModel)
-            2 -> ThirdScreen(pagerState, surveyViewModel)
-            3 -> FourthScreen(pagerState, navController, surveyViewModel)
+            2 -> ThirdScreen(pagerState, surveyViewModel, songsViewModel)
+            3 -> FourthScreen(pagerState, navController, surveyViewModel, songsViewModel)
         }
     }
 }
@@ -106,16 +107,20 @@ fun FirstScreen(
             style = MaterialTheme.typography.headlineSmall
         )
         Spacer(modifier = Modifier.weight(1f))
-        IconButton(
+        Box(
             modifier = Modifier
-                .padding(bottom = 40.dp),
-            onClick = {
-                coroutineScope.launch { pagerState.animateScrollToPage(1) }
-            }
+                .fillMaxWidth()
+                .padding(bottom = 40.dp)
+                .size(80.dp)
+                .clickable {
+                    coroutineScope.launch { pagerState.animateScrollToPage(1) }
+                },
+            contentAlignment = Alignment.Center
         ) {
             Icon(
                 painter = painterResource(id = R.drawable.arrow),
-                contentDescription = "Scroll to second screen"
+                contentDescription = "Scroll to second screen",
+                modifier = Modifier.size(30.dp)
             )
         }
     }
@@ -130,41 +135,59 @@ fun SecondScreen(
     var isScreen2Finished by remember { mutableStateOf(false) }
     var currentImageSet by remember { mutableIntStateOf(1) }
 
-    fun handleImageClick(imageRes: Int) {
+    fun handleImageClick(imageRes: Pair<Int, String>) {
         if (currentImageSet < 3) {
             currentImageSet += 1
-            surveyViewModel.updateClickedImages(imageRes)
+            surveyViewModel.updateClickedImages(imageRes.second)
         } else {
             currentImageSet = 1
             isScreen2Finished = true
-            surveyViewModel.updateClickedImages(imageRes)
+            surveyViewModel.updateClickedImages(imageRes.second)
             surveyViewModel.sendImageIds()
         }
     }
 
     // Randomly chose the images
+    // Make there aren't the same categories in one set
+    // If one category was chosen before, make sure it will be shown again
     val categories = listOf("guitar", "piano", "hh", "techno", "metal", "vacaciones")
     val numbers = listOf(1, 2, 3, 4, 5, 6, 7, 8)
-    fun getRandomImage(usedImages: MutableSet<String>): Int {
+    fun getRandomImage(usedCategories: MutableSet<String>, usedImages: MutableSet<String>): Pair<Int, String> {
+        val availableCategories = categories.filterNot { usedCategories.contains(it) }
+
         while (true) {
-            val randomCategory = categories.random()
-            val randomNumber = numbers.random()
-            val resourceName = "${randomCategory}$randomNumber"
+            val randomCategory = if (availableCategories.isNotEmpty()) {
+                availableCategories.random().also { usedCategories.add(it) }
+            } else {
+                categories.random()
+            }
+
+            val categoryNumbers = numbers.filterNot { num ->
+                usedImages.contains("$randomCategory$num")
+            }
+
+            if (categoryNumbers.isEmpty()) continue
+
+            val randomNumber = categoryNumbers.random()
+            val resourceName = "$randomCategory$randomNumber"
 
             if (usedImages.add(resourceName)) {
                 return try {
                     val resId = R.drawable::class.java.getField(resourceName).getInt(null)
-                    resId
+                    (resId to resourceName)
                 } catch (e: Exception) {
-                    R.drawable.piano1
+                    (R.drawable.piano1 to "piano1")
                 }
             }
         }
     }
-    val images = List(3) {
+
+    val images = List(3) { _ ->
+        val usedCategories = mutableSetOf<String>()
         val usedImages = mutableSetOf<String>()
+
         List(4) {
-            getRandomImage(usedImages)
+            getRandomImage(usedCategories, usedImages)
         }
     }
 
@@ -203,7 +226,7 @@ fun SecondScreen(
             ) {
                 items(images[currentImageSet - 1]) { imageRes ->
                     Image(
-                        painter = painterResource(id = imageRes),
+                        painter = painterResource(id = imageRes.first),
                         contentDescription = "Selectable image",
                         modifier = Modifier
                             .fillMaxWidth(0.45f)
@@ -217,15 +240,21 @@ fun SecondScreen(
         }
 
         if (isScreen2Finished) {
-            IconButton(
+            Box(
                 modifier = Modifier
-                    .padding(bottom = 40.dp),
-                onClick = {
-                coroutineScope.launch {
-                    pagerState.animateScrollToPage(2)
-                }
-            }) {
-                Icon(painter = painterResource(id = R.drawable.arrow), contentDescription = "Next")
+                    .fillMaxWidth()
+                    .padding(bottom = 40.dp)
+                    .size(80.dp)
+                    .clickable {
+                        coroutineScope.launch { pagerState.animateScrollToPage(2) }
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.arrow),
+                    contentDescription = "Next",
+                    modifier = Modifier.size(30.dp)
+                )
             }
         }
     }
@@ -234,20 +263,15 @@ fun SecondScreen(
 @Composable
 fun ThirdScreen(
     pagerState: PagerState,
-    surveyViewModel: SurveyViewModel
+    surveyViewModel: SurveyViewModel,
+    songsViewModel: SongsViewModel,
 ) {
     val coroutineScope = rememberCoroutineScope()
-    val mediaPlayer = remember { MediaPlayer() }
-    var currentlyPlayingUrl by remember { mutableStateOf<String?>(null) }
-
-    DisposableEffect(Unit) {
-        onDispose {
-            mediaPlayer.release()
-        }
-    }
+    var currentlyPlayingId by remember { mutableStateOf<String?>(null) }
 
     val profileData by surveyViewModel.profileData.collectAsState()
-    var selectedIds: Map<String, Boolean> = profileData.batch?.tracks?.associate { it.id to false } ?: emptyMap()
+    var selectedIds by remember { mutableStateOf(profileData.batch?.tracks?.associate { it.id to false } ?: emptyMap()) }
+
 
 //    LaunchedEffect(Unit) {
 //        songs = songIds.map { viewModel.getTrackDetails(it) }
@@ -282,13 +306,13 @@ fun ThirdScreen(
             ) {
                 items(profileData.batch?.tracks!!) { track ->
                     SongPanel(
+                        songsViewModel = songsViewModel,
                         track = track,
-                        mediaPlayer = mediaPlayer,
-                        currentlyPlayingUrl = currentlyPlayingUrl,
-                        onPlayNewSong = { newUrl ->
-                            if (currentlyPlayingUrl != newUrl) {
-                                mediaPlayer.stop()
-                                currentlyPlayingUrl = newUrl
+                        currentlyPlayingId = currentlyPlayingId,
+                        onPlayNewSong = { newId ->
+                            if (currentlyPlayingId != newId) {
+                                songsViewModel.playerPause()
+                                currentlyPlayingId = newId
                             }
                         },
                         isSelected = selectedIds[track.id] ?: false,
@@ -323,8 +347,12 @@ fun ThirdScreen(
 fun FourthScreen(
     pagerState: PagerState,
     navController: NavHostController,
-    surveyViewModel: SurveyViewModel
+    surveyViewModel: SurveyViewModel,
+    songsViewModel: SongsViewModel
 ) {
+    val isFromAddProfileScreen by surveyViewModel.isFromAddProfileScreen.collectAsState()
+//    val profileId by surveyViewModel.profileId.collectAsState()
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -345,8 +373,11 @@ fun FourthScreen(
 
         LaunchedEffect(pagerState.currentPage) {
             if (pagerState.currentPage == 3) {
-                if (surveyViewModel.isFromAddProfileScreen.value)
+                Log.d("SurveyScreen", "Survey finished with $isFromAddProfileScreen")
+                if (isFromAddProfileScreen){
                     surveyViewModel.createProfile()
+//                    profileId?.let { songsViewModel.fetchRecommendationsForNewProfile(it) }
+                }
                 else
                     surveyViewModel.updateProfile()
                 delay(3000)
@@ -361,9 +392,9 @@ fun FourthScreen(
 
 @Composable
 fun SongPanel(
+    songsViewModel: SongsViewModel,
     track: Track,
-    mediaPlayer: MediaPlayer,
-    currentlyPlayingUrl: String?,
+    currentlyPlayingId: String?,
     onPlayNewSong: (String) -> Unit,
     isSelected: Boolean,
     onSongSelected: (Boolean) -> Unit
@@ -373,7 +404,7 @@ fun SongPanel(
     DisposableEffect(Unit) {
         onDispose {
             if (isPlaying) {
-                mediaPlayer.stop()
+                songsViewModel.playerPause()
             }
         }
     }
@@ -390,7 +421,7 @@ fun SongPanel(
             contentAlignment = Alignment.Center
         ) {
             AsyncImage(
-                model = track.album.images[0],
+                model = track.album.images[0].url,
                 contentDescription = "Song Image",
                 modifier = Modifier
                     .size(60.dp)
@@ -403,21 +434,20 @@ fun SongPanel(
                 modifier = Modifier
                     .fillMaxSize(),
                 onClick = {
-                    if (isPlaying && currentlyPlayingUrl == track.previewUrl) {
-                        mediaPlayer.pause()
+                    if (isPlaying && currentlyPlayingId == track.id) {
+                        songsViewModel.playerPause()
                         isPlaying = false
                     } else {
-                        track.previewUrl?.let { onPlayNewSong(it) }
-                        mediaPlayer.reset()
-                        mediaPlayer.setDataSource(track.previewUrl)
-                        mediaPlayer.prepare()
-                        mediaPlayer.start()
-                        isPlaying = true
+                        track.id.let { id ->
+                            onPlayNewSong(id)
+                            songsViewModel.playMiddlePart(id)
+                            isPlaying = true
+                        }
                     }
                 }
             ) {
                 Icon(
-                    painter = painterResource(if (isPlaying && currentlyPlayingUrl == track.previewUrl) R.drawable.pause else R.drawable.play),
+                    painter = painterResource(if (isPlaying && currentlyPlayingId == track.id) R.drawable.pause else R.drawable.play),
                     contentDescription = if (isPlaying) "Pause" else "Play",
                     modifier = Modifier.size(24.dp)
                 )

@@ -10,11 +10,13 @@ import com.zpi.musicassistant.backend.api.SongsAPIService
 import com.zpi.musicassistant.backend.api.SurveyAPI
 import com.zpi.musicassistant.backend.api.SurveyAPIService
 import com.zpi.musicassistant.backend.domain.TriggersRepository
+import com.zpi.musicassistant.data.ProfilesRepository
 import com.zpi.musicassistant.datastore.DataStoreManager
 import com.zpi.musicassistant.datastore.PreferencesManager
 import com.zpi.musicassistant.datastore.ProfileCacheManager
 import com.zpi.musicassistant.datastore.TriggerCacheManager
-import com.zpi.musicassistant.datastore.TrackCacheManager
+import com.zpi.musicassistant.interfaces.IDataStoreManager
+import com.zpi.musicassistant.interfaces.IPreferencesManager
 import com.zpi.musicassistant.spotify.api.SpotifyAPI
 import com.zpi.musicassistant.spotify.api.SpotifyAPIService
 import com.zpi.musicassistant.utils.Player
@@ -23,6 +25,9 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import javax.inject.Named
@@ -65,9 +70,7 @@ object NetworkModule {
     fun provideBackendRetrofit(): Retrofit {
         // TODO change for real backend baseUrl once backend is ready
         return Retrofit.Builder()
-            .baseUrl("https://8d7e-156-17-147-27.ngrok-free.app/")
-            // .baseUrl("https://spotiprofile.duckdns.org/api/")
-            // .baseUrl("http://10.0.2.2:5000/api/")
+            .baseUrl("https://spotiprofile.duckdns.org/api/")
             .addConverterFactory(GsonConverterFactory.create())
             .build()
     }
@@ -131,23 +134,35 @@ object NetworkModule {
         return SurveyAPI(surveyAPIService)
     }
 
+//    @Provides
+//    @Singleton
+//    fun provideIDataStoreManager(@ApplicationContext context: Context): IDataStoreManager {
+//        return DataStoreManager(context)
+//    }
+
     @Provides
     @Singleton
     fun provideDataStoreManager(@ApplicationContext context: Context): DataStoreManager {
         return DataStoreManager(context)
     }
 
-    @Provides
-    @Singleton
-    fun provideTrackCacheManager(@ApplicationContext context: Context): TrackCacheManager {
-        return TrackCacheManager(context)
-    }
+//    @Provides
+//    @Singleton
+//    fun provideIProfileCacheManager(@ApplicationContext context: Context): IProfileCacheManager {
+//        return ProfileCacheManager(context)
+//    }
 
     @Provides
     @Singleton
     fun provideProfileCacheManager(@ApplicationContext context: Context): ProfileCacheManager {
         return ProfileCacheManager(context)
     }
+
+//    @Provides
+//    @Singleton
+//    fun provideIPreferencesManager(@ApplicationContext context: Context): IPreferencesManager {
+//        return PreferencesManager(context)
+//    }
 
     @Provides
     @Singleton
@@ -172,5 +187,22 @@ object NetworkModule {
     @Singleton
     fun provideTriggersRepository(): TriggersRepository {
         return TriggersRepository()
+    }
+
+    @Module
+    @InstallIn(SingletonComponent::class)
+    object CoroutineModule {
+        @Provides
+        @Singleton
+        fun provideAppScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    }
+
+    @Provides
+    @Singleton
+    fun provideProfilesRepository(
+        profileCacheManager: ProfileCacheManager,
+        appScope: CoroutineScope
+    ): ProfilesRepository {
+        return ProfilesRepository(profileCacheManager, appScope)
     }
 }

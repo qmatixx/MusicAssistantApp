@@ -5,8 +5,13 @@ import android.util.Log
 import com.spotify.android.appremote.api.ConnectionParams
 import com.spotify.android.appremote.api.Connector
 import com.spotify.android.appremote.api.SpotifyAppRemote
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 
 class Player {
     private val clientId = EnvConfig.clientId
@@ -18,6 +23,9 @@ class Player {
 
     private val _songStartTime = MutableStateFlow<Long>(0)
     val songStartTime: StateFlow<Long> = _songStartTime
+
+    var onTrackEnd: () -> Unit = {}
+    private val _playbackCheckerJob = MutableStateFlow<Job?>(null)
 
 //    private val _playingPercentage = MutableStateFlow(0.0)
 //    val playingPercentage: StateFlow<Double> = _playingPercentage
@@ -32,6 +40,7 @@ class Player {
             SpotifyAppRemote.connect(appContext, connectionParams, object : Connector.ConnectionListener {
                 override fun onConnected(appRemote: SpotifyAppRemote) {
                     spotifyAppRemote = appRemote
+                    startPlaybackChecker()
                 }
 
                 override fun onFailure(throwable: Throwable) {
@@ -42,19 +51,21 @@ class Player {
     }
 
     fun disconnect(){
-        spotifyAppRemote?.let {
-            it.playerApi.pause()
-            SpotifyAppRemote.disconnect(it)
+        Log.d("Player", "Disconnecting from Spotify")
+        _playbackCheckerJob.value?.cancel()
+        spotifyAppRemote?.let { appRemote ->
+            appRemote.playerApi.pause()
+            SpotifyAppRemote.disconnect(appRemote)
+            Log.d("Player", "Spotify disconnected")
         }
     }
 
-    private fun playSong(songId: String) {
+    fun playSong(songId: String) {
         Log.d("Player", "Trying to play track URI: $songId")
         spotifyAppRemote?.let { appRemote ->
             _songStartTime.value = System.currentTimeMillis()
-            appRemote.playerApi.play(songId)
+            appRemote.playerApi.play("spotify:track:$songId")
             Log.d("Player", "Playing track URI: $songId")
-//            subscribeToPlayerState(appRemote)
         }
     }
 
@@ -80,20 +91,36 @@ class Player {
         } ?: Log.d("Player", "SpotifyAppRemote is not connected.")
     }
 
-//    suspend fun updatePlayerState() {
-//        spotifyAppRemote?.let { appRemote ->
-//            val playbackPosition = appRemote.playerApi.playerState.await().data.playbackPosition
-//            Log.d("Player", "UpdatedPlayerState: $playbackPosition}")
-//        }
-//    }
+    fun playMiddle(trackId: String) {
+        Log.d("Player", "Trying to play middle of track URI: $trackId")
+        spotifyAppRemote?.let { appRemote ->
+            appRemote.playerApi.play("spotify:track:$trackId")
+            appRemote.playerApi.seekTo(60_000)
+        }
+    }
 
-//    private fun subscribeToPlayerState(appRemote: SpotifyAppRemote) {
-//        appRemote.playerApi.subscribeToPlayerState().setEventCallback { playerState ->
-//            val track: Track = playerState.track
-//            Log.d("CustomLogs", "Currently playing: ${track.uri} at position ${playerState.playbackPosition.toDouble()*100 / track.duration.toDouble()}")
-//            songDuration = track.duration.toLong()
-//            val playbackTime = playerState.playbackPosition.toDouble()*100 / track.duration.toDouble()
-//            _playingPercentage.value = track.duration - ()
-//        }
-//    }
+    private fun startPlaybackChecker() {
+        _playbackCheckerJob.value?.cancel()
+        _playbackCheckerJob.value = CoroutineScope(Dispatchers.IO).launch {
+            while (true) {
+                delay(1000)
+                fetchPlayerState()
+            }
+        }
+    }
+
+    private fun fetchPlayerState() {
+        spotifyAppRemote?.let { appRemote ->
+            appRemote.playerApi.playerState.setResultCallback { playerState ->
+                val playbackPosition = playerState.playbackPosition
+                val track = playerState.track
+//                Log.d("Player", "Left ${track.duration - playbackPosition} on track ${track?.name}")
+                if (track != null && track.duration - playbackPosition <= 2000) {
+                    onTrackEnd()
+                }
+            }.setErrorCallback { error ->
+                Log.e("Player", "Failed to fetch player state: ${error.message}", error)
+            }
+        }
+    }
 }

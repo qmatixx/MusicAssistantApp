@@ -74,8 +74,8 @@ fun NavigationHost(
                 AddProfileScreen(
                     modifier = modifier,
                     navController = navController,
-                    mainViewModel = mainViewModel,
-                    surveyViewModel = surveyViewModel
+                    surveyViewModel = surveyViewModel,
+                    songsViewModel = songsViewModel
                 )
             }
             composable<SurveyScreen> { _ ->
@@ -94,7 +94,8 @@ fun NavigationHost(
                 SurveyScreen(
                     modifier = modifier,
                     navController = navController,
-                    surveyViewModel = surveyViewModel
+                    surveyViewModel = surveyViewModel,
+                    songsViewModel = songsViewModel
                 )
             }
         }
@@ -106,7 +107,7 @@ fun NavigationHost(
                 val args = it.toRoute<ProfileDetailsScreen>()
                 val parentEntry = remember {
                     try {
-                        navController.getBackStackEntry("profileFlow")
+                        navController.getBackStackEntry("profileDetailsFlow")
                     } catch (e: IllegalArgumentException) {
                         null
                     }
@@ -128,7 +129,7 @@ fun NavigationHost(
             composable<SurveyScreen> { _ ->
                 val parentEntry = remember {
                     try {
-                        navController.getBackStackEntry("profileFlow")
+                        navController.getBackStackEntry("profileDetailsFlow")
                     } catch (e: IllegalArgumentException) {
                         null
                     }
@@ -141,7 +142,8 @@ fun NavigationHost(
                 SurveyScreen(
                     modifier = modifier,
                     navController = navController,
-                    surveyViewModel = surveyViewModel
+                    surveyViewModel = surveyViewModel,
+                    songsViewModel = songsViewModel
                 )
             }
         }

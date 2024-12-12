@@ -7,16 +7,17 @@ import com.google.gson.Gson
 import com.zpi.musicassistant.R
 import com.zpi.musicassistant.backend.api.Batch
 import com.zpi.musicassistant.backend.api.Characteristic
-import com.zpi.musicassistant.backend.api.ProfileHomeScreen
+import com.zpi.musicassistant.backend.api.ProfileFromProto
 import com.zpi.musicassistant.backend.api.ProfileRequest
 import com.zpi.musicassistant.backend.api.ProfilesAPI
 import com.zpi.musicassistant.backend.api.SurveyAPI
 import com.zpi.musicassistant.backend.api.SurveyImages
+import com.zpi.musicassistant.backend.api.SurveyTracks
+import com.zpi.musicassistant.data.ProfilesRepository
 import com.zpi.musicassistant.data.TriggerSettings
 import com.zpi.musicassistant.data.TriggerUserData
 import com.zpi.musicassistant.data.WearProfile
 import com.zpi.musicassistant.datastore.DataStoreManager
-import com.zpi.musicassistant.datastore.ProfileCacheManager
 import com.zpi.musicassistant.datastore.TriggerCacheManager
 import com.zpi.musicassistant.datastore.toDomain
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -32,13 +33,16 @@ import javax.inject.Inject
 class SurveyViewModel @Inject constructor(
     private val surveyAPI: SurveyAPI,
     private val profilesAPI: ProfilesAPI,
+    private val profilesRepository: ProfilesRepository,
     private val dataStoreManager: DataStoreManager,
-    private val profileCacheManager: ProfileCacheManager,
     private val triggerCacheManager: TriggerCacheManager
 ) : ViewModel() {
 
     private val _profileData = MutableStateFlow(ProfileData())
     val profileData: StateFlow<ProfileData> = _profileData
+
+//    private val _profileId = MutableStateFlow<String?>(null)
+//    val profileId: StateFlow<String?> = _profileId
 
     private val userId: StateFlow<String?> = dataStoreManager.userId.stateIn(
         viewModelScope,
@@ -46,8 +50,7 @@ class SurveyViewModel @Inject constructor(
         null
     )
 
-    private val _profiles = MutableStateFlow<List<ProfileHomeScreen>>(emptyList())
-    val profiles: StateFlow<List<ProfileHomeScreen>> = _profiles
+    val profiles = profilesRepository.profiles
 
     private val _isProfileCreated = MutableStateFlow(false)
     val isProfileCreated: StateFlow<Boolean> = _isProfileCreated
@@ -55,7 +58,7 @@ class SurveyViewModel @Inject constructor(
     private val _isFromAddProfileScreen = MutableStateFlow(true)
     val isFromAddProfileScreen: StateFlow<Boolean> = _isFromAddProfileScreen
 
-    private var tracksIds = mutableListOf<String>()
+    private var tracksIds = MutableStateFlow<SurveyTracks?>(null)
 
     private val _triggers = MutableStateFlow<List<TriggerSettings>>(emptyList())
 
@@ -67,23 +70,9 @@ class SurveyViewModel @Inject constructor(
 
     init {
         Log.d("SurveyViewModel", "SurveyViewModel initialized.")
-        loadCachedData()
         observeTriggerCacheChanges()
     }
 
-    private fun loadCachedData() {
-        viewModelScope.launch {
-            Log.d("SurveyViewModel", "Attempting to load cached data...")
-            profileCacheManager.profileCache.collect { cache ->
-                val (cachedProfiles, _) = cache.toDomain()
-                _profiles.value = ArrayList<ProfileHomeScreen>().apply { addAll(cachedProfiles) }
-                Log.d(
-                    "SurveyViewModel",
-                    "Cached data loaded: ${_profiles.value}"
-                )
-            }
-        }
-    }
 
     // Observe changes in the trigger cache and update view model's stateflow accordingly
     private fun observeTriggerCacheChanges() {
@@ -94,7 +83,7 @@ class SurveyViewModel @Inject constructor(
         }
     }
 
-    fun initializeProfile(profile: ProfileHomeScreen) {
+    fun initializeProfile(profile: ProfileFromProto) {
         _profileData.value = ProfileData(
             id = profile.id,
             name = profile.name,
@@ -107,6 +96,7 @@ class SurveyViewModel @Inject constructor(
     }
 
     fun updateFromAddProfileScreen(fromAddProfileScreen: Boolean) {
+        Log.d("SurveyViewModel", "Update from add profile screen: $fromAddProfileScreen")
         _isFromAddProfileScreen.value = fromAddProfileScreen
     }
 
@@ -142,7 +132,7 @@ class SurveyViewModel @Inject constructor(
         _profileData.update { it.copy(isTriggerEnabled = isEnabled) }
     }
 
-    fun updateClickedImages(clickedImage: Int) {
+    fun updateClickedImages(clickedImage: String) {
         _profileData.update { it.copy(clickedImages = it.clickedImages + clickedImage) }
     }
 
@@ -161,6 +151,7 @@ class SurveyViewModel @Inject constructor(
                 Log.d("SurveyViewModel", "Sending image ids: $request")
                 val response = surveyAPI.sendImageIds(SurveyImages(profileData.value.clickedImages))
                 Log.d("SurveyViewModel", "Response: $response")
+                Log.d("SurveyViewModel", "Response body: ${response.body()}")
                 if (response.isSuccessful) {
                     updateBatch(response.body()!!)
                     Log.d("SurveyViewModel", "Batch:${_profileData.value.batch}")
@@ -173,11 +164,11 @@ class SurveyViewModel @Inject constructor(
         }
     }
 
-    fun sendTrackIds(trackids: List<String>) {
-        tracksIds.addAll(trackids)
+    fun sendTrackIds(trackIds: List<String>) {
+        tracksIds.value = SurveyTracks(trackIds)
         viewModelScope.launch {
             try {
-                val response = surveyAPI.sendTrackIds(trackids)
+                val response = surveyAPI.sendTrackIds(tracksIds.value!!)
                 Log.d("SurveyViewModel", "Response: $response")
                 if(response.isSuccessful){
                     updateCharacteristics(response.body()!!)
@@ -201,25 +192,23 @@ class SurveyViewModel @Inject constructor(
                     trigger_id = _profileData.value.trigger,
                     characteristics = _profileData.value.characteristics,
                     created_at = System.currentTimeMillis(),
-                    base_tack_ids = tracksIds
+                    base_tack_ids = tracksIds.value?.track_ids
                 )
                 Log.d("SurveyViewModel", "Creating profile with request: $request for user: ${userId.value}")
                 val response = profilesAPI.addProfile(userId.value!!, request)
                 if (response.isSuccessful) {
                     Log.d("SurveyViewModel", "Creating profile successful: ${response.body()}")
-                    val responseProfile = ProfileHomeScreen(
+                    val responseProfile = ProfileFromProto(
                         id = response.body()?.public_id!!,
                         name = response.body()!!.name,
                         color = response.body()!!.color,
                         icon = response.body()!!.icon,
-                        created_at = response.body()?.created_at
+                        created_at = response.body()!!.created_at,
+                        tracks = emptyList()
                     )
-                    _profiles.value += responseProfile
-                    Log.d("SurveyViewModel", "Attempting to save cached data...")
-                    profileCacheManager.updateCacheWithoutCurrent(
-                        _profiles.value
-                    )
-
+                    val allProfiles = profiles.value + responseProfile
+                    profilesRepository.setProfiles(allProfiles)
+//                    _profileId.value = responseProfile.id
                     // Create a new trigger based on user input
                     // and backend response with profile data
                     if (_isTriggerAdded.value) {
@@ -265,30 +254,32 @@ class SurveyViewModel @Inject constructor(
                     trigger_id = _profileData.value.trigger,
                     characteristics = _profileData.value.characteristics,
                     created_at = _profileData.value.created_at,
-                    base_tack_ids = tracksIds
+                    base_tack_ids = tracksIds.value?.track_ids
                 )
                 Log.d("SurveyViewModel", "Updating profile with request: $request for user: ${userId.value}")
-                val response = profilesAPI.updateProfile(userId.value!!, _profileData.value.id!! ,request)
+                val response = profilesAPI.updateProfile(userId.value!!, _profileData.value.id!!, request)
                 if (response.isSuccessful) {
                     Log.d("SurveyViewModel", "Updating profile successful: ${response.body()}")
-                    val profileHomeScreen = response.body()?.let {
-                        ProfileHomeScreen(
+                    val responseProfile = response.body()?.let { it ->
+                        ProfileFromProto(
                             id = it.public_id!!,
                             name = it.name,
                             color = it.color,
                             icon = it.icon,
-                            created_at = it.created_at
+                            created_at = it.created_at,
+                            tracks = profiles.value.find { it.id == response.body()!!.public_id }?.tracks ?: emptyList()
                         )
                     }
-                    _profiles.value = _profiles.value.map {
-                        if (it.id == profileHomeScreen?.id) {
-                            profileHomeScreen
+                    val allProfiles = profiles.value.map {
+                        if (it.id == responseProfile?.id) {
+                            responseProfile
                         } else {
                             it
                         }
                     }
+                    profilesRepository.setProfiles(allProfiles)
                 } else {
-                    Log.e("MainViewModel", "Failed to update profile: ${response.errorBody()?.string()}")
+                    Log.e("SurveyViewModel", "Failed to update profile: ${response.errorBody()?.string()}")
                 }
             } catch (e: Exception) {
                 Log.e("MainViewModel", "Error updating profile: ${e.message}")
@@ -299,14 +290,14 @@ class SurveyViewModel @Inject constructor(
 }
 
 data class ProfileData(
-    val id: String? = null,
+    var id: String? = null,
     val name: String = "",
     val color: String = "#FFFFFF",
     val icon: Int = R.drawable.ic_music,
     val trigger: Int? = null,
     val isSurveyEnabled: Boolean = true,
     val isTriggerEnabled: Boolean = false,
-    val clickedImages: List<Int> = emptyList(),
+    val clickedImages: List<String> = emptyList(),
     val batch: Batch? = null,
     val characteristics: Characteristic? = null,
     val created_at: Long? = null
