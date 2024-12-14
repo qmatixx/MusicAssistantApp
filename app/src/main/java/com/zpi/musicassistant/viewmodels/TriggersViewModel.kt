@@ -78,4 +78,10 @@ class TriggersViewModel @Inject constructor(
             triggerCacheManager.updateTriggerCache(reindexTriggers)
         }
     }
+
+    fun deleteAllTriggers() {
+        viewModelScope.launch {
+            triggerCacheManager.updateTriggerCache(emptyList())
+        }
+    }
 }

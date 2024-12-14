@@ -103,16 +103,20 @@ fun SettingsScreen(
                 title = { Text(text = "Account Deleted") },
                 text = { Text(text = "Your account and all the data have been deleted. Thank you for using our app!") },
                 confirmButton = {
-                    Button(onClick = {
-                        settingsViewModel.deleteAccount(
-                        userId = userId,
-                        onSuccess = {
-                            showConfirmationDialog = false
-                            showDeletionPopup = true
-                            (navController.context as MainActivity).clearCacheAndExit()
-                        },
-                        onError = { deleteError = it },
-                    ) }) {
+                    Button(
+                        onClick = {
+                            triggersViewModel.deleteAllTriggers()
+                            settingsViewModel.deleteAccount(
+                                userId = userId,
+                                onSuccess = {
+                                    showConfirmationDialog = false
+                                    showDeletionPopup = true
+                                    (navController.context as MainActivity).clearCacheAndExit()
+                                },
+                                onError = { deleteError = it },
+                            )
+                        }
+                    ) {
                         Text(text = "OK")
                     }
                 }

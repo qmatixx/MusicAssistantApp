@@ -33,6 +33,10 @@ class HealthServicesRepository @Inject constructor(
 
     suspend fun registerForData(triggers: List<Trigger>) {
         val dataTypes = getCapabilities(triggers)
+        if (dataTypes.isEmpty()) {
+            Log.w(TAG_HS, "No supported data types found for the given triggers.")
+            return // Early return if no data types are available
+        }
         Log.d(TAG_HS, "Supported data types: $dataTypes")
 
         val passiveListenerConfig = PassiveListenerConfig.builder()
