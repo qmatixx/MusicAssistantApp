@@ -50,7 +50,6 @@ fun NavigationHost(
             SongsScreen(
                 modifier = modifier,
                 navController = navController,
-                messageViewModel = messageViewModel,
                 songsViewModel = songsViewModel
             )
         }
@@ -152,6 +151,7 @@ fun NavigationHost(
                 modifier = modifier,
                 navController = navController,
                 settingsViewModel = settingsViewModel,
+                triggersViewModel = triggersViewModel,
                 userId = mainViewModel.userId.value!!
             )
         }

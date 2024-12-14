@@ -9,6 +9,7 @@ import com.zpi.musicassistant.backend.api.SongsAPI
 import com.zpi.musicassistant.backend.api.SongsAPIService
 import com.zpi.musicassistant.backend.api.SurveyAPI
 import com.zpi.musicassistant.backend.api.SurveyAPIService
+import com.zpi.musicassistant.backend.domain.TriggersRepository
 import com.zpi.musicassistant.data.ProfilesRepository
 import com.zpi.musicassistant.datastore.DataStoreManager
 import com.zpi.musicassistant.datastore.PreferencesManager
@@ -179,6 +180,13 @@ object NetworkModule {
     @Singleton
     fun providePlayer(): Player {
         return Player()
+    }
+
+    // Provide TriggersRepository
+    @Provides
+    @Singleton
+    fun provideTriggersRepository(): TriggersRepository {
+        return TriggersRepository()
     }
 
     @Module

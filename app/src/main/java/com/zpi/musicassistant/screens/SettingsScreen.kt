@@ -1,6 +1,5 @@
 package com.zpi.musicassistant.screens
 
-import android.util.Log
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -17,15 +16,20 @@ import androidx.navigation.NavHostController
 import com.zpi.musicassistant.MainActivity
 import com.zpi.musicassistant.R
 import com.zpi.musicassistant.composables.TopScreenBar
+import com.zpi.musicassistant.composables.TriggerPriorityAdjuster
 import com.zpi.musicassistant.settings.SettingsViewModel
+import com.zpi.musicassistant.viewmodels.TriggersViewModel
 
 @Composable
 fun SettingsScreen(
     modifier: Modifier,
     navController: NavHostController,
     settingsViewModel: SettingsViewModel,
+    triggersViewModel: TriggersViewModel,
     userId: String
 ) {
+    val triggers by triggersViewModel.triggerSettings.collectAsState()
+
     var showConfirmationDialog by remember { mutableStateOf(false) }
     var deleteError by remember { mutableStateOf<String?>(null) }
     var showDeletionPopup by remember { mutableStateOf(false) }
@@ -45,8 +49,13 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.SpaceBetween,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            TriggerPriorityAdjuster(
+                initialTriggers = triggers,
+                onTriggersPriorityUpdated = {
+                    triggersViewModel.updateTriggers(it)
+                }
+            )
             Spacer(modifier = Modifier.weight(1f))
-
             Button(
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.onError,
@@ -94,16 +103,20 @@ fun SettingsScreen(
                 title = { Text(text = "Account Deleted") },
                 text = { Text(text = "Your account and all the data have been deleted. Thank you for using our app!") },
                 confirmButton = {
-                    Button(onClick = {
-                        settingsViewModel.deleteAccount(
-                        userId = userId,
-                        onSuccess = {
-                            showConfirmationDialog = false
-                            showDeletionPopup = true
-                            (navController.context as MainActivity).clearCacheAndExit()
-                        },
-                        onError = { deleteError = it },
-                    ) }) {
+                    Button(
+                        onClick = {
+                            triggersViewModel.deleteAllTriggers()
+                            settingsViewModel.deleteAccount(
+                                userId = userId,
+                                onSuccess = {
+                                    showConfirmationDialog = false
+                                    showDeletionPopup = true
+                                    (navController.context as MainActivity).clearCacheAndExit()
+                                },
+                                onError = { deleteError = it },
+                            )
+                        }
+                    ) {
                         Text(text = "OK")
                     }
                 }

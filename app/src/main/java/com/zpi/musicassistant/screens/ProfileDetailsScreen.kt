@@ -100,6 +100,16 @@ fun ProfileDetailsScreen(
         if (!showNameError){
             profile?.let {
                 surveyViewModel.updateProfile()
+                currentTrigger?.let {
+                    triggersViewModel.updateTrigger(
+                        it.copy(
+                            assignedProfile = WearProfile(
+                                id = profileId,
+                                name = profileData.name
+                            )
+                        )
+                    )
+                }
             }
             navController.popBackStack()
         }
@@ -116,6 +126,16 @@ fun ProfileDetailsScreen(
                     },
                     action = {
                         surveyViewModel.updateProfile()
+                        currentTrigger?.let {
+                            triggersViewModel.updateTrigger(
+                                it.copy(
+                                    assignedProfile = WearProfile(
+                                        id = profileId,
+                                        name = profileData.name
+                                    )
+                                )
+                            )
+                        }
                     },
                     condition = showNameError
                 )
@@ -241,7 +261,7 @@ fun ProfileDetailsScreen(
                     modifier = Modifier
                         .fillMaxWidth(0.5f)
                         .align(Alignment.CenterHorizontally)
-                        .padding(bottom = 15.dp),
+                        .padding(bottom = 50.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.onError,
                         contentColor = MaterialTheme.colorScheme.error
@@ -252,22 +272,23 @@ fun ProfileDetailsScreen(
                 ) {
                     Text(text = "Delete trigger")
                 }
-            }
-            // Delete profile button
-            Button(
-                modifier = Modifier
-                    .fillMaxWidth(0.5f)
-                    .align(Alignment.CenterHorizontally)
-                    .padding(bottom = 50.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.onError,
-                    contentColor = MaterialTheme.colorScheme.error
-                ),
-                onClick = {
-                    showDeleteConfirmation = true
+            } else {
+                // Delete profile button
+                Button(
+                    modifier = Modifier
+                        .fillMaxWidth(0.5f)
+                        .align(Alignment.CenterHorizontally)
+                        .padding(bottom = 50.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.onError,
+                        contentColor = MaterialTheme.colorScheme.error
+                    ),
+                    onClick = {
+                        showDeleteConfirmation = true
+                    }
+                ) {
+                    Text(text = stringResource(R.string.text_delete_profile))
                 }
-            ) {
-                Text(text = stringResource(R.string.text_delete_profile))
             }
 
             if (showDeleteConfirmation) {
@@ -298,104 +319,3 @@ fun ProfileDetailsScreen(
         }
     }
 }
-
-//@Composable
-//fun ProfileBasicInfo(modifier: Modifier, profile: ProfileHomeScreen) {
-//    Column(
-//        modifier = modifier,
-//        verticalArrangement = Arrangement.spacedBy(30.dp)
-//    ) {
-//        // Name
-//        Row(
-//            modifier = Modifier
-//                .fillMaxWidth(),
-//            verticalAlignment = Alignment.CenterVertically,
-//        ) {
-//            Text(
-//                text = "Name",
-//                style = MaterialTheme.typography.bodyLarge.copy(
-//                    fontWeight = FontWeight.Bold
-//                )
-//            )
-//            Spacer(modifier = Modifier.weight(1f))
-//            Text(text = profile.name)
-//        }
-//        // Icon
-//        Row(
-//            modifier = Modifier
-//                .fillMaxWidth(),
-//            verticalAlignment = Alignment.CenterVertically,
-//        ) {
-//            Text(
-//                text = "Icon",
-//                style = MaterialTheme.typography.bodyLarge.copy(
-//                    fontWeight = FontWeight.Bold
-//                )
-//            )
-//            Spacer(modifier = Modifier.weight(1f))
-//            Box(
-//                modifier = Modifier
-//                    .fillMaxWidth(0.2f)
-//                    .aspectRatio(1f)
-//                    .clip(RoundedCornerShape(10.dp))
-//                    .border(
-//                        width = 1.dp,
-//                        color = MaterialTheme.colorScheme.primary,
-//                        shape = RoundedCornerShape(10.dp)
-//                    ),
-//                //.clickable { showIconPickerDialog = true },
-//                contentAlignment = Alignment.Center
-//            ) {
-//                Image(
-//                    painter = painterResource(id = profile.icon),
-//                    contentDescription = "Profile icon",
-//                    modifier = Modifier.fillMaxSize(0.8f),
-//                    colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary)
-//                )
-//            }
-//        }
-//
-//        // Profile color
-//        Row(
-//            modifier = Modifier
-//                .fillMaxWidth(),
-//            verticalAlignment = Alignment.CenterVertically
-//        ) {
-//            Text(
-//                text = stringResource(R.string.text_color),
-//                style = MaterialTheme.typography.bodyLarge.copy(
-//                    fontWeight = FontWeight.Bold
-//                )
-//            )
-//            Spacer(modifier = Modifier.weight(1f))
-//            Box(
-//                modifier = Modifier
-//                    .fillMaxWidth(0.2f)
-//                    .aspectRatio(2f)
-//                    .clip(RoundedCornerShape(10.dp))
-//                    .border(
-//                        width = 1.dp,
-//                        color = MaterialTheme.colorScheme.primary,
-//                        shape = RoundedCornerShape(10.dp)
-//                    )
-//                    .background(Color(android.graphics.Color.parseColor(profile.color)))
-//                    // .clickable { showColorPickerDialog = true }
-//            )
-//        }
-//
-//        // Profile trigger
-//        Row(
-//            modifier = Modifier
-//                .fillMaxWidth(),
-//            verticalAlignment = Alignment.CenterVertically
-//        ) {
-//            Text(
-//                text = stringResource(R.string.text_trigger),
-//                style = MaterialTheme.typography.bodyLarge.copy(
-//                    fontWeight = FontWeight.Bold
-//                )
-//            )
-//            // TODO implement trigger display
-//        }
-//    }
-//}

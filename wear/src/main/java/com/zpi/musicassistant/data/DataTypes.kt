@@ -9,17 +9,46 @@ data class PlayerState (
     val artists: String? = null
 )
 
-// Define trigger data types here
-enum class TriggerDataType(val key: String, val dataType: DataType<*, *>) {
-    HEART_RATE_BPM("HEART_RATE_BPM", DataType.HEART_RATE_BPM),
-    RUNNING("RUNNING", DataType.RUNNING_STEPS),
-    WALKING("WALKING", DataType.STEPS),
-    SPEED("SPEED", DataType.SPEED);
-
+// Trigger health services data types
+enum class TriggerHSDataType(val key: String, val dataType: DataType<*, *>) {
+    HEART_RATE_BPM(TriggerDataType.HEART_RATE_BPM.key, DataType.HEART_RATE_BPM),
+    DISTANCE(TriggerDataType.DISTANCE.key, DataType.DISTANCE),
+    WALKING(TriggerDataType.WALKING.key, DataType.STEPS);
 
     companion object {
-        fun mapToDataType(key: String): DataType<*, *>? {
-            return entries.firstOrNull { it.key == key }?.dataType
+        fun fromHSDataType(dataType: DataType<*, *>): TriggerHSDataType? {
+            return entries.firstOrNull { it.dataType == dataType }
+        }
+        fun fromKey(key: String): TriggerHSDataType? {
+            return entries.firstOrNull { it.key == key }
+        }
+    }
+}
+
+enum class TriggerHSComparisonType(val key: String, val comparisonType: ComparisonType) {
+    GREATER_THAN(
+        TriggerComparisonType.GREATER_THAN.key,
+        ComparisonType.GREATER_THAN
+    ),
+    GREATER_THAN_OR_EQUAL(
+        TriggerComparisonType.GREATER_THAN_OR_EQUAL.key,
+        ComparisonType.GREATER_THAN_OR_EQUAL
+    ),
+    LESS_THAN(
+        TriggerComparisonType.LESS_THAN.key,
+        ComparisonType.LESS_THAN
+    ),
+    LESS_THAN_OR_EQUAL(
+        TriggerComparisonType.LESS_THAN_OR_EQUAL.key,
+        ComparisonType.LESS_THAN_OR_EQUAL
+    );
+
+    companion object {
+        fun fromComparisonType(comparisonType: ComparisonType): TriggerHSComparisonType? {
+            return entries.firstOrNull { it.comparisonType == comparisonType }
+        }
+        fun fromKey(key: String): TriggerHSComparisonType? {
+            return entries.firstOrNull { it.key == key }
         }
     }
 }
@@ -29,10 +58,10 @@ data class Trigger (
     val threshold: Double,
     val comparisonType: ComparisonType,
     val priorityLevel: Int, // Lower values are higher priority
-    val assignedProfileId: Int
+    val assignedProfile: WearProfile
 ) {
     fun getDataType(): DataType<*,*>? {
-        return TriggerDataType.mapToDataType(dataType)
+        return TriggerHSDataType.fromKey(dataType)?.dataType
     }
 
     fun isTriggered(value: Any): Boolean {

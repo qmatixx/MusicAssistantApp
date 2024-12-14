@@ -1,7 +1,6 @@
 package com.zpi.musicassistant.viewmodels
 
 import android.util.Log
-import androidx.health.services.client.data.ComparisonType
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.android.gms.wearable.MessageClient
@@ -12,11 +11,17 @@ import com.zpi.musicassistant.data.MessageRepository
 import com.zpi.musicassistant.data.TRIGGER_COOLDOWN
 import com.zpi.musicassistant.data.Trigger
 import com.zpi.musicassistant.data.TriggerEvent
+import com.zpi.musicassistant.data.TriggerHSComparisonType
+import com.zpi.musicassistant.data.TriggerHSDataType
+import com.zpi.musicassistant.data.TriggerSettings
 import com.zpi.musicassistant.data.TriggersRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
+import org.json.JSONObject
 import javax.inject.Inject
 
 @HiltViewModel
@@ -26,15 +31,7 @@ class TriggersViewModel @Inject constructor(
     private val messageRepository: MessageRepository,
     private val triggersRepository: TriggersRepository
 ) : ViewModel() {
-
-    // TODO temporary, remove when available trigger fetching is implemented
-    private val triggers = mutableListOf<Trigger>(
-        Trigger("HEART_RATE_BPM", 80.0, ComparisonType.GREATER_THAN, 1, 1),
-        Trigger("RUNNING", 10.0, ComparisonType.GREATER_THAN_OR_EQUAL, 2, 2),
-        Trigger("WALKING", 10.0, ComparisonType.GREATER_THAN_OR_EQUAL, 3, 3),
-    )
-    // TODO temporary, remove when currently playing profile fetching is implemented
-    private val currentProfileId = 2
+    private val _currentProfileId = MutableStateFlow<String>("")
 
     // State flow detecting trigger events updates
     // provided by PassiveDataService via triggersRepository
@@ -52,11 +49,11 @@ class TriggersViewModel @Inject constructor(
     private val messageListener = MessageClient.OnMessageReceivedListener { messageEvent ->
         viewModelScope.launch {
             when (messageEvent.path) {
-                "/profile/play" -> {
-                    receiveProfilePlay(messageEvent.data)
+                "/triggers/update" -> {
+                    handleTriggersUpdateFromPhone(messageEvent.data)
                 }
-                "/trigger/supported" -> {
-                    receiveTriggers(messageEvent.data)
+                "/profile/update" -> {
+                    handleProfileUpdateFromPhone(messageEvent.data)
                 }
                 else -> {
                     Log.d("TriggersViewModel", "Unknown message path: ${messageEvent.path}")
@@ -65,16 +62,11 @@ class TriggersViewModel @Inject constructor(
         }
     }
 
-    // init block for immediate execution when viewModel is created
+    // init block for immediate execution when ViewModel is created
     init {
-//        checkCapabilities()
-//        viewModelScope.launch {
-//            healthServicesRepository.registerForData(triggers)
-//        }
-        // TODO change the logic so it waits for message from phone app with triggers
-        // TODO and updates them when message is received, unregisters and registers the listener
+        // Observe trigger events changes emitted by TriggersRepository
         onDetectedTriggerEventsChange()
-        triggersRepository.updateActiveTriggers(triggers)
+        // Add message listener for messages from phone app
         messageRepository.addMessageReceivedListener(messageListener)
     }
 
@@ -93,8 +85,8 @@ class TriggersViewModel @Inject constructor(
                     prevTriggerEvents,
                     newTriggerEvents
                 )
-                Log.i(TAG_HS, "Previous trigger events: $prevTriggerEvents")
-                Log.i(TAG_HS, "Processed trigger events: $processedTriggerEvents")
+                Log.d(TAG_HS, "Previous trigger events: $prevTriggerEvents")
+                Log.d(TAG_HS, "Processed trigger events: $processedTriggerEvents")
                 prevTriggerEvents = processedTriggerEvents
                 // Get first and only trigger event that should be displayed
                 _triggerEventToDisplay.value = processedTriggerEvents.firstOrNull { triggerEvent ->
@@ -113,7 +105,7 @@ class TriggersViewModel @Inject constructor(
 
         result.forEach { currTE ->
             // If trigger is assigned to currently playing profile, don't display it
-            if (currTE.trigger.assignedProfileId == currentProfileId) {
+            if (currTE.trigger.assignedProfile.id == _currentProfileId.value) {
                 currTE.display = false
             }
             // Get TE from previous batch with the same trigger dataType
@@ -158,9 +150,9 @@ class TriggersViewModel @Inject constructor(
         return result
     }
 
-    fun registerForTriggers() {
+    private fun registerForTriggers(newTriggers: List<Trigger>) {
         viewModelScope.launch {
-            healthServicesRepository.registerForData(triggers)
+            healthServicesRepository.registerForData(newTriggers)
         }
     }
 
@@ -170,7 +162,81 @@ class TriggersViewModel @Inject constructor(
         }
     }
 
-    // TODO implement
-    private fun receiveProfilePlay(payload: ByteArray?) {}
-    private fun receiveTriggers(payload: ByteArray?) {}
+    private fun handleTriggersUpdateFromPhone(payload: ByteArray?) {
+        payload?.let {
+            val newTriggers = processTriggerSettingsPayload(it)
+            unregisterFromTriggers()
+            triggersRepository.updateActiveTriggers(newTriggers)
+            if (newTriggers.isNotEmpty()) {
+                registerForTriggers(newTriggers)
+            }
+        }
+    }
+
+    private fun handleProfileUpdateFromPhone(payload: ByteArray?) {
+        viewModelScope.launch {
+            payload?.let {
+                try {
+                    val json = JSONObject(payload.toString(Charsets.UTF_8))
+                    val id = json.getString("profile_id")
+                    val name = json.getString("profile_name")
+                    _currentProfileId.value = id
+                } catch (e: Exception) {
+                    Log.e("TriggersViewModel", "Error parsing payload", e)
+                }
+            }
+        }
+    }
+
+    private fun processTriggerSettingsPayload(payload: ByteArray): List<Trigger> {
+        val serializer = ListSerializer(TriggerSettings.serializer())
+        val json = String(payload, Charsets.UTF_8)
+        val triggerSettingsList: List<TriggerSettings> = Json.decodeFromString(serializer, json)
+
+        // Map TriggerSettings list into Trigger list and validate DataType and ComparisonType
+        val triggersList: List<Trigger> = triggerSettingsList.mapNotNull { triggerSettings ->
+            val isValidDataType = TriggerHSDataType.fromKey(triggerSettings.dataType) != null
+            val comparisonType = TriggerHSComparisonType
+                .fromKey(triggerSettings.comparisonType)?.comparisonType
+            if (isValidDataType && comparisonType != null) {
+                Trigger(
+                    dataType = triggerSettings.dataType,
+                    threshold = triggerSettings.threshold,
+                    comparisonType = comparisonType,
+                    priorityLevel = triggerSettings.priorityLevel,
+                    assignedProfile = triggerSettings.assignedProfile
+                )
+            } else {
+                null
+            }
+        }
+        return triggersList
+    }
+
+    fun sendTriggersUpdateRequestToPhone() {
+        sendMessage("/triggers/request", null)
+    }
+
+    fun sendProfileSwitchRequest(profileId: String) {
+        sendMessage("/triggers/switch_profile", profileId.toByteArray())
+    }
+
+    private fun sendMessage(path: String, payload: ByteArray?) {
+        viewModelScope.launch {
+            val nearbyNodeId = connectionRepository.fetchNearbyNodesIds().firstOrNull()
+            if (nearbyNodeId != null) {
+                try {
+                    messageRepository.sendMessage(
+                        nodeId = nearbyNodeId,
+                        path = path,
+                        payload = payload
+                    )
+                } catch (e: Exception) {
+                    Log.e("SongsViewModel", "Error sending message by $path", e)
+                }
+            } else {
+                Log.d("SongsViewModel", "No nearby nodes found")
+            }
+        }
+    }
 }

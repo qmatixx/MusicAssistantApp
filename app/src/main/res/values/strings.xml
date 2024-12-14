@@ -45,6 +45,9 @@
     <string name="track_details_screen_title">Track details</string>
     <string name="text_save">Save</string>
     <string name="text_edit_trigger_wearable">Edit your wearable trigger</string>
+    <string name="text_dismiss">Dismiss</string>
+    <string name="text_trigger_priority_info">Define the priority (hierarchy) of wearable triggers. The trigger\'s priority reflects its importance to you, helping the app decide which trigger to display when multiple triggers occur simultaneously.</string>
+    <string name="text_trigger_priority">Trigger Priority</string>
     <string name="confirmation">Confirmation</string>
     <string name="confirm_delete_profile">Are you sure you want to delete this profile?</string>
     <string name="confirm">Confirm</string>

@@ -35,8 +35,23 @@ class ProfilesRepository @Inject constructor(
     private val _currentTrack = MutableStateFlow(0)
     val currentTrack: StateFlow<Int> = _currentTrack
 
+    private val _isPlaying = MutableStateFlow(false)
+    val isPlaying: StateFlow<Boolean> = _isPlaying
+
     private val _ratings = MutableStateFlow<Map<String, Int>>(emptyMap())
     val ratings: StateFlow<Map<String, Int>> = _ratings
+
+    // State flow to get profile switch requests coming from wearable
+    private val _profileIdSwitchWearRequest = MutableStateFlow("")
+    val profileIdSwitchWearRequest: StateFlow<String> = _profileIdSwitchWearRequest
+
+    // State flow for songsViewModel to get info about profile switch being made in mainViewModel
+    private val _profileIdSwitchWearRequestMVW = MutableStateFlow("")
+    val profileIdSwitchWearRequestMVW: StateFlow<String> = _profileIdSwitchWearRequestMVW
+
+    // State flow to get song player messages (play, pause, etc.) coming from wearable
+    private val _receivedSongPlayerWearableMessage = MutableStateFlow<String?>(null)
+    val receivedSongPlayerWearableMessage: StateFlow<String?> = _receivedSongPlayerWearableMessage
 
     init {
         if (_profiles.value.isEmpty())
@@ -129,6 +144,10 @@ class ProfilesRepository @Inject constructor(
         _currentTrack.value = index
     }
 
+    fun setIsPlaying(value: Boolean) {
+        _isPlaying.value = value
+    }
+
     fun setRatings(ratings: Map<String, Int>) {
         _profiles.value[_currentProfile.value].ratings = ratings.map { (id, rating) ->
             com.zpi.musicassistant.backend.api.Rating(id, rating)
@@ -152,5 +171,17 @@ class ProfilesRepository @Inject constructor(
             val newCurrentProfileIndex = _profiles.value.indexOfFirst { it.id == currentProfileId }
             _currentProfile.value = newCurrentProfileIndex
         }
+    }
+
+    fun updateProfileIdSwitchWearRequest(profileId: String) {
+        _profileIdSwitchWearRequest.value = profileId
+    }
+
+    fun updateProfileIdSwitchWearRequestMVW(profileId: String) {
+        _profileIdSwitchWearRequestMVW.value = profileId
+    }
+
+    fun updateReceivedSongPlayerWearableMessage(message: String?) {
+        _receivedSongPlayerWearableMessage.value = message
     }
 }
