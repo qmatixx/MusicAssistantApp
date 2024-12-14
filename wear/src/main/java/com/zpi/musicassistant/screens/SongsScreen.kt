@@ -110,7 +110,7 @@ fun SongsScreen(
                 ) {
                     Image(
                         painter = painterResource(
-                            id = if (!playerState.value.isPlaying)
+                            id = if (playerState.value.isPlaying)
                                 R.drawable.ic_pause
                             else R.drawable.ic_play
                         ),

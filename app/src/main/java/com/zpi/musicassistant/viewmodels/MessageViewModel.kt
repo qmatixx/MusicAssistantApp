@@ -3,10 +3,8 @@ package com.zpi.musicassistant.viewmodels
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.android.gms.wearable.MessageClient
 import com.zpi.musicassistant.backend.api.ProfileFromProto
-import com.zpi.musicassistant.backend.api.Song
 import com.zpi.musicassistant.backend.api.Track
 import com.zpi.musicassistant.backend.domain.TriggersRepository
 import com.zpi.musicassistant.data.ConnectionRepository
@@ -14,10 +12,10 @@ import com.zpi.musicassistant.data.MessageRepository
 import com.zpi.musicassistant.data.ProfilesRepository
 import com.zpi.musicassistant.data.TriggerSettings
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.builtins.ListSerializer
@@ -31,10 +29,6 @@ class MessageViewModel @Inject constructor(
     private val triggersRepository: TriggersRepository,
     private val profilesRepository: ProfilesRepository
 ) : ViewModel() {
-    // Defined as an alternative for repository which would communicate with SongsViewModel
-    private val _receivedMessage = MutableStateFlow<String?>(null)
-    val receivedMessage: StateFlow<String?> = _receivedMessage
-
     // Trigger message handling defined properly through repository
     private val triggers = triggersRepository.triggers
 
@@ -48,27 +42,23 @@ class MessageViewModel @Inject constructor(
             initialValue = null // Initial value when there is no profile
         )
 
+    // Combined player state consisted of current track and isPlaying
+    private val playerState = combine(
+        profilesRepository.currentTrack,
+        profilesRepository.tracks,
+        profilesRepository.isPlaying
+    ) { currentTrackIndex, trackList, isPlayingState ->
+        val currentTrack = trackList.getOrNull(currentTrackIndex)
+        currentTrack to isPlayingState
+    }.distinctUntilChanged() // Prevent redundant emissions
+
 
     private val messageListener = MessageClient.OnMessageReceivedListener { messageEvent ->
         when(messageEvent.path) {
-            "/song/play" -> {
+            "/song/play", "/song/pause", "/song/previous", "/song/next" -> {
                 viewModelScope.launch {
-                    _receivedMessage.value = "play"
-                }
-            }
-            "/song/pause" -> {
-                viewModelScope.launch {
-                    _receivedMessage.value = "pause"
-                }
-            }
-            "/song/previous" -> {
-                viewModelScope.launch {
-                    _receivedMessage.value = "previous"
-                }
-            }
-            "/song/next" -> {
-                viewModelScope.launch {
-                    _receivedMessage.value = "next"
+                    val message = messageEvent.path.substringAfterLast("/")
+                    profilesRepository.updateReceivedSongPlayerWearableMessage(message)
                 }
             }
             "/triggers/request" -> {
@@ -87,10 +77,6 @@ class MessageViewModel @Inject constructor(
         }
     }
 
-    fun clearReceivedMessage() {
-        _receivedMessage.value = null
-    }
-
     // Observe triggers list changes emitted by TriggersViewModel via TriggersRepository
     // And send updates to the wearable
     private fun onDetectedTriggersChange() {
@@ -101,7 +87,7 @@ class MessageViewModel @Inject constructor(
         }
     }
 
-    // THIS IS WORKING!!!!
+    // Observe currently playing profile changes and send updates to wearable
     private fun onCurrentProfileChange() {
         viewModelScope.launch {
             currentProfile.collect { profile ->
@@ -115,11 +101,21 @@ class MessageViewModel @Inject constructor(
         }
     }
 
+    private fun onPlayerStateChange() {
+        viewModelScope.launch {
+            playerState.collect { (track, isPlaying) ->
+                Log.i("MessageViewModel", "Player state changed: ${track?.name}, $isPlaying")
+                sendPlayPause(track, isPlaying)
+            }
+        }
+    }
+
     // init block for immediate execution when viewModel is created
     init {
         messageRepository.addMessageReceivedListener(messageListener)
         onDetectedTriggersChange()
         onCurrentProfileChange()
+        onPlayerStateChange()
     }
 
     override fun onCleared() {
@@ -128,7 +124,7 @@ class MessageViewModel @Inject constructor(
         messageRepository.removeMessageReceivedListener(messageListener)
     }
 
-    fun sendPlayPause(track: Track?, isPlaying: Boolean) {
+    private fun sendPlayPause(track: Track?, isPlaying: Boolean) {
         val path = if (isPlaying) "/song/play" else "/song/pause"
         val payload = track?.let { prepareSongPayload(track) }
         sendMessage(path, payload)

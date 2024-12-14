@@ -31,15 +31,14 @@ class SongsViewModel @Inject constructor(
     val tracks = profilesRepository.tracks
     val currentTrack = profilesRepository.currentTrack
     val ratings = profilesRepository.ratings
-
-    private val _isPlaying = MutableStateFlow(false)
-    val isPlaying: StateFlow<Boolean> = _isPlaying
+    val isPlaying: StateFlow<Boolean> = profilesRepository.isPlaying
 
     private var isFetchingRecommendations = false
     private var isFetchingRecommendationsForProfile = false
     private val _recommendationTaskId = MutableStateFlow<String?>(null)
 
-    val userId: StateFlow<String?> = dataStoreManager.userId.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val userId: StateFlow<String?> = dataStoreManager.userId
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val _songStartTime = MutableStateFlow<Long>(0)
 
@@ -86,6 +85,7 @@ class SongsViewModel @Inject constructor(
             }
         }
         observeProfileSwitchWearableRequestsMVW()
+        observeReceivedSongPlayerWearableMessage()
     }
 
     private fun profileAlreadyHandled(profileId: String): Boolean {
@@ -113,13 +113,26 @@ class SongsViewModel @Inject constructor(
         }
     }
 
+    private fun observeReceivedSongPlayerWearableMessage() {
+        viewModelScope.launch {
+            profilesRepository.receivedSongPlayerWearableMessage.collect { message ->
+                when (message) {
+                    "play", "pause" -> { playPause() }
+                    "previous" -> { playPreviousSong() }
+                    "next" -> { playNextSong() }
+                }
+            }
+        }
+    }
+
     fun setCurrentProfile(id: String){
         for (profile in profiles.value)
             Log.d("MainViewModel", "Cached data before svm: Profile ${profile.id} with current track ${profile.current_track}")
         profilesRepository.updateTracks()
         if (tracks.value.isNotEmpty()) {
             player.playSong(tracks.value[currentTrack.value].id)
-            _isPlaying.value = true
+            profilesRepository.setIsPlaying(true)
+//            _isPlaying.value = true
         }
         checkAndFetchRecommendations()
         for (profile in profiles.value)
@@ -204,7 +217,8 @@ class SongsViewModel @Inject constructor(
             profilesRepository.setCurrentTrack(currentTrack.value + 1)
             profilesRepository.saveCurrentTrack()
             checkAndFetchRecommendations()
-            _isPlaying.value = true
+//            _isPlaying.value = true
+            profilesRepository.setIsPlaying(true)
             player.playNextSong(tracks.value[currentTrack.value].id)
         } else {
             Log.d("SongsViewModel", "No next song to play.")
@@ -216,13 +230,15 @@ class SongsViewModel @Inject constructor(
         Log.d("SongsViewModel", "Trying to play previous song with difference: ${System.currentTimeMillis() - _songStartTime.value}")
         if (System.currentTimeMillis() - _songStartTime.value > 2000) {
             sendPlayback(Event.REPEAT)
-            _isPlaying.value = true
+//            _isPlaying.value = true
+            profilesRepository.setIsPlaying(true)
             player.playPreviousSong(tracks.value[currentTrack.value].id)
         } else if (currentTrack.value > 0) {
             sendPlayback(Event.PREVIOUS)
             profilesRepository.setCurrentTrack(currentTrack.value - 1)
             profilesRepository.saveCurrentTrack()
-            _isPlaying.value = true
+//            _isPlaying.value = true
+            profilesRepository.setIsPlaying(true)
             player.playPreviousSong(tracks.value[currentTrack.value].id)
         } else {
             Log.d("SongsViewModel", "No previous song to play.")
@@ -230,12 +246,14 @@ class SongsViewModel @Inject constructor(
     }
 
     fun playPause() {
-        if (_isPlaying.value) {
+        if (isPlaying.value) {
             player.pause()
-            _isPlaying.value = false
+//            _isPlaying.value = false
+            profilesRepository.setIsPlaying(false)
         } else {
             player.resume()
-            _isPlaying.value = true
+//            _isPlaying.value = true
+            profilesRepository.setIsPlaying(true)
         }
     }
 
@@ -315,7 +333,8 @@ class SongsViewModel @Inject constructor(
                 askForRecommendations()
             }
             if (tracks.value.size > currentTrack.value) {
-                _isPlaying.value = true
+//                _isPlaying.value = true
+                profilesRepository.setIsPlaying(true)
                 player.playNextSong(tracks.value[currentTrack.value].id)
             } else {
                 Log.e("SongsViewModel", "Recommendations not available yet.")
