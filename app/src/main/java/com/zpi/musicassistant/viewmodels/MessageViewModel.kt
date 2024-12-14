@@ -5,15 +5,20 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.android.gms.wearable.MessageClient
+import com.zpi.musicassistant.backend.api.ProfileFromProto
 import com.zpi.musicassistant.backend.api.Song
 import com.zpi.musicassistant.backend.api.Track
 import com.zpi.musicassistant.backend.domain.TriggersRepository
 import com.zpi.musicassistant.data.ConnectionRepository
 import com.zpi.musicassistant.data.MessageRepository
+import com.zpi.musicassistant.data.ProfilesRepository
 import com.zpi.musicassistant.data.TriggerSettings
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
@@ -23,7 +28,8 @@ import javax.inject.Inject
 class MessageViewModel @Inject constructor(
     private val connectionRepository: ConnectionRepository,
     private val messageRepository: MessageRepository,
-    private val triggersRepository: TriggersRepository
+    private val triggersRepository: TriggersRepository,
+    private val profilesRepository: ProfilesRepository
 ) : ViewModel() {
     // Defined as an alternative for repository which would communicate with SongsViewModel
     private val _receivedMessage = MutableStateFlow<String?>(null)
@@ -31,6 +37,16 @@ class MessageViewModel @Inject constructor(
 
     // Trigger message handling defined properly through repository
     private val triggers = triggersRepository.triggers
+
+    private val currentProfile: StateFlow<ProfileFromProto?> = profilesRepository.profiles
+        .combine(profilesRepository.currentProfile) { profiles, currentIndex ->
+            profiles.getOrNull(currentIndex) // Safely get the profile at the current index
+        }
+        .stateIn(
+            scope = viewModelScope, // Use ViewModel scope for lifecycle management
+            started = SharingStarted.Lazily,
+            initialValue = null // Initial value when there is no profile
+        )
 
 
     private val messageListener = MessageClient.OnMessageReceivedListener { messageEvent ->
@@ -60,7 +76,10 @@ class MessageViewModel @Inject constructor(
                 sendTriggersUpdate(triggers.value)
             }
             "/triggers/switch_profile" -> {
-                // TODO switch currently playing profile of given id
+                messageEvent.data.let {
+                    val profileId = String(it)
+                    profilesRepository.updateProfileIdSwitchWearRequest(profileId)
+                }
             }
             else -> {
                 Log.d("MessageViewModel", "Unknown message path: ${messageEvent.path}")
@@ -82,10 +101,25 @@ class MessageViewModel @Inject constructor(
         }
     }
 
+    // THIS IS WORKING!!!!
+    private fun onCurrentProfileChange() {
+        viewModelScope.launch {
+            currentProfile.collect { profile ->
+                profile?.let {
+                    Log.d("MessageViewModel", "Received profile change: $profile")
+                    val path = "/profile/update"
+                    val payload = prepareProfileUpdatePayload(profile)
+                    sendMessage(path, payload)
+                }
+            }
+        }
+    }
+
     // init block for immediate execution when viewModel is created
     init {
         messageRepository.addMessageReceivedListener(messageListener)
         onDetectedTriggersChange()
+        onCurrentProfileChange()
     }
 
     override fun onCleared() {
@@ -141,5 +175,15 @@ class MessageViewModel @Inject constructor(
         val serializer = ListSerializer(TriggerSettings.serializer())
         val json = Json.encodeToString(serializer, triggers)
         return json.toByteArray(Charsets.UTF_8)
+    }
+
+    private fun prepareProfileUpdatePayload(profile: ProfileFromProto): ByteArray {
+        val profileDetails = """
+            {
+                "profile_id": "${profile.id}",
+                "profile_name": "${profile.name}"
+            }
+        """.trimIndent()
+        return profileDetails.toByteArray(Charsets.UTF_8)
     }
 }

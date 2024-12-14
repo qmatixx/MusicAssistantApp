@@ -41,6 +41,7 @@ class MainViewModel @Inject constructor(
         Log.d("MainViewModel", "MainViewModel initialized.")
         if(profiles.value.isEmpty())
             fetchAllProfiles()
+        observeProfileSwitchWearableRequests()
     }
 
     fun updateAuthToken(token: String?) {
@@ -50,6 +51,20 @@ class MainViewModel @Inject constructor(
     fun setSelectedSortingOption(option: String) {
         profilesRepository.setSelectedSortingOption(option)
         profilesRepository.sortProfiles()
+    }
+
+    private fun observeProfileSwitchWearableRequests() {
+        viewModelScope.launch {
+            profilesRepository.profileIdSwitchWearRequest.collect { profileId ->
+                if (profileId.isNotEmpty() &&
+                    profiles.value.firstOrNull { it.id == profileId } != null
+                ) {
+                    setCurrentProfile(profileId)
+                    // UPDATE NEW VARIABLE IN REPO FOR SONGS VIEW MODEL
+                    profilesRepository.updateProfileIdSwitchWearRequestMVW(profileId)
+                }
+            }
+        }
     }
 
     fun setCurrentProfile(id: String){

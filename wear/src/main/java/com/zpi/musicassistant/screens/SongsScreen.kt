@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material.Button
 import androidx.wear.compose.material.ButtonDefaults
@@ -66,11 +67,15 @@ fun SongsScreen(
         ) {
             Text(
                 text = playerState.value.title ?: "Unknown",
-                style = MaterialTheme.typography.title2
+                style = MaterialTheme.typography.title2,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = playerState.value.artists ?: "Unknown",
-                style = MaterialTheme.typography.body2
+                style = MaterialTheme.typography.body2,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Spacer(modifier = Modifier.height(10.dp))
             Row {
@@ -105,7 +110,7 @@ fun SongsScreen(
                 ) {
                     Image(
                         painter = painterResource(
-                            id = if (playerState.value.isPlaying)
+                            id = if (!playerState.value.isPlaying)
                                 R.drawable.ic_pause
                             else R.drawable.ic_play
                         ),

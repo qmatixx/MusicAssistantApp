@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import org.json.JSONObject
 import javax.inject.Inject
 
 @HiltViewModel
@@ -30,8 +31,7 @@ class TriggersViewModel @Inject constructor(
     private val messageRepository: MessageRepository,
     private val triggersRepository: TriggersRepository
 ) : ViewModel() {
-    // TODO temporary, remove when currently playing profile fetching is implemented
-    private val currentProfileId = "2"
+    private val _currentProfileId = MutableStateFlow<String>("")
 
     // State flow detecting trigger events updates
     // provided by PassiveDataService via triggersRepository
@@ -51,6 +51,9 @@ class TriggersViewModel @Inject constructor(
             when (messageEvent.path) {
                 "/triggers/update" -> {
                     handleTriggersUpdateFromPhone(messageEvent.data)
+                }
+                "/profile/update" -> {
+                    handleProfileUpdateFromPhone(messageEvent.data)
                 }
                 else -> {
                     Log.d("TriggersViewModel", "Unknown message path: ${messageEvent.path}")
@@ -102,7 +105,7 @@ class TriggersViewModel @Inject constructor(
 
         result.forEach { currTE ->
             // If trigger is assigned to currently playing profile, don't display it
-            if (currTE.trigger.assignedProfile.id == currentProfileId) {
+            if (currTE.trigger.assignedProfile.id == _currentProfileId.value) {
                 currTE.display = false
             }
             // Get TE from previous batch with the same trigger dataType
@@ -166,6 +169,21 @@ class TriggersViewModel @Inject constructor(
             triggersRepository.updateActiveTriggers(newTriggers)
             if (newTriggers.isNotEmpty()) {
                 registerForTriggers(newTriggers)
+            }
+        }
+    }
+
+    private fun handleProfileUpdateFromPhone(payload: ByteArray?) {
+        viewModelScope.launch {
+            payload?.let {
+                try {
+                    val json = JSONObject(payload.toString(Charsets.UTF_8))
+                    val id = json.getString("profile_id")
+                    val name = json.getString("profile_name")
+                    _currentProfileId.value = id
+                } catch (e: Exception) {
+                    Log.e("TriggersViewModel", "Error parsing payload", e)
+                }
             }
         }
     }

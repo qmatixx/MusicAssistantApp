@@ -38,6 +38,14 @@ class ProfilesRepository @Inject constructor(
     private val _ratings = MutableStateFlow<Map<String, Int>>(emptyMap())
     val ratings: StateFlow<Map<String, Int>> = _ratings
 
+    // State flow to get profile switch requests coming from wearable
+    private val _profileIdSwitchWearRequest = MutableStateFlow("")
+    val profileIdSwitchWearRequest: StateFlow<String> = _profileIdSwitchWearRequest
+
+    // State flow for songsViewModel to get info about profile switch being made in mainViewModel
+    private val _profileIdSwitchWearRequestMVW = MutableStateFlow("")
+    val profileIdSwitchWearRequestMVW: StateFlow<String> = _profileIdSwitchWearRequestMVW
+
     init {
         if (_profiles.value.isEmpty())
             loadCachedData()
@@ -152,5 +160,13 @@ class ProfilesRepository @Inject constructor(
             val newCurrentProfileIndex = _profiles.value.indexOfFirst { it.id == currentProfileId }
             _currentProfile.value = newCurrentProfileIndex
         }
+    }
+
+    fun updateProfileIdSwitchWearRequest(profileId: String) {
+        _profileIdSwitchWearRequest.value = profileId
+    }
+
+    fun updateProfileIdSwitchWearRequestMVW(profileId: String) {
+        _profileIdSwitchWearRequestMVW.value = profileId
     }
 }

@@ -85,6 +85,7 @@ class SongsViewModel @Inject constructor(
                 }
             }
         }
+        observeProfileSwitchWearableRequestsMVW()
     }
 
     private fun profileAlreadyHandled(profileId: String): Boolean {
@@ -98,6 +99,18 @@ class SongsViewModel @Inject constructor(
 
     fun connect(context: android.content.Context) {
         player.connect(context)
+    }
+
+    private fun observeProfileSwitchWearableRequestsMVW() {
+        viewModelScope.launch {
+            profilesRepository.profileIdSwitchWearRequestMVW.collect { profileId ->
+                if (profileId.isNotEmpty() &&
+                    profiles.value.firstOrNull { it.id == profileId } != null
+                ) {
+                    setCurrentProfile(profileId)
+                }
+            }
+        }
     }
 
     fun setCurrentProfile(id: String){
