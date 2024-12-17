@@ -4,13 +4,13 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zpi.musicassistant.backend.api.Account
-import com.zpi.musicassistant.backend.api.AccountsAPI
 import com.zpi.musicassistant.backend.api.ProfileFromProto
-import com.zpi.musicassistant.backend.api.ProfilesAPI
-import com.zpi.musicassistant.data.ProfilesRepository
-import com.zpi.musicassistant.datastore.DataStoreManager
-import com.zpi.musicassistant.datastore.PreferencesManager
-import com.zpi.musicassistant.spotify.api.SpotifyAPI
+import com.zpi.musicassistant.interfaces.IAccountsAPI
+import com.zpi.musicassistant.interfaces.IDataStoreManager
+import com.zpi.musicassistant.interfaces.IPreferencesManager
+import com.zpi.musicassistant.interfaces.IProfilesAPI
+import com.zpi.musicassistant.interfaces.IProfilesRepository
+import com.zpi.musicassistant.interfaces.ISpotifyAPI
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -22,12 +22,12 @@ import javax.inject.Inject
 
 @HiltViewModel
 class MainViewModel @Inject constructor(
-    private val spotifyAPI: SpotifyAPI,
-    private val accountsAPI: AccountsAPI,
-    private val profilesAPI: ProfilesAPI,
-    private val profilesRepository: ProfilesRepository,
-    private val dataStoreManager: DataStoreManager,
-    private val preferencesManager: PreferencesManager
+    private val spotifyAPI: ISpotifyAPI,
+    private val accountsAPI: IAccountsAPI,
+    private val profilesAPI: IProfilesAPI,
+    private val profilesRepository: IProfilesRepository,
+    private val dataStoreManager: IDataStoreManager,
+    private val preferencesManager: IPreferencesManager
 ): ViewModel() {
     private val _accessToken = MutableStateFlow<String?>(null)
     val accessToken: StateFlow<String?> = _accessToken
@@ -38,7 +38,7 @@ class MainViewModel @Inject constructor(
     val selectedSortingOption = profilesRepository.selectedSortingOption
 
     init {
-        Log.d("MainViewModel", "MainViewModel initialized.")
+//        Log.d("MainViewModel", "MainViewModel initialized.")
         if(profiles.value.isEmpty())
             fetchAllProfiles()
     }
@@ -53,13 +53,13 @@ class MainViewModel @Inject constructor(
     }
 
     fun setCurrentProfile(id: String){
-        for (profile in profiles.value)
-            Log.d("MainViewModel", "Cached data before mvm: Profile ${profile.id} with current track ${profile.current_track}")
+//        for (profile in profiles.value)
+//            Log.d("MainViewModel", "Cached data before mvm: Profile ${profile.id} with current track ${profile.current_track}")
         profilesRepository.saveCurrentTrack()
         val index = profiles.value.indexOfFirst { it.id == id }
         profilesRepository.setCurrentProfile(index)
-        for (profile in profiles.value)
-            Log.d("MainViewModel", "Cached data after mvm: Profile ${profile.id} with current track ${profile.current_track}")
+//        for (profile in profiles.value)
+//            Log.d("MainViewModel", "Cached data after mvm: Profile ${profile.id} with current track ${profile.current_track}")
     }
 
     fun fetchAndSaveUserIdIfNeeded() {
@@ -68,12 +68,12 @@ class MainViewModel @Inject constructor(
                 val fetchedUserId = fetchUserId()
                 val salt = preferencesManager.getOrCreateSalt()
                 val hashedId = hashSpotifyId(fetchedUserId, salt)
-                Log.d("MainViewModel", "Fetching user ID $hashedId with access token: ${_accessToken.value}")
+//                Log.d("MainViewModel", "Fetching user ID $hashedId with access token: ${_accessToken.value}")
                 createAndSaveAccount(hashedId)
-                Log.d("MainViewModel", "UserID: ${userId.value}")
+//                Log.d("MainViewModel", "UserID: ${userId.value}")
             }
             else {
-                Log.d("MainViewModel", "User ID is not null in cached datastore: ${userId.value}")
+//                Log.d("MainViewModel", "User ID is not null in cached datastore: ${userId.value}")
             }
         }
     }
@@ -85,19 +85,19 @@ class MainViewModel @Inject constructor(
     private fun createAndSaveAccount(hashedId: String) {
         viewModelScope.launch {
             try {
-                Log.d("MainViewModel", "Token: ${accessToken.value}")
+//                Log.d("MainViewModel", "Token: ${accessToken.value}")
                 val response = accountsAPI.createAccount(Account(hashedId))
-                Log.d("MainViewModel", "Response: ${response.body()}")
+//                Log.d("MainViewModel", "Response: ${response.body()}")
                 dataStoreManager.saveUserId(hashedId)
                 if (!response.isSuccessful) {
-                    Log.e("MainViewModel", "Failed to create account: ${response.errorBody()?.string()}")
+//                    Log.e("MainViewModel", "Failed to create account: ${response.errorBody()?.string()}")
                 }
                 else {
-                    Log.d("MainViewModel", "Cached user ID: $hashedId")
+//                    Log.d("MainViewModel", "Cached user ID: $hashedId")
                 }
 
             } catch (e: Exception) {
-                Log.e("MainViewModel", "Error creating account: ${e.message}")
+//                Log.e("MainViewModel", "Error creating account: ${e.message}")
             }
         }
     }
@@ -112,7 +112,7 @@ class MainViewModel @Inject constructor(
     fun fetchAllProfiles() {
         viewModelScope.launch {
             try {
-                Log.d("MainViewModel", "Fetching profiles for user with ID: ${userId.value}")
+//                Log.d("MainViewModel", "Fetching profiles for user with ID: ${userId.value}")
                 val response = profilesAPI.getAllProfiles(userId.value!!)
                 if (response.isSuccessful) {
                     response.body()?.let { profilesResponse  ->
@@ -128,13 +128,13 @@ class MainViewModel @Inject constructor(
                             )
                         }
                         profilesRepository.setProfiles(fetchedProfiles)
-                        Log.d("MainViewModel", "Profiles fetched successfully: $fetchedProfiles")
+//                        Log.d("MainViewModel", "Profiles fetched successfully: $fetchedProfiles")
                     }
                 } else {
-                    Log.e("MainViewModel", "Failed to fetch profiles: ${response.errorBody()?.string()}")
+//                    Log.e("MainViewModel", "Failed to fetch profiles: ${response.errorBody()?.string()}")
                 }
             } catch (e: Exception) {
-                Log.e("MainViewModel", "Error fetching profiles: ${e.message}")
+//                Log.e("MainViewModel", "Error fetching profiles: ${e.message}")
             }
         }
     }
@@ -142,16 +142,16 @@ class MainViewModel @Inject constructor(
     fun deleteProfile(id: String) {
         viewModelScope.launch {
             try {
-                Log.d("MainViewModel", "Deleting profile with ID: $id")
+//                Log.d("MainViewModel", "Deleting profile with ID: $id")
                 val response = profilesAPI.deleteProfile(userId.value!!, id)
                 if (response.isSuccessful) {
-                    Log.d("MainViewModel", "Profile deleted successfully")
+//                    Log.d("MainViewModel", "Profile deleted successfully")
                     profilesRepository.setProfiles(profiles.value.filter { it.id != id })
                 } else {
-                    Log.e("MainViewModel", "Failed to delete profile: ${response.errorBody()?.string()}")
+//                    Log.e("MainViewModel", "Failed to delete profile: ${response.errorBody()?.string()}")
                 }
             } catch (e: Exception) {
-                Log.e("MainViewModel", "Error deleting profile: ${e.message}")
+//                Log.e("MainViewModel", "Error deleting profile: ${e.message}")
             }
         }
     }

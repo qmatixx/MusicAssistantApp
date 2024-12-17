@@ -3,14 +3,14 @@ package com.zpi.musicassistant.settings
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.zpi.musicassistant.backend.api.AccountsAPI
+import com.zpi.musicassistant.interfaces.IAccountsAPI
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
-    private val accountsAPI: AccountsAPI
+    private val accountsAPI: IAccountsAPI
 ) : ViewModel() {
 
     fun deleteAccount(
@@ -21,16 +21,16 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val response = accountsAPI.deleteAccount(userId)
-                Log.d("SettingsViewModel", "Response: $response")
+//                Log.d("SettingsViewModel", "Response: $response")
                 if (response.isSuccessful) {
-                    Log.d("SettingsViewModel", "Account deleted successfully.")
+//                    Log.d("SettingsViewModel", "Account deleted successfully.")
                     onSuccess()
                 } else {
-                    Log.e("SettingsViewModel", "Failed to delete account: ${response.errorBody()?.string()}")
+//                    Log.e("SettingsViewModel", "Failed to delete account: ${response.errorBody()?.string()}")
                     onError(response.errorBody()?.string() ?: "Unknown error")
                 }
             } catch (e: Exception) {
-                Log.e("SettingsViewModel", "Error deleting account: ${e.message}")
+//                Log.e("SettingsViewModel", "Error deleting account: ${e.message}")
                 onError(e.message ?: "Error occurred")
             }
         }

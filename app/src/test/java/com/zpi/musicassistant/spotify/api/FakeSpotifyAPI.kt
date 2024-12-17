@@ -1,4 +1,9 @@
 package com.zpi.musicassistant.spotify.api
 
-class FakeSpotifyAPI {
+import com.zpi.musicassistant.interfaces.ISpotifyAPI
+
+class FakeSpotifyAPI: ISpotifyAPI {
+    override suspend fun getCurrentUserId(authToken: String): String {
+        return "testUserId"
+    }
 }

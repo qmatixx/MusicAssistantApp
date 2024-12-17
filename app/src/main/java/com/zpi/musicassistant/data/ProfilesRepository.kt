@@ -5,6 +5,7 @@ import com.zpi.musicassistant.backend.api.ProfileFromProto
 import com.zpi.musicassistant.backend.api.Track
 import com.zpi.musicassistant.datastore.ProfileCacheManager
 import com.zpi.musicassistant.datastore.toDomain
+import com.zpi.musicassistant.interfaces.IProfilesRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,30 +14,28 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class ProfilesRepository @Inject constructor(
+class ProfilesRepository @Inject constructor (
     private val profileCacheManager: ProfileCacheManager,
     private val appScope: CoroutineScope
-) {
-//    private val repositoryJob = Job()
-//    private val repositoryScope = CoroutineScope(Dispatchers.IO + repositoryJob)
+) : IProfilesRepository{
 
     private val _profiles = MutableStateFlow<List<ProfileFromProto>>(emptyList())
-    val profiles: StateFlow<List<ProfileFromProto>> = _profiles
+    override val profiles: StateFlow<List<ProfileFromProto>> = _profiles
 
     private val _currentProfile = MutableStateFlow(0)
-    val currentProfile: StateFlow<Int> = _currentProfile
+    override val currentProfile: StateFlow<Int> = _currentProfile
 
     private val _selectedSortingOption = MutableStateFlow("ABC")
-    val selectedSortingOption: StateFlow<String> = _selectedSortingOption
+    override val selectedSortingOption: StateFlow<String> = _selectedSortingOption
 
     private val _tracks = MutableStateFlow<List<Track>>(emptyList())
-    val tracks: StateFlow<List<Track>> = _tracks
+    override val tracks: StateFlow<List<Track>> = _tracks
 
     private val _currentTrack = MutableStateFlow(0)
-    val currentTrack: StateFlow<Int> = _currentTrack
+    override val currentTrack: StateFlow<Int> = _currentTrack
 
     private val _ratings = MutableStateFlow<Map<String, Int>>(emptyMap())
-    val ratings: StateFlow<Map<String, Int>> = _ratings
+    override val ratings: StateFlow<Map<String, Int>> = _ratings
 
     init {
         if (_profiles.value.isEmpty())
@@ -66,7 +65,7 @@ class ProfilesRepository @Inject constructor(
         }
     }
 
-    fun updateTracks() {
+    override fun updateTracks() {
         Log.d("ProfilesRepository", "Updating tracks with current profile index: ${_currentProfile.value} and current track index: ${_profiles.value[_currentProfile.value].current_track}")
         if (_profiles.value.isNotEmpty() && currentProfile.value in _profiles.value.indices) {
             _tracks.value = _profiles.value[_currentProfile.value].tracks
@@ -79,7 +78,7 @@ class ProfilesRepository @Inject constructor(
             Log.d("ProfileCacheManager", "Cached data after updateTracks: Profile ${profile.id} with current track ${profile.current_track}")
     }
 
-    fun updateRatings() {
+    override fun updateRatings() {
         Log.d("ProfilesRepository", "Updating ratings with current profile index: ${_currentProfile.value}")
         if (_profiles.value.isNotEmpty() && currentProfile.value in _profiles.value.indices) {
             _ratings.value = _profiles.value[_currentProfile.value].ratings.associate { it.id to it.rating }
@@ -88,12 +87,12 @@ class ProfilesRepository @Inject constructor(
         }
     }
 
-    fun saveCurrentTrack() {
+    override fun saveCurrentTrack() {
         Log.d("ProfilesRepository", "Saving current track with index: ${_currentTrack.value}")
         _profiles.value[_currentProfile.value].current_track = _currentTrack.value
     }
 
-    fun saveCachedData() {
+    override fun saveCachedData() {
         appScope.launch {
             profileCacheManager.updateCache(
                 _profiles.value,
@@ -104,39 +103,39 @@ class ProfilesRepository @Inject constructor(
         }
     }
 
-    fun setProfiles(profiles: List<ProfileFromProto>) {
+    override fun setProfiles(profiles: List<ProfileFromProto>) {
         _profiles.value = profiles
     }
 
-    fun setCurrentProfile(index: Int) {
+    override fun setCurrentProfile(index: Int) {
         Log.d("ProfilesRepository", "Setting current profile to index: $index")
         Log.d("ProfilesRepository", "Current track for this profile: ${_profiles.value[index].current_track}")
         _currentProfile.value = index
     }
 
-    fun setSelectedSortingOption(option: String) {
+    override fun setSelectedSortingOption(option: String) {
         _selectedSortingOption.value = option
     }
 
-    fun setTracks(tracks: List<Track>) {
+    override fun setTracks(tracks: List<Track>) {
         _profiles.value[_currentProfile.value].tracks = tracks
         _tracks.value = tracks
     }
 
-    fun setCurrentTrack(index: Int) {
+    override fun setCurrentTrack(index: Int) {
         Log.d("ProfilesRepository", "Setting current track to index: $index")
         _profiles.value[_currentProfile.value].current_track = index
         _currentTrack.value = index
     }
 
-    fun setRatings(ratings: Map<String, Int>) {
+    override fun setRatings(ratings: Map<String, Int>) {
         _profiles.value[_currentProfile.value].ratings = ratings.map { (id, rating) ->
             com.zpi.musicassistant.backend.api.Rating(id, rating)
         }
         _ratings.value = ratings
     }
 
-    fun sortProfiles() {
+    override fun sortProfiles() {
         if (_profiles.value.isNotEmpty()) {
             val currentProfileId = _profiles.value[_currentProfile.value].id
 

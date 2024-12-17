@@ -1,17 +1,14 @@
 package com.zpi.musicassistant.spotify.api
 
 import android.util.Log
-import retrofit2.Response
-import retrofit2.http.GET
-import retrofit2.http.Header
-import retrofit2.http.Path
+import com.zpi.musicassistant.interfaces.ISpotifyAPI
 import javax.inject.Inject
 
 class SpotifyAPI @Inject constructor(
     private val spotifyAPIService: SpotifyAPIService
-){
+): ISpotifyAPI{
 
-    suspend fun getCurrentUserId(authToken: String): String {
+    override suspend fun getCurrentUserId(authToken: String): String {
         val authHeader = "Bearer $authToken"
 
         // Make the API call using the service

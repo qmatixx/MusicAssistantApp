@@ -14,8 +14,15 @@ import com.zpi.musicassistant.datastore.DataStoreManager
 import com.zpi.musicassistant.datastore.PreferencesManager
 import com.zpi.musicassistant.datastore.ProfileCacheManager
 import com.zpi.musicassistant.datastore.TriggerCacheManager
+import com.zpi.musicassistant.interfaces.IAccountsAPI
 import com.zpi.musicassistant.interfaces.IDataStoreManager
+import com.zpi.musicassistant.interfaces.IPlayer
 import com.zpi.musicassistant.interfaces.IPreferencesManager
+import com.zpi.musicassistant.interfaces.IProfilesAPI
+import com.zpi.musicassistant.interfaces.IProfilesRepository
+import com.zpi.musicassistant.interfaces.ISongsAPI
+import com.zpi.musicassistant.interfaces.ISpotifyAPI
+import com.zpi.musicassistant.interfaces.ISurveyAPI
 import com.zpi.musicassistant.spotify.api.SpotifyAPI
 import com.zpi.musicassistant.spotify.api.SpotifyAPIService
 import com.zpi.musicassistant.utils.Player
@@ -58,9 +65,15 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideSpotifyAPI(spotifyAPIService: SpotifyAPIService): SpotifyAPI {
+    fun provideSpotifyAPI(spotifyAPIService: SpotifyAPIService): ISpotifyAPI {
         return SpotifyAPI(spotifyAPIService)
     }
+
+//    @Provides
+//    @Singleton
+//    fun provideSpotifyAPI(spotifyAPIService: SpotifyAPIService): SpotifyAPI {
+//        return SpotifyAPI(spotifyAPIService)
+//    }
 
     // Provide Retrofit for SongsAPI, AccountsAPI and ProfilesAPI
     @Named("BackendRetrofit")
@@ -85,9 +98,15 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideAccountsAPI(accountsAPIService: AccountsAPIService): AccountsAPI {
+    fun provideAccountsAPI(accountsAPIService: AccountsAPIService): IAccountsAPI {
         return AccountsAPI(accountsAPIService)
     }
+
+//    @Provides
+//    @Singleton
+//    fun provideAccountsAPI(accountsAPIService: AccountsAPIService): AccountsAPI {
+//        return AccountsAPI(accountsAPIService)
+//    }
 
     // Provide ProfilesAPIService and ProfilesAPI
     @Provides
@@ -100,9 +119,15 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideProfilesAPI(profilesAPIService: ProfilesAPIService): ProfilesAPI {
+    fun provideProfilesAPI(profilesAPIService: ProfilesAPIService): IProfilesAPI {
         return ProfilesAPI(profilesAPIService)
     }
+
+//    @Provides
+//    @Singleton
+//    fun provideProfilesAPI(profilesAPIService: ProfilesAPIService): ProfilesAPI {
+//        return ProfilesAPI(profilesAPIService)
+//    }
 
     // Provide SongsAPIService and SongsAPI
     @Provides
@@ -115,9 +140,15 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideSongsAPI(songsAPIService: SongsAPIService): SongsAPI {
+    fun provideSongsAPI(songsAPIService: SongsAPIService): ISongsAPI {
         return SongsAPI(songsAPIService)
     }
+
+//    @Provides
+//    @Singleton
+//    fun provideSongsAPI(songsAPIService: SongsAPIService): SongsAPI {
+//        return SongsAPI(songsAPIService)
+//    }
 
     @Provides
     @Singleton
@@ -129,26 +160,38 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideSurveyAPI(surveyAPIService: SurveyAPIService): SurveyAPI {
+    fun provideSurveyAPI(surveyAPIService: SurveyAPIService): ISurveyAPI {
         return SurveyAPI(surveyAPIService)
     }
 
 //    @Provides
 //    @Singleton
-//    fun provideIDataStoreManager(@ApplicationContext context: Context): IDataStoreManager {
-//        return DataStoreManager(context)
+//    fun provideSurveyAPI(surveyAPIService: SurveyAPIService): SurveyAPI {
+//        return SurveyAPI(surveyAPIService)
 //    }
 
     @Provides
     @Singleton
-    fun provideDataStoreManager(@ApplicationContext context: Context): DataStoreManager {
+    fun provideDataStoreManager(@ApplicationContext context: Context): IDataStoreManager {
         return DataStoreManager(context)
     }
 
 //    @Provides
 //    @Singleton
-//    fun provideIProfileCacheManager(@ApplicationContext context: Context): IProfileCacheManager {
-//        return ProfileCacheManager(context)
+//    fun provideDataStoreManager(@ApplicationContext context: Context): DataStoreManager {
+//        return DataStoreManager(context)
+//    }
+
+    @Provides
+    @Singleton
+    fun providePreferencesManager(@ApplicationContext context: Context): IPreferencesManager {
+        return PreferencesManager(context)
+    }
+
+//    @Provides
+//    @Singleton
+//    fun providePreferencesManager(@ApplicationContext context: Context): PreferencesManager {
+//        return PreferencesManager(context)
 //    }
 
     @Provides
@@ -156,12 +199,6 @@ object NetworkModule {
     fun provideProfileCacheManager(@ApplicationContext context: Context): ProfileCacheManager {
         return ProfileCacheManager(context)
     }
-
-//    @Provides
-//    @Singleton
-//    fun provideIPreferencesManager(@ApplicationContext context: Context): IPreferencesManager {
-//        return PreferencesManager(context)
-//    }
 
     @Provides
     @Singleton
@@ -171,15 +208,15 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun providePreferencesManager(@ApplicationContext context: Context): PreferencesManager {
-        return PreferencesManager(context)
-    }
-
-    @Provides
-    @Singleton
-    fun providePlayer(): Player {
+    fun providePlayer(): IPlayer {
         return Player()
     }
+
+//    @Provides
+//    @Singleton
+//    fun providePlayer(): Player {
+//        return Player()
+//    }
 
     @Module
     @InstallIn(SingletonComponent::class)
@@ -194,7 +231,7 @@ object NetworkModule {
     fun provideProfilesRepository(
         profileCacheManager: ProfileCacheManager,
         appScope: CoroutineScope
-    ): ProfilesRepository {
+    ): IProfilesRepository {
         return ProfilesRepository(profileCacheManager, appScope)
     }
 }

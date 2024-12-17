@@ -8,10 +8,9 @@ import kotlinx.coroutines.flow.asStateFlow
 class FakeDataStoreManager : IDataStoreManager {
 
     private val _userIdFlow = MutableStateFlow<String?>(null)
-
     override val userId: Flow<String?> = _userIdFlow.asStateFlow()
 
     override suspend fun saveUserId(userId: String) {
-        _userIdFlow.emit(userId)
+        _userIdFlow.value = userId
     }
 }

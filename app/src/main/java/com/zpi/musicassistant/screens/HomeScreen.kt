@@ -436,7 +436,6 @@ fun ProfileCard(
                     modifier = Modifier.weight(1f)
                 )
                 // Profile play button
-                // TODO change onClick to get profile tracks IDs and play them
                 IconButton(
                     onClick = {
                         mainViewModel.setCurrentProfile(profile.id)

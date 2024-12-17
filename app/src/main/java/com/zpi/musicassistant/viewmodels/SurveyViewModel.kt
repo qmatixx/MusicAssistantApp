@@ -9,17 +9,18 @@ import com.zpi.musicassistant.backend.api.Batch
 import com.zpi.musicassistant.backend.api.Characteristic
 import com.zpi.musicassistant.backend.api.ProfileFromProto
 import com.zpi.musicassistant.backend.api.ProfileRequest
-import com.zpi.musicassistant.backend.api.ProfilesAPI
-import com.zpi.musicassistant.backend.api.SurveyAPI
 import com.zpi.musicassistant.backend.api.SurveyImages
 import com.zpi.musicassistant.backend.api.SurveyTracks
-import com.zpi.musicassistant.data.ProfilesRepository
 import com.zpi.musicassistant.data.TriggerSettings
 import com.zpi.musicassistant.data.TriggerUserData
 import com.zpi.musicassistant.data.WearProfile
-import com.zpi.musicassistant.datastore.DataStoreManager
 import com.zpi.musicassistant.datastore.TriggerCacheManager
 import com.zpi.musicassistant.datastore.toDomain
+import com.zpi.musicassistant.interfaces.IDataStoreManager
+import com.zpi.musicassistant.interfaces.IProfilesAPI
+import com.zpi.musicassistant.interfaces.IProfilesRepository
+import com.zpi.musicassistant.interfaces.ISurveyAPI
+import com.zpi.musicassistant.interfaces.ITriggerCacheManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -31,10 +32,10 @@ import javax.inject.Inject
 
 @HiltViewModel
 class SurveyViewModel @Inject constructor(
-    private val surveyAPI: SurveyAPI,
-    private val profilesAPI: ProfilesAPI,
-    private val profilesRepository: ProfilesRepository,
-    private val dataStoreManager: DataStoreManager,
+    private val surveyAPI: ISurveyAPI,
+    private val profilesAPI: IProfilesAPI,
+    private val profilesRepository: IProfilesRepository,
+    private val dataStoreManager: IDataStoreManager,
     private val triggerCacheManager: TriggerCacheManager
 ) : ViewModel() {
 
@@ -69,7 +70,7 @@ class SurveyViewModel @Inject constructor(
     val isTriggerAdded: StateFlow<Boolean> = _isTriggerAdded
 
     init {
-        Log.d("SurveyViewModel", "SurveyViewModel initialized.")
+//        Log.d("SurveyViewModel", "SurveyViewModel initialized.")
         observeTriggerCacheChanges()
     }
 
@@ -96,7 +97,7 @@ class SurveyViewModel @Inject constructor(
     }
 
     fun updateFromAddProfileScreen(fromAddProfileScreen: Boolean) {
-        Log.d("SurveyViewModel", "Update from add profile screen: $fromAddProfileScreen")
+//        Log.d("SurveyViewModel", "Update from add profile screen: $fromAddProfileScreen")
         _isFromAddProfileScreen.value = fromAddProfileScreen
     }
 
@@ -148,18 +149,18 @@ class SurveyViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val request = Gson().toJson(SurveyImages(profileData.value.clickedImages))
-                Log.d("SurveyViewModel", "Sending image ids: $request")
+//                Log.d("SurveyViewModel", "Sending image ids: $request")
                 val response = surveyAPI.sendImageIds(SurveyImages(profileData.value.clickedImages))
-                Log.d("SurveyViewModel", "Response: $response")
-                Log.d("SurveyViewModel", "Response body: ${response.body()}")
+//                Log.d("SurveyViewModel", "Response: $response")
+//                Log.d("SurveyViewModel", "Response body: ${response.body()}")
                 if (response.isSuccessful) {
                     updateBatch(response.body()!!)
-                    Log.d("SurveyViewModel", "Batch:${_profileData.value.batch}")
+//                    Log.d("SurveyViewModel", "Batch:${_profileData.value.batch}")
                 } else {
-                    Log.e("SurveyViewModel", "Error sending image ids: ${profileData.value.clickedImages} with ${response.code()}")
+//                    Log.e("SurveyViewModel", "Error sending image ids: ${profileData.value.clickedImages} with ${response.code()}")
                 }
             } catch (e: Exception) {
-                Log.e("SurveyViewModel", "Error ${e.message}")
+//                Log.e("SurveyViewModel", "Error ${e.message}")
             }
         }
     }
@@ -169,15 +170,15 @@ class SurveyViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val response = surveyAPI.sendTrackIds(tracksIds.value!!)
-                Log.d("SurveyViewModel", "Response: $response")
+//                Log.d("SurveyViewModel", "Response: $response")
                 if(response.isSuccessful){
                     updateCharacteristics(response.body()!!)
-                    Log.d("SurveyViewModel", "Track ids sent successfully. Received characteristics: ${_profileData.value.characteristics}")
+//                    Log.d("SurveyViewModel", "Track ids sent successfully. Received characteristics: ${_profileData.value.characteristics}")
                 }else{
-                    Log.e("SurveyViewModel", "Error sending track ids: ${response.code()}")
+//                    Log.e("SurveyViewModel", "Error sending track ids: ${response.code()}")
                 }
             } catch (e: Exception) {
-                Log.e("SurveyViewModel", "Error ${e.message}")
+//                Log.e("SurveyViewModel", "Error ${e.message}")
             }
         }
     }
@@ -194,10 +195,10 @@ class SurveyViewModel @Inject constructor(
                     created_at = System.currentTimeMillis(),
                     base_tack_ids = tracksIds.value?.track_ids
                 )
-                Log.d("SurveyViewModel", "Creating profile with request: $request for user: ${userId.value}")
+//                Log.d("SurveyViewModel", "Creating profile with request: $request for user: ${userId.value}")
                 val response = profilesAPI.addProfile(userId.value!!, request)
                 if (response.isSuccessful) {
-                    Log.d("SurveyViewModel", "Creating profile successful: ${response.body()}")
+//                    Log.d("SurveyViewModel", "Creating profile successful: ${response.body()}")
                     val responseProfile = ProfileFromProto(
                         id = response.body()?.public_id!!,
                         name = response.body()!!.name,
@@ -229,11 +230,11 @@ class SurveyViewModel @Inject constructor(
                     _isProfileCreated.value = true
                 }
                 else {
-                    Log.d("SurveyViewModel", "Creating profile failed: ${response.code()}")
+//                    Log.d("SurveyViewModel", "Creating profile failed: ${response.code()}")
                     _isProfileCreated.value = false
                 }
             } catch (e: Exception) {
-                Log.e("SurveyViewModel", "Error while creating profile: ${e.message}")
+//                Log.e("SurveyViewModel", "Error while creating profile: ${e.message}")
                 _isProfileCreated.value = false
             } finally {
                 // Reset the flag value for the next trigger creation
@@ -256,10 +257,10 @@ class SurveyViewModel @Inject constructor(
                     created_at = _profileData.value.created_at,
                     base_tack_ids = tracksIds.value?.track_ids
                 )
-                Log.d("SurveyViewModel", "Updating profile with request: $request for user: ${userId.value}")
+//                Log.d("SurveyViewModel", "Updating profile with request: $request for user: ${userId.value}")
                 val response = profilesAPI.updateProfile(userId.value!!, _profileData.value.id!!, request)
                 if (response.isSuccessful) {
-                    Log.d("SurveyViewModel", "Updating profile successful: ${response.body()}")
+//                    Log.d("SurveyViewModel", "Updating profile successful: ${response.body()}")
                     val responseProfile = response.body()?.let { it ->
                         ProfileFromProto(
                             id = it.public_id!!,
@@ -279,10 +280,10 @@ class SurveyViewModel @Inject constructor(
                     }
                     profilesRepository.setProfiles(allProfiles)
                 } else {
-                    Log.e("SurveyViewModel", "Failed to update profile: ${response.errorBody()?.string()}")
+//                    Log.e("SurveyViewModel", "Failed to update profile: ${response.errorBody()?.string()}")
                 }
             } catch (e: Exception) {
-                Log.e("MainViewModel", "Error updating profile: ${e.message}")
+//                Log.e("MainViewModel", "Error updating profile: ${e.message}")
             }
 
         }

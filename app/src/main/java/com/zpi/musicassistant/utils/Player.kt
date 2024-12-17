@@ -5,6 +5,7 @@ import android.util.Log
 import com.spotify.android.appremote.api.ConnectionParams
 import com.spotify.android.appremote.api.Connector
 import com.spotify.android.appremote.api.SpotifyAppRemote
+import com.zpi.musicassistant.interfaces.IPlayer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -13,24 +14,18 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
-class Player {
+class Player: IPlayer {
     private val clientId = EnvConfig.clientId
     private val redirectUri = EnvConfig.redirectUri
     private var spotifyAppRemote: SpotifyAppRemote? = null
 
-//    private var songStartTime: Long = 0
-//    private var songDuration: Long = 0
-
     private val _songStartTime = MutableStateFlow<Long>(0)
-    val songStartTime: StateFlow<Long> = _songStartTime
+    override val songStartTime: StateFlow<Long> = _songStartTime
 
-    var onTrackEnd: () -> Unit = {}
+    override var onTrackEnd: () -> Unit = {}
     private val _playbackCheckerJob = MutableStateFlow<Job?>(null)
 
-//    private val _playingPercentage = MutableStateFlow(0.0)
-//    val playingPercentage: StateFlow<Double> = _playingPercentage
-
-    fun connect(appContext: Context){
+    override fun connect(appContext: Context){
         if (spotifyAppRemote == null) {
             val connectionParams = ConnectionParams.Builder(clientId)
                 .setRedirectUri(redirectUri)
@@ -50,7 +45,7 @@ class Player {
         }
     }
 
-    fun disconnect(){
+    override fun disconnect(){
         Log.d("Player", "Disconnecting from Spotify")
         _playbackCheckerJob.value?.cancel()
         spotifyAppRemote?.let { appRemote ->
@@ -60,7 +55,7 @@ class Player {
         }
     }
 
-    fun playSong(songId: String) {
+    override fun playSong(songId: String) {
         Log.d("Player", "Trying to play track URI: $songId")
         spotifyAppRemote?.let { appRemote ->
             _songStartTime.value = System.currentTimeMillis()
@@ -69,29 +64,29 @@ class Player {
         }
     }
 
-    fun playNextSong(songId: String) {
+    override fun playNextSong(songId: String) {
         playSong(songId)
     }
 
-    fun playPreviousSong(songId: String) {
+    override fun playPreviousSong(songId: String) {
         playSong(songId)
     }
 
-    fun resume() {
+    override fun resume() {
         spotifyAppRemote?.let { appRemote ->
             appRemote.playerApi.resume()
             Log.d("Player", "Resuming playback.")
         } ?: Log.d("Player", "SpotifyAppRemote is not connected.")
     }
 
-    fun pause() {
+    override fun pause() {
         spotifyAppRemote?.let { appRemote ->
             appRemote.playerApi.pause()
             Log.d("Player", "Pausing playback.")
         } ?: Log.d("Player", "SpotifyAppRemote is not connected.")
     }
 
-    fun playMiddle(trackId: String) {
+    override fun playMiddle(trackId: String) {
         Log.d("Player", "Trying to play middle of track URI: $trackId")
         spotifyAppRemote?.let { appRemote ->
             appRemote.playerApi.play("spotify:track:$trackId")

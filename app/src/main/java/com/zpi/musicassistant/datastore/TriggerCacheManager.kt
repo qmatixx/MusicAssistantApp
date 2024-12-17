@@ -7,6 +7,7 @@ import com.zpi.musicassistant.Trigger
 import com.zpi.musicassistant.TriggerCache
 import com.zpi.musicassistant.data.TriggerSettings
 import com.zpi.musicassistant.data.WearProfile
+import com.zpi.musicassistant.interfaces.ITriggerCacheManager
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import java.io.IOException
@@ -30,13 +31,13 @@ object TriggerCacheSerializer : Serializer<TriggerCache> {
     }
 }
 
-class TriggerCacheManager @Inject constructor(private val context: Context) {
+class TriggerCacheManager @Inject constructor(private val context: Context) : ITriggerCacheManager{
     private val Context.triggerCacheDataStore by dataStore(
         fileName = "trigger_cache.pb",
         serializer = TriggerCacheSerializer
     )
 
-    val triggerCache: Flow<TriggerCache> = context.triggerCacheDataStore.data
+    override val triggerCache: Flow<TriggerCache> = context.triggerCacheDataStore.data
         .catch { exception ->
             if (exception is IOException) {
                 emit(TriggerCache.getDefaultInstance())
@@ -45,7 +46,7 @@ class TriggerCacheManager @Inject constructor(private val context: Context) {
             }
         }
 
-    suspend fun updateTriggerCache(triggers: List<TriggerSettings>) {
+    override suspend fun updateTriggerCache(triggers: List<TriggerSettings>) {
         context.triggerCacheDataStore.updateData { currentCache ->
             currentCache.toBuilder()
                 .clearTriggers()
@@ -54,7 +55,7 @@ class TriggerCacheManager @Inject constructor(private val context: Context) {
         }
     }
 
-    suspend fun addTrigger(trigger: TriggerSettings) {
+    override suspend fun addTrigger(trigger: TriggerSettings) {
         context.triggerCacheDataStore.updateData { currentCache ->
             currentCache.toBuilder()
                 .addTriggers(trigger.toProto())
